@@ -1,0 +1,3 @@
+- {message: "What's waiting for me?", skill: review}
+- {message: "Go through my review queue", skill: review}
+- {message: "What needs my approval?", skill: review}

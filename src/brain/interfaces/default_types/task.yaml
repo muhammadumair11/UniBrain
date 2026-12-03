@@ -1,0 +1,27 @@
+type: task
+version: 1
+layer: memory
+description: One thing to do.
+folder: "09 Tasks"
+filename: "{title}"
+fields:
+  supports_aspirations: {kind: relation, relation: supports, targets: [aspiration], list: true, description: "Aspirations this dated record documents carrying out"}
+  missed_aspirations: {kind: relation, relation: contradicts, targets: [aspiration], list: true, description: "Aspirations this dated record documents missing"}
+  project: {kind: relation, relation: part_of, targets: [project]}
+  area: {kind: relation, relation: part_of, targets: [area]}
+  goal: {kind: relation, relation: serves, targets: [goal]}
+  due: {kind: date}
+  completed_on: {kind: date, description: "Completion date for imported or manually recorded tasks"}
+  priority: {kind: enum, values: [low, normal, high], default: normal}
+  reason: {kind: text, description: "Why it was dropped"}
+states: [todo, doing, done, dropped]
+initial: todo
+transitions:
+  todo->doing: {}
+  doing->todo: {}
+  doing->done: {}
+  todo->done: {}
+  done->todo: {}
+  "*->dropped": {requires: [reason]}
+  dropped->todo: {}
+sections: [Details, Notes]

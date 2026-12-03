@@ -1,0 +1,6 @@
+id: "SK7"
+tools: ["session_start", "context", "similar", "read", "why", "me", "review_due", "contradictions", "write"]
+writes: ["note"]
+outbound: false
+risk: "low"
+wave: 1

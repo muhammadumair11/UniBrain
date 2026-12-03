@@ -1,0 +1,3 @@
+- {message: "Install this skill pack", skill: skill-install}
+- {message: "Add the skill from this repo", skill: skill-install}
+- {message: "Is this skill safe to install?", skill: skill-install}

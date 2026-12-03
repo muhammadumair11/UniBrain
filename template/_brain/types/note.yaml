@@ -1,0 +1,12 @@
+type: note
+version: 1
+layer: memory
+description: A topic, idea or learning note in your own words.
+folder: "06 Notes"
+filename: "{title}"
+fields:
+  about: {kind: relation, relation: about, targets: ["*"], list: true, description: "What this note is about"}
+  depth: {kind: enum, values: [L0, L1, L2, L3, L4], description: "How deeply you understand it"}
+  last_touched: {kind: date, description: "When you last worked on it"}
+  next_revisit: {kind: date, description: "When to revisit it"}
+sections: [Notes]

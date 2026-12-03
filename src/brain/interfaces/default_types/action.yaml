@@ -1,0 +1,17 @@
+type: action
+version: 1
+layer: memory
+description: Something you did, including messages sent on your behalf.
+folder: "08 Journal/Actions"
+filename: "{date} {title}"
+fields:
+  supports_aspirations: {kind: relation, relation: supports, targets: [aspiration], list: true, description: "Aspirations this dated record documents carrying out"}
+  missed_aspirations: {kind: relation, relation: contradicts, targets: [aspiration], list: true, description: "Aspirations this dated record documents missing"}
+  date: {kind: date, required: true}
+  did: {kind: text, required: true, max_length: 400}
+  for_intent: {kind: relation, relation: carries_out, targets: [intent]}
+  for_decision: {kind: relation, relation: carries_out, targets: [decision]}
+  with: {kind: relation, relation: with_person, targets: [person], list: true}
+  outcome: {kind: relation, relation: resulted_in, targets: [event, idea, note]}
+  channel: {kind: text, description: "For a message: email, LinkedIn, WhatsApp and so on"}
+sections: [What happened]

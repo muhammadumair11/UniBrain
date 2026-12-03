@@ -1,0 +1,6 @@
+id: "SK9"
+tools: ["me", "gap", "context", "similar", "read", "portrait_list", "portrait_propose"]
+writes: ["portrait"]
+outbound: false
+risk: "low"
+wave: 2

@@ -1,0 +1,6 @@
+id: "SK24"
+tools: ["resolve_people", "read", "outreach_log", "update_field"]
+writes: ["action", "person"]
+outbound: true
+risk: "high"
+wave: 3

@@ -1,0 +1,3 @@
+- {message: "Set up my Uni-Brain", skill: setup}
+- {message: "Let's do the onboarding", skill: setup}
+- {message: "Help me get started", skill: setup}

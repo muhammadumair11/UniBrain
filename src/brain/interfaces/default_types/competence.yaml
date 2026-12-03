@@ -1,0 +1,13 @@
+type: competence
+version: 1
+layer: model
+description: Something you can do, at an honest level, with evidence.
+folder: "01 Me/Competences"
+filename: "{title}"
+fields:
+  level: {kind: integer, min: 1, max: 5, description: "1 beginner to 5 expert"}
+  evidence: {kind: relation, relation: evidenced_by, targets: ["*"], list: true}
+  last_used: {kind: date}
+  inferred: {kind: boolean, default: false, description: "True if an AI inferred it rather than you stating it"}
+  expires: {kind: date, description: "When an inferred level must be re-checked"}
+sections: [Evidence, Notes]

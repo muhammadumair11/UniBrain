@@ -1,0 +1,13 @@
+type: view
+version: 1
+layer: agency
+description: A scoped slice of you to share with another AI or service.
+folder: "12 Agency/Views"
+filename: "{title}"
+fields:
+  purpose: {kind: text, required: true}
+  includes_types: {kind: text, list: true, min_items: 1, required: true}
+  max_sensitivity: {kind: enum, required: true, values: [public, personal, confidential]}
+  include_tags: {kind: text, list: true}
+  include_fields: {kind: text, list: true, description: "Record properties to include in the card"}
+sections: [Notes]

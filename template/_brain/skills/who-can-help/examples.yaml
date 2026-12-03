@@ -1,0 +1,6 @@
+- {message: "I need streaming for my app but have no budget", skill: who-can-help}
+- {message: "Who could help me with my tax return?", skill: who-can-help}
+- {message: "I'm stuck on the scholarship interview", skill: who-can-help}
+- {message: "Who do I know that knows about visas for Germany?", skill: who-can-help}
+- {message: "Who could introduce me to someone at a VC?", skill: who-can-help}
+- {message: "I need a second opinion on my thesis method", skill: who-can-help}

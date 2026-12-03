@@ -1,0 +1,6 @@
+id: "SK17"
+tools: ["context", "similar", "read", "template", "application_fit", "find", "write", "update_field"]
+writes: ["opportunity", "task", "document"]
+outbound: false
+risk: "low"
+wave: 3

@@ -1,0 +1,6 @@
+id: "SK18"
+tools: ["me", "context", "write", "predict"]
+writes: ["decision", "prediction"]
+outbound: false
+risk: "low"
+wave: 3

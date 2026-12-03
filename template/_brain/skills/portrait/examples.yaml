@@ -1,0 +1,6 @@
+- {message: "Who am I becoming?", skill: portrait}
+- {message: "What patterns do you see in how I work?", skill: portrait}
+- {message: "Be honest: how do I actually spend my time?", skill: portrait}
+- {message: "Tell me something about myself I might not like", skill: portrait}
+- {message: "Do I really live by my values?", skill: portrait}
+- {message: "What does my behaviour say about me this month?", skill: portrait}

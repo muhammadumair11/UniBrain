@@ -1,0 +1,4 @@
+# MCP servers whose sending tools your AI clients must confirm with you first.
+# `unibrain setup_ai` turns this list into "ask" rules for Claude Code and OpenCode in this vault.
+# Use the server names exactly as they appear in your client's MCP configuration.
+servers: [gmail, google_workspace, outlook, slack, whatsapp, telegram, discord, linkedin, twitter, composio]

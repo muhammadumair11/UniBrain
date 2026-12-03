@@ -1,0 +1,19 @@
+type: prediction
+version: 1
+layer: model
+description: Something you expect to happen, with a probability, to check later.
+folder: "11 Reasoning/Predictions"
+filename: "{title}"
+fields:
+  statement: {kind: text, required: true}
+  probability: {kind: number, required: true, min: 0, max: 1}
+  resolve_by: {kind: date, required: true}
+  resolved_on: {kind: date}
+  outcome: {kind: enum, values: ["true", "false", unresolvable]}
+  about: {kind: relation, relation: about, targets: ["*"], list: true}
+  area: {kind: relation, relation: part_of, targets: [area]}
+states: [open, resolved]
+initial: open
+transitions:
+  open->resolved: {requires: [outcome, resolved_on]}
+sections: [Reasoning]

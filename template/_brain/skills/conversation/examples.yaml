@@ -1,0 +1,6 @@
+- {message: "Had coffee with Ali, he's moving to Berlin and works on Kafka", skill: conversation}
+- {message: "Here's my WhatsApp chat with Sara", skill: conversation}
+- {message: "I talked to my professor about my thesis", skill: conversation}
+- {message: "Call with my mum, she wants me to visit in March", skill: conversation}
+- {message: "Meeting notes from the Tidewatch sync with Hana and Omar", skill: conversation}
+- {message: "Just got off a call with a recruiter from Northwind", skill: conversation}

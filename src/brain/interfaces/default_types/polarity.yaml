@@ -1,0 +1,16 @@
+type: polarity
+version: 1
+layer: model
+description: Two goods in tension that you hold rather than solve, such as security and freedom.
+folder: "01 Me/Polarities"
+filename: "{title}"
+fields:
+  pole_a: {kind: text, required: true}
+  pole_b: {kind: text, required: true}
+  upside_a: {kind: text}
+  downside_a: {kind: text}
+  upside_b: {kind: text}
+  downside_b: {kind: text}
+  lean: {kind: number, min: -1, max: 1, description: "-1 fully toward pole A, +1 toward pole B"}
+  goals: {kind: relation, relation: about, targets: [goal], list: true}
+sections: [How I hold it]

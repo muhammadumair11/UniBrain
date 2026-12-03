@@ -1,0 +1,6 @@
+id: "SK19"
+tools: ["context", "similar", "serendipity", "capture"]
+writes: ["idea"]
+outbound: false
+risk: "low"
+wave: 3

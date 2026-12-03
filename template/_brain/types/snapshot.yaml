@@ -1,0 +1,12 @@
+type: snapshot
+version: 1
+layer: model
+description: A dated picture of you or a review - generated, provisional, a map not the territory.
+folder: "01 Me/Snapshots"
+filename: "{date} {title}"
+fields:
+  kind: {kind: enum, required: true, values: [profile, self-lens, review]}
+  period_start: {kind: date}
+  period_end: {kind: date}
+  generated: {kind: boolean, default: true}
+sections: [Snapshot, What this cannot know]

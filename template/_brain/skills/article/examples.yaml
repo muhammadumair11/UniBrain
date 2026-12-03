@@ -1,0 +1,3 @@
+- {message: "Save this article about quantization", skill: article}
+- {message: "Keep the key points from this blog post", skill: article}
+- {message: "Here's a paper I want to remember", skill: article}

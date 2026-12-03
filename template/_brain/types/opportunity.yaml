@@ -1,0 +1,32 @@
+type: opportunity
+version: 1
+layer: memory
+description: An opportunity to evaluate and track, such as a job, scholarship, fellowship, grant or programme.
+folder: "13 Opportunities"
+filename: "{title}"
+extra_fields: forbid
+strict_sections: true
+fields:
+  kind: {kind: enum, required: true, values: [job, scholarship, fellowship, grant, programme]}
+  provider: {kind: text, required: true, description: "Organisation that offers the opportunity"}
+  posting_url: {kind: url, required: true, description: "Official posting or application page"}
+  location: {kind: text}
+  deadline: {kind: date, description: "Published deadline only; omit if unknown or rolling"}
+  checked_on: {kind: date, description: "Most recent date the official posting was checked"}
+  next_action: {kind: text}
+  next_action_due: {kind: date}
+  area: {kind: relation, relation: part_of, targets: [area]}
+  evidence: {kind: relation, relation: evidenced_by, targets: [source], list: true}
+states: [found, shortlisted, preparing, submitted, accepted, declined, closed, withdrawn]
+initial: found
+transitions:
+  found->shortlisted: {}
+  shortlisted->preparing: {}
+  preparing->submitted: {}
+  submitted->accepted: {}
+  submitted->declined: {}
+  "*->closed": {}
+  "*->withdrawn": {}
+  closed->found: {}
+  withdrawn->found: {}
+sections: [Overview, Eligibility, Funding or compensation, Application, Assessment, Updates]

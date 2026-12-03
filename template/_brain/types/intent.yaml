@@ -1,0 +1,20 @@
+type: intent
+version: 1
+layer: memory
+description: Something you mean to do or become, as it arose - the step between what arises and what you do.
+folder: "08 Journal/Intents"
+filename: "{title}"
+fields:
+  statement: {kind: text, required: true, max_length: 400}
+  arose_from: {kind: relation, relation: arose_from, targets: ["*"], list: true, description: "The arising, idea, conversation or event it came from"}
+  goal: {kind: relation, relation: serves, targets: [goal]}
+  strength: {kind: integer, min: 1, max: 5}
+  reason: {kind: text, description: "Why it was dropped"}
+states: [held, acted, dropped]
+initial: held
+transitions:
+  held->acted: {}
+  acted->held: {}
+  "*->dropped": {requires: [reason]}
+  dropped->held: {}
+sections: [Notes]

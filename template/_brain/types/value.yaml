@@ -1,0 +1,11 @@
+type: value
+version: 1
+layer: model
+seat: true
+description: Something that matters to you and guides your choices.
+folder: "01 Me/Values"
+filename: "{title}"
+fields:
+  statement: {kind: text, required: true}
+  priority: {kind: integer, min: 1, max: 5}
+sections: [What it means to me]

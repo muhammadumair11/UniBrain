@@ -1,0 +1,12 @@
+type: playbook
+version: 1
+layer: model
+description: How you do something - steps to repeat, often learned from your own corrections.
+folder: "06 Notes/Playbooks"
+filename: "{title}"
+fields:
+  when: {kind: text, required: true, description: "When to use it"}
+  steps: {kind: text, list: true, min_items: 1, required: true}
+  learned_from: {kind: relation, relation: learned_from, targets: ["*"], list: true}
+  area: {kind: relation, relation: part_of, targets: [area]}
+sections: [Notes]

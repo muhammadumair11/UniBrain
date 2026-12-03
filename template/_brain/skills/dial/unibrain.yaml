@@ -1,0 +1,6 @@
+id: "SK26"
+tools: ["dial_show"]
+writes: []
+outbound: false
+risk: "low"
+wave: 3

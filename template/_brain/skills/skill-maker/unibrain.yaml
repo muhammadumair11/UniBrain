@@ -1,0 +1,6 @@
+id: "SK28"
+tools: ["skills_list", "skills_test", "types", "skills_draft"]
+writes: []
+outbound: false
+risk: "low"
+wave: 4

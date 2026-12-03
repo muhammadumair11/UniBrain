@@ -1,0 +1,6 @@
+id: "SK14"
+tools: ["session_start", "template", "find", "read", "resolve_people", "similar", "capture", "history"]
+writes: ["source", "idea", "person", "intent", "decision", "action", "event", "arising", "journal", "conversation"]
+outbound: false
+risk: "low"
+wave: 3

@@ -1,0 +1,4 @@
+# How much an AI may do without asking. field: AI writes to the field apply at once,
+# logged and undoable; the seat, agency records, patterns and deletes still wait for you.
+# review: AI writes to model-layer records (goals, decisions...) wait for review too.
+level: field

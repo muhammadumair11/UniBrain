@@ -1,0 +1,61 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.brain-runtime/
+.brain-uv/
+.uv-cache/
+dist/
+build/
+*.egg-info/
+
+# Tool caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Derived data in any vault the engine creates (rebuildable, never committed)
+_brain/index/
+
+# Local-only planning, research and session notes (not part of the public project)
+/PLAN.md
+/research/
+/docs/archive/
+/docs/decisions/
+/docs/foundations/
+/docs/dashboard-plan.md
+/docs/deferred.md
+/docs/design-spec.md
+/docs/m4-interfaces.md
+/docs/m5-local-access.md
+/docs/notes-for-docs.md
+/docs/RELEASE-READINESS.md
+/docs/release-todo.md
+
+# AI development assistants (local workflow, not part of the product)
+/AGENTS.md
+/CLAUDE.md
+
+# Local machine, environment and session files
+/.venv-win/
+.env
+.env.*
+!.env.example
+/HANDOFF.md
+/CONVERSATION-*.md
+/research-learning-plan-edge-ai-aerial-detection.md
+
+# Generated local AI discovery (generic source lives in docs/ai/START.md)
+/GEMINI.md
+/.agents/skills/
+/.claude/skills/
+/.claude/settings.json
+/opencode.json
+*.brain-backup-*
+*.unibrain-backup-*

@@ -1,0 +1,3 @@
+- {message: "Give me startup ideas from my interests", skill: ideate}
+- {message: "Ideas for my thesis evaluation", skill: ideate}
+- {message: "How could I make Tidewatch useful to more harbours?", skill: ideate}

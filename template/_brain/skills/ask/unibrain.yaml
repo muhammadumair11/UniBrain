@@ -1,0 +1,6 @@
+id: "SK5"
+tools: ["context", "similar", "read", "find", "why"]
+writes: []
+outbound: false
+risk: "low"
+wave: 1

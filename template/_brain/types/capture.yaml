@@ -1,0 +1,16 @@
+type: capture
+version: 1
+layer: memory
+description: A quick capture waiting to be sorted.
+folder: "00 Inbox"
+filename: "{date} {time} {title}"
+fields:
+  origin: {kind: text, description: "Where it came from"}
+  processed_into: {kind: relation, relation: became, targets: ["*"], list: true}
+states: [new, processed, discarded]
+initial: new
+transitions:
+  new->processed: {requires: [processed_into]}
+  new->discarded: {}
+  discarded->new: {}
+sections: [Capture]

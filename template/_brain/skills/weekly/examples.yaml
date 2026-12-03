@@ -1,0 +1,3 @@
+- {message: "Review my week", skill: weekly}
+- {message: "Weekly review", skill: weekly}
+- {message: "How did this week go?", skill: weekly}

@@ -1,0 +1,15 @@
+type: source
+version: 1
+layer: memory
+description: Something you learned from - a book, paper, article, video, file or conversation - and what it says.
+folder: "07 Sources"
+filename: "{title}"
+fields:
+  kind: {kind: enum, required: true, values: [book, paper, article, web, video, podcast, course, file, conversation, other]}
+  author: {kind: text, list: true}
+  year: {kind: integer, min: 0, max: 3000}
+  url: {kind: url}
+  file: {kind: relation, relation: attachment, targets: ["*"], description: "The file itself, if it is in the vault"}
+  publisher: {kind: text}
+  about: {kind: relation, relation: about, targets: ["*"], list: true}
+sections: [Summary, Key points, My thoughts]

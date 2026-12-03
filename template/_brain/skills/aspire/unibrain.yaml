@@ -1,0 +1,6 @@
+id: "SK10"
+tools: ["me", "write"]
+writes: ["aspiration"]
+outbound: false
+risk: "low"
+wave: 2

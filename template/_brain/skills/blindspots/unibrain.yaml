@@ -1,0 +1,6 @@
+id: "SK22"
+tools: ["contradictions", "forget_review", "discrepancy", "why", "context"]
+writes: []
+outbound: false
+risk: "low"
+wave: 3

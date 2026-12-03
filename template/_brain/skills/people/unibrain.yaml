@@ -1,0 +1,6 @@
+id: "SK4"
+tools: ["resolve_people", "read", "context", "find", "capture", "update_field"]
+writes: ["person", "idea"]
+outbound: false
+risk: "low"
+wave: 1

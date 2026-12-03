@@ -1,0 +1,24 @@
+type: pattern
+version: 1
+layer: model
+description: A recurring pattern in how you think or act - a hypothesis with evidence from your own notes, never an identity.
+folder: "01 Me/Patterns"
+filename: "{title}"
+fields:
+  statement: {kind: text, required: true}
+  evidence: {kind: relation, relation: evidenced_by, targets: ["*"], list: true, min_items: 3, required: true}
+  confidence: {kind: number, required: true, min: 0, max: 1}
+  first_seen: {kind: date}
+  last_seen: {kind: date}
+  expires: {kind: date, required: true, description: "When this pattern must be re-checked"}
+  named_by_owner: {kind: boolean, default: false}
+  vetoed: {kind: boolean, default: false}
+states: [hypothesis, named, changing, dissolved]
+initial: hypothesis
+transitions:
+  hypothesis->named: {}
+  named->changing: {}
+  changing->dissolved: {}
+  changing->named: {}
+  "*->dissolved": {}
+sections: [What I notice, Evidence]

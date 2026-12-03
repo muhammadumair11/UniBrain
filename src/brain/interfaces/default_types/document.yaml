@@ -1,0 +1,19 @@
+type: document
+version: 1
+layer: memory
+description: A registered document version, its vault file, and supporting records.
+folder: "07 Sources/Documents"
+filename: "{title}"
+fields:
+  kind: {kind: enum, required: true, values: [cv, cover-letter, report, other]}
+  edition: {kind: text, required: true, description: "Version label. Register revisions as separate records."}
+  file: {kind: relation, relation: attachment, targets: ["*"], required: true}
+  previous: {kind: relation, relation: derived_from, targets: [document, source]}
+  opportunity: {kind: relation, relation: prepared_for, targets: [opportunity]}
+  evidence: {kind: relation, relation: evidenced_by, targets: ["*"], list: true}
+states: [original, draft, final]
+initial: draft
+transitions:
+  draft->original: {}
+  draft->final: {}
+sections: [Summary, Evidence notes]

@@ -1,0 +1,6 @@
+id: "SK29"
+tools: ["skills_test", "skills_list"]
+writes: []
+outbound: false
+risk: "medium"
+wave: 4

@@ -1,0 +1,6 @@
+id: "SK8"
+tools: ["session_start", "template", "find", "read", "resolve_people", "similar", "capture", "history", "garden_plan", "garden_report", "link"]
+writes: ["source", "idea", "person", "intent", "decision", "action", "event", "arising", "journal", "conversation"]
+outbound: false
+risk: "medium"
+wave: 1

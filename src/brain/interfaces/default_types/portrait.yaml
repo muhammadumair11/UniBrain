@@ -1,0 +1,24 @@
+type: portrait
+version: 1
+layer: model
+description: Who you are by what you do - a statement with evidence from your own records that you can contest.
+folder: "01 Me/Portraits"
+filename: "{title}"
+fields:
+  statement: {kind: text, required: true, max_length: 400, description: "Behaviour, not identity: 'you act as someone who...'"}
+  evidence: {kind: relation, relation: evidenced_by, targets: ["*"], list: true, min_items: 3, required: true}
+  against: {kind: relation, relation: evidenced_against, targets: ["*"], list: true}
+  evidence_reason: {kind: text, max_length: 1600, description: "Explain how the cited dated records support the claim and the limits of that evidence"}
+  confidence: {kind: number, required: true, min: 0, max: 1}
+  review_by: {kind: date, required: true, description: "When this portrait must be checked again"}
+  owner_reply: {kind: text, description: "Your answer: agree, or why you contest it"}
+  vetoed: {kind: boolean, default: false}
+states: [proposed, standing, contested, retired]
+initial: proposed
+transitions:
+  proposed->standing: {}
+  proposed->contested: {}
+  standing->contested: {}
+  contested->standing: {}
+  "*->retired": {}
+sections: [What I notice, Evidence]

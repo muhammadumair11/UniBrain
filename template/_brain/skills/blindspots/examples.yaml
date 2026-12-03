@@ -1,0 +1,3 @@
+- {message: "What am I missing?", skill: blindspots}
+- {message: "What have I been ignoring?", skill: blindspots}
+- {message: "Where are my blind spots?", skill: blindspots}

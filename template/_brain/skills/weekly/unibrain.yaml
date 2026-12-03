@@ -1,0 +1,6 @@
+id: "SK12"
+tools: ["weekly_review", "read", "write"]
+writes: ["intent"]
+outbound: false
+risk: "low"
+wave: 2

@@ -1,0 +1,6 @@
+id: "SK25"
+tools: ["onboarding", "write", "me"]
+writes: ["value", "aspiration", "area", "goal"]
+outbound: false
+risk: "low"
+wave: 3

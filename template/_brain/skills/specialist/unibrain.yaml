@@ -1,0 +1,6 @@
+id: "SK23"
+tools: ["context", "similar", "resolve_people"]
+writes: []
+outbound: false
+risk: "low"
+wave: 3

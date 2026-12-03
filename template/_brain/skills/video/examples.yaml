@@ -1,0 +1,3 @@
+- {message: "I watched this talk on event sourcing", skill: video}
+- {message: "Here's the transcript of the lecture", skill: video}
+- {message: "Let's discuss this YouTube video and save it", skill: video}

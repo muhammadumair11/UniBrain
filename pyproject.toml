@@ -1,0 +1,64 @@
+[project]
+name = "uni-brain"
+version = "0.1.0"
+description = "Uni-Brain gives your AI clients one shared memory and many skills over your Obsidian vault."
+requires-python = ">=3.12"
+license = "Apache-2.0"
+dependencies = [
+    "cryptography>=45",
+    "jsonschema>=4.26.0",
+    "opentelemetry-api>=1.30",
+    "ruamel-yaml>=0.19.1",
+]
+
+[project.optional-dependencies]
+mcp = ["mcp>=2.3,<3"]
+# Opt-in local tracing: spans go only to a collector on this machine, such as Phoenix.
+# A local embedding model for meaning search; without it a built-in fallback runs.
+meaning = ["fastembed>=0.5"]
+tracing = ["opentelemetry-sdk>=1.30", "opentelemetry-exporter-otlp-proto-http>=1.30"]
+
+[project.scripts]
+unibrain = "brain:main"
+brain = "brain:main"
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "brain"
+
+[dependency-groups]
+dev = [
+    "mcp>=2.3,<3",  # so `uv run` keeps the MCP server and its tests available
+    "mypy>=2.4.1",
+    "opentelemetry-exporter-otlp-proto-http>=1.30",
+    "opentelemetry-sdk>=1.30",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+evals = [
+    "inspect-ai>=0.3",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["src"]
+
+[[tool.mypy.overrides]]
+module = ["jsonschema", "jsonschema.*"]
+ignore_missing_imports = true
+
+# The evaluation tools are an optional group (`uv sync --group evals`).
+[[tool.mypy.overrides]]
+module = ["fastembed", "fastembed.*"]
+ignore_missing_imports = true

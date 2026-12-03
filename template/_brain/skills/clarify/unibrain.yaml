@@ -1,0 +1,6 @@
+id: "SK20"
+tools: ["context", "similar"]
+writes: []
+outbound: false
+risk: "low"
+wave: 3

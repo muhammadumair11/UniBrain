@@ -1,0 +1,23 @@
+type: person
+version: 2
+layer: memory
+description: Someone in your life or work.
+folder: "02 People"
+filename: "{title}"
+fields:
+  relationship: {kind: text, description: "How you know them"}
+  organizations: {kind: relation, relation: member_of, targets: [organization], list: true}
+  email: {kind: text, list: true}
+  phone: {kind: text, list: true}
+  profiles: {kind: url, list: true}
+  last_contact: {kind: date}
+  review_after: {kind: date, description: "When to review what you keep about them"}
+  expertise: {kind: text, list: true, description: "What they know well"}
+  interests: {kind: text, list: true}
+  knows: {kind: relation, relation: knows, targets: [person], list: true}
+  introduced_by: {kind: relation, relation: introduced_by, targets: [person]}
+  facts: {kind: text, list: true, pattern: '^\d{4}-\d{2}-\d{2}: .+ \(\[\[[^\]]+\]\]\)$', description: "Write each fact as 'YYYY-MM-DD: what you learned ([[Source note]])' so it has a date and a source"}
+  unconfirmed: {kind: boolean, default: false, description: "Created from a name the owner has not confirmed yet"}
+sections: [Context, Notes]
+migrations:
+  - {from: 1, to: 2}  # v2 adds optional fields only

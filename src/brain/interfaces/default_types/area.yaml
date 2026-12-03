@@ -1,0 +1,11 @@
+type: area
+version: 1
+layer: memory
+description: An ongoing responsibility with no end date, such as health, finances or career.
+folder: "05 Areas"
+filename: "{title}"
+fields:
+  standard: {kind: text, description: "What good looks like in this area"}
+  review_every: {kind: enum, values: [weekly, monthly, quarterly, yearly]}
+  values: {kind: relation, relation: serves, targets: [value], list: true}
+sections: [Standard, Notes]

@@ -1,0 +1,3 @@
+- {message: "Remember that the visa office closes at 2 on Fridays", skill: capture}
+- {message: "Note this: Kafka needs three brokers for safety", skill: capture}
+- {message: "Save the idea that alerts beat dashboards", skill: capture}
