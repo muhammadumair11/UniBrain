@@ -147,8 +147,8 @@ def _status(root: Path | None = None) -> dict[str, Any]:
     if selected.get("opened") != "confirmed":
         return blocked(
             "open-vault",
-            "Open the configured folder in Obsidian, then confirm locally "
-            "with unibrain onboarding_decide opened --decision confirmed.",
+            "Open the configured folder in Obsidian, then rerun unibrain setup "
+            "and answer Y when asked whether the vault is open.",
         )
     progress = recipe.progress(bound, load_registry(bound))
     pending_approvals = (

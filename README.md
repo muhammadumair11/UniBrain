@@ -330,9 +330,9 @@ The scripts provision Python and dependencies through uv, then start setup. Init
 dependency installation and any embedding model downloads need internet access.
 
 Setup verifies the local Obsidian installation, asks where your vault should live, and
-creates or adopts an initialized UniBrain vault. You can choose a new folder or an empty
-folder you created manually. Keep it **outside the source checkout** so your personal
-information stays separate from public project code.
+creates a UniBrain vault or initializes an existing Obsidian vault while preserving its
+notes and settings. You can also choose a new or empty folder. Keep it **outside the
+source checkout** so your personal information stays separate from public project code.
 
 You enter a master password privately in your own terminal. Keep it safe; UniBrain
 cannot recover it. Never paste passwords into an AI conversation.

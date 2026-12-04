@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any
@@ -126,6 +127,72 @@ def set_obsidian(path: Path) -> None:
         fileio.replace(target.parent, target.name, payload)
     else:
         fileio.write_new(target.parent, target.name, payload)
+
+
+def discover_obsidian() -> str | None:
+    """Do broader Windows discovery during setup, then remember a verified executable."""
+    if found := obsidian():
+        return found
+    if sys.platform != "win32":
+        return None
+    # Static script: registry values and shortcut targets are data, never executed.
+    script = r"""
+$ErrorActionPreference = 'SilentlyContinue'
+[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)
+$paths = @(
+    Get-Process Obsidian | ForEach-Object { $_.Path }
+    foreach ($hive in @('HKCU:', 'HKLM:', 'HKLM:\SOFTWARE\WOW6432Node')) {
+        $base = if ($hive -like '*WOW6432Node') { $hive } else { "$hive\SOFTWARE" }
+        $app = Get-ItemProperty "$base\Microsoft\Windows\CurrentVersion\App Paths\Obsidian.exe"
+        if ($app) { $app.'(default)' }
+        Get-ItemProperty "$base\Microsoft\Windows\CurrentVersion\Uninstall\*" |
+            Where-Object { $_.DisplayName -eq 'Obsidian' } | ForEach-Object {
+                if ($_.InstallLocation) { Join-Path $_.InstallLocation 'Obsidian.exe' }
+                if ($_.DisplayIcon) { $_.DisplayIcon -replace ',\s*-?\d+$', '' }
+            }
+    }
+    foreach ($hive in @('HKCU:', 'HKLM:')) {
+        $protocol = Get-ItemProperty "$hive\Software\Classes\obsidian\shell\open\command"
+        if ($protocol.'(default)' -match '^\s*"([^"]+)"') { $Matches[1] }
+    }
+    $shell = New-Object -ComObject WScript.Shell
+    foreach ($folder in @(
+        [Environment]::GetFolderPath('Programs'),
+        [Environment]::GetFolderPath('CommonPrograms'),
+        [Environment]::GetFolderPath('DesktopDirectory'),
+        [Environment]::GetFolderPath('CommonDesktopDirectory')
+    )) {
+        if ($folder) {
+            Get-ChildItem -LiteralPath $folder -Filter '*Obsidian*.lnk' -Recurse -File |
+                ForEach-Object { $shell.CreateShortcut($_.FullName).TargetPath }
+        }
+    }
+)
+ConvertTo-Json -Compress -InputObject @($paths | Where-Object { $_ } | Select-Object -Unique)
+"""
+    try:
+        result = subprocess.run(
+            ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script],
+            capture_output=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=15,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            check=False,
+        )
+        paths = json.loads(result.stdout) if result.returncode == 0 else []
+    except (OSError, subprocess.TimeoutExpired, ValueError):
+        return None
+    if not isinstance(paths, list):
+        return None
+    for value in paths:
+        if not isinstance(value, str):
+            continue
+        path = Path(os.path.expandvars(value.strip().strip('"')))
+        if path.is_absolute() and path.is_file() and _app_name(path):
+            set_obsidian(path)
+            return str(path.resolve())
+    return None
 
 
 def provision_discovery() -> None:

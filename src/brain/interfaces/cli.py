@@ -3,8 +3,10 @@
 import argparse
 import importlib.util
 import json
+import os
 import re
 import sys
+import threading
 import webbrowser
 from pathlib import Path
 from typing import Any, Literal, NoReturn, get_args, get_origin
@@ -278,8 +280,36 @@ def _create(root: Path | None, args: dict[str, Any]) -> Envelope:
         from urllib.parse import urlencode
 
         print(f"In Obsidian, use Open folder as vault for {root} if it has not been added yet.")
-        webbrowser.open("obsidian://open?" + urlencode({"path": str(root / "Home.md")}))
+        _open_obsidian_url("obsidian://open?" + urlencode({"path": str(root / "Home.md")}))
     return response({"vault": str(root), "onboarding": gate.status(root)})
+
+
+def _open_obsidian_url(url: str) -> None:
+    """Keep terminal input independent of the external app and OS shell handler."""
+
+    def launch() -> None:
+        try:
+            if sys.platform == "win32":
+                os.startfile(url)
+            else:
+                webbrowser.open(url)
+        except (OSError, webbrowser.Error):
+            # Setup already displays the folder and instructions for opening it manually.
+            return
+
+    threading.Thread(target=launch, name="unibrain-open-obsidian", daemon=True).start()
+
+
+def _setup_ai_handoff() -> None:
+    print("\nLocal setup is complete. From this point onwards, use AI to continue onboarding.")
+    print(f"Open this project in your AI coding app: {installation.installation_root()}")
+    print("\nCopy and send this prompt:\n")
+    print(
+        "Continue my UniBrain onboarding. Read AGENTS.md, then run "
+        "`uv run unibrain onboarding` and guide me through the remaining steps "
+        "one question at a time. Use only my answers. Tell me when I need to "
+        "return to my own terminal for approvals or final confirmation."
+    )
 
 
 def _setup(args: dict[str, Any]) -> Envelope:
@@ -300,8 +330,14 @@ def _setup(args: dict[str, Any]) -> Envelope:
         fileio.replace(path.parent, path.name, '{"version": 1}\n')
     if args["obsidian"]:
         installation.set_obsidian(args["obsidian"])
-    if not installation.obsidian():
-        return gate.rejection(gate.status())
+    if not installation.discover_obsidian():
+        print("Obsidian could not be located automatically. If downloaded only, install it first.")
+        selected = (
+            input("Installed Obsidian executable path (or Enter to stop): ").strip().strip('"')
+        )
+        if not selected:
+            return gate.rejection(gate.status())
+        installation.set_obsidian(Path(selected))
     current = installation.bound_vault()
     target = args["path"]
     if current is not None and current.is_dir() and args["rebind"]:
@@ -323,10 +359,15 @@ def _setup(args: dict[str, Any]) -> Envelope:
             )
             target = target or current
     if target is None and current is not None and not args["rebind"]:
-        return response(gate.status(current))
+        progress = gate.status(current)
+        if progress["stage"] != "open-vault":
+            if progress["stage"] == "onboarding":
+                _setup_ai_handoff()
+            return response(progress)
+        target = current
     if target is None:
         print("Obsidian is installed. Choose where your one UniBrain vault will live.")
-        print("You can create an empty folder manually or let UniBrain create it here.")
+        print("Choose a new folder, an empty folder, or an existing Obsidian vault.")
         target = Path(input("Full vault folder path: ").strip()).expanduser().resolve()
     target = installation.validate_location(target)
     if current is not None and current != target:
@@ -335,22 +376,38 @@ def _setup(args: dict[str, Any]) -> Envelope:
         if input(f"Type REBIND to replace the binding to {current}: ") != "REBIND":
             raise ArgumentError("Vault rebinding cancelled.")
     if not (target / lifecycle.MANIFEST).is_file():
-        if target.exists() and (not target.is_dir() or any(target.iterdir())):
-            raise ArgumentError("Choose a new or empty folder, or an existing UniBrain vault.")
+        adopt = target.is_dir() and any(target.iterdir())
+        if target.exists() and (
+            not target.is_dir() or (adopt and not (target / ".obsidian").is_dir())
+        ):
+            raise ArgumentError("Choose a new or empty folder, or an existing Obsidian vault.")
+        if adopt:
+            print("Existing Obsidian vault found. UniBrain will preserve your notes and settings.")
         owner = input("Owner name: ").strip()
         password = terminal.prompt("New master password: ", confirm=True)
-        lifecycle.create(target, lifecycle.TEMPLATE_ROOT, owner, password)
+        initialize = lifecycle.adopt if adopt else lifecycle.create
+        initialize(target, lifecycle.TEMPLATE_ROOT, owner, password)
         print("Keep your master password safe; it cannot be recovered. Never paste it into chat.")
     installation.bind(target, replace=args["rebind"])
     skill_registry.sync(target)
     from urllib.parse import urlencode
 
-    webbrowser.open("obsidian://open?" + urlencode({"path": str(target / "Home.md")}))
-    print(f"In Obsidian, choose Open folder as vault and select {target}.")
-    if input("Have you opened this folder in Obsidian? [y/N] ").strip().lower() in {"y", "yes"}:
-        gate.save_decision(target, "opened", "confirmed")
-    print("Continue with your AI: it should call onboarding and guide each pending item.")
-    return response(gate.status(target))
+    if gate.decisions(target).get("opened") != "confirmed":
+        print(f"In Obsidian, choose Open folder as vault and select {target}.", flush=True)
+        _open_obsidian_url("obsidian://open?" + urlencode({"path": str(target / "Home.md")}))
+        while True:
+            opened = input("Have you opened this folder in Obsidian? [y/N] ").strip().lower()
+            if opened in {"y", "yes"}:
+                gate.save_decision(target, "opened", "confirmed")
+                break
+            if opened in {"", "n", "no"}:
+                print("Open the vault in Obsidian, then run setup again to continue here.")
+                return response(gate.status(target))
+            print("Please enter Y or N.")
+    progress = gate.status(target)
+    if progress["stage"] == "onboarding":
+        _setup_ai_handoff()
+    return response(progress)
 
 
 def _reset(root: Path, args: dict[str, Any]) -> Envelope:
@@ -497,7 +554,15 @@ def main(argv: list[str] | None = None) -> int:
             target = Path(root).expanduser().resolve() if root else None
             return _print(doctor_report(target), compact=compact)
         if name == "setup":
-            return _print(_setup(args), compact=compact)
+            result = _setup(args)
+            if (
+                not compact
+                and result["ok"]
+                and result["data"]
+                and result["data"].get("stage") == "onboarding"
+            ):
+                return 0
+            return _print(result, compact=compact)
         if name == "onboarding":
             try:
                 return _print(response(gate.status(root)), compact=compact)

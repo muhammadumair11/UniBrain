@@ -17,11 +17,16 @@ Uni-Brain uses the AI already provided by your client; no model API key is neede
    installer and package downloads.
 3. Setup verifies Obsidian. Choose the full vault folder path, enter your name, and set a
    master password privately in your own terminal. Choose a folder outside the source
-   checkout. A new folder, an empty folder you created manually, or an existing initialized
-   Uni-Brain vault is supported; nonempty unrelated folders are never overwritten.
+   checkout. A new folder, an empty folder, or an existing Obsidian vault is supported.
+   Setup adds UniBrain files to an existing Obsidian vault while preserving its notes and
+   settings. Conflicting UniBrain filenames stop setup without overwriting anything;
+   nonempty unrelated folders are never overwritten.
 4. In Obsidian, choose **Open folder as vault**, select the new folder, and open Home.
    Use the built-in Bases and Templates plugins.
-5. Confirm that you opened the vault when setup asks, then return to your AI client.
+5. Answer **Y** in the setup terminal when asked whether the vault is open. If you answer
+   **N** or close setup, rerun the setup script to resume at that question. Once confirmed,
+   setup displays a prompt to copy into your AI coding app, with the project folder to open.
+   Continue onboarding there.
    It calls `uv run unibrain onboarding` and guides every unfinished item automatically.
    Normal operations and Atlas remain locked throughout onboarding.
 6. Resolve each item with your own answers, or an explicit decline/not-applicable decision
@@ -48,7 +53,13 @@ confirmation. The previous contents are retained in engine history; existing ans
 records remain intact and setup confirmations must be completed again. Other damaged
 vault configuration should be diagnosed with `unibrain doctor` and corrected locally.
 
-For portable/nonstandard Obsidian installations, use
+On Windows, setup also checks running Obsidian processes, registered installation and
+application paths, the Obsidian protocol, and Start menu/Desktop shortcuts. It remembers
+the detected executable outside the repository. If automatic detection fails, setup asks
+for the installed executable's path directly; no separate command is required. A downloaded
+installer alone is not an installed app.
+
+For an explicit portable/nonstandard Obsidian location, use
 `uv run unibrain setup --obsidian /full/path/to/Obsidian.exe` (or the installed platform
 executable). Detection confirms a local app installation, not just a vault folder.
 If the AI runs remotely, run setup on the vault's own machine; a chat claim alone

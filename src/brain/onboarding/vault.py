@@ -43,6 +43,7 @@ FOLDERS = (
 )
 TEMPLATE_ROOT = Path(__file__).resolve().parents[3] / "template"
 PUBLIC_FILES = (
+    ".gitattributes",
     ".gitignore",
     ".python-version",
     "pyproject.toml",
@@ -176,6 +177,68 @@ def create(root: Path, template: Path, name: str, password: str) -> None:
         if root.exists():
             raise FileExistsError(root)
         stage.rename(root)
+
+
+def adopt(root: Path, template: Path, name: str, password: str) -> None:
+    """Initialize an Obsidian vault without replacing existing notes or settings."""
+    if not root.is_dir() or not (root / ".obsidian").is_dir():
+        raise ValueError("Choose an existing Obsidian vault folder containing .obsidian.")
+    _plain_files(root)  # Reject linked paths before adding any files.
+    if (root / "_brain").exists():
+        raise ValueError(
+            "This folder already contains _brain but no valid UniBrain manifest. "
+            "Restore the original manifest or choose another vault; existing files were preserved."
+        )
+    with tempfile.TemporaryDirectory(prefix=".brain-adopt-", dir=root.parent) as work:
+        stage = Path(work) / "vault"
+        create(stage, template, name, password)
+        additions: list[tuple[str, Path]] = []
+        for source in _plain_files(stage):
+            relative = source.relative_to(stage).as_posix()
+            target = root / relative
+            if target.exists():
+                if relative.startswith(".obsidian/") and target.is_file():
+                    continue
+                raise ValueError(
+                    f"UniBrain needs {relative}, which already exists. "
+                    "Move or rename that item, then rerun setup. Existing files were preserved."
+                )
+            for parent in target.parents:
+                if parent == root:
+                    break
+                if parent.exists() and not parent.is_dir():
+                    raise ValueError(f"A file blocks the required folder {parent.name}.")
+            additions.append((relative, source))
+        for folder in FOLDERS:
+            if (root / folder).exists() and not (root / folder).is_dir():
+                raise ValueError(f"A file blocks the required folder {folder}.")
+        # Publish the manifest last so an interrupted import is never treated as ready.
+        additions.sort(key=lambda item: (item[0] == MANIFEST, item[0]))
+        created: list[Path] = []
+        directories: list[Path] = []
+
+        def ensure_directory(path: Path) -> None:
+            if path.is_dir():
+                return
+            ensure_directory(path.parent)
+            path.mkdir()
+            directories.append(path)
+
+        try:
+            for folder in FOLDERS:
+                ensure_directory(root / folder)
+            for relative, source in additions:
+                target = root / relative
+                ensure_directory(target.parent)
+                with target.open("xb") as output:
+                    created.append(target)
+                    output.write(source.read_bytes())
+        except OSError:
+            for path in reversed(created):
+                path.unlink()
+            for path in reversed(directories):
+                path.rmdir()
+            raise
 
 
 def reset_plan(root: Path, template: Path) -> tuple[dict[str, bytes], dict[str, Any]]:

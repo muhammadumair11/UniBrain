@@ -235,6 +235,184 @@ def test_settings_stay_outside_checkout(initialized):
     assert not installation.config_path().is_relative_to(installation.installation_root())
 
 
+@pytest.mark.parametrize("answer", ["Y", "yes", " Y ", "n", "", "invalid"])
+def test_setup_resumes_open_confirmation_in_same_terminal(local, monkeypatch, capsys, answer):
+    root = local / "resume-vault"
+    vault.create(root, vault.TEMPLATE_ROOT, "Example Owner", "test-password")
+    installation.bind(root)
+    owner = (root / "_brain/owner.json").read_bytes()
+    monkeypatch.setattr(installation, "provision_discovery", lambda: None)
+    monkeypatch.setattr(cli.terminal, "interactive", lambda: True)
+    monkeypatch.setattr(
+        cli.terminal, "prompt", lambda *a, **kw: pytest.fail("Must not ask for another password")
+    )
+    opened_urls = []
+    monkeypatch.setattr(cli, "_open_obsidian_url", lambda url: opened_urls.append(url))
+    answers = iter([answer, "Y"] if answer == "invalid" else [answer])
+    prompts = []
+
+    def respond(prompt):
+        prompts.append(prompt)
+        return next(answers)
+
+    monkeypatch.setattr("builtins.input", respond)
+    assert cli.main(["setup"]) == 0
+    confirmed = answer not in {"n", ""}
+    assert gate.status(root)["stage"] == ("onboarding" if confirmed else "open-vault")
+    assert all("Have you opened this folder" in prompt for prompt in prompts)
+    assert len(prompts) == (2 if answer == "invalid" else 1)
+    assert len(opened_urls) == 1
+    assert (root / "_brain/owner.json").read_bytes() == owner
+    output = capsys.readouterr().out
+    assert ("From this point onwards, use AI" in output) == confirmed
+    if confirmed:
+        assert "Copy and send this prompt:" in output
+        assert "`uv run unibrain onboarding`" in output
+        assert "one question at a time" in output
+        assert '"ok":' not in output
+    if confirmed:
+        assert cli.main(["setup"]) == 0
+        assert len(opened_urls) == 1  # Confirmed vaults do not prompt again.
+        assert "Copy and send this prompt:" in capsys.readouterr().out
+    else:
+        monkeypatch.setattr("builtins.input", lambda prompt: "Y")
+        assert cli.main(["setup"]) == 0
+        assert gate.status(root)["stage"] == "onboarding"
+
+
+@pytest.mark.parametrize("launch_fails", [False, True])
+def test_windows_setup_reaches_prompt_without_browser_controller(local, monkeypatch, launch_fails):
+    root = local / "windows-launch-vault"
+    vault.create(root, vault.TEMPLATE_ROOT, "Example Owner", "test-password")
+    installation.bind(root)
+    monkeypatch.setattr(installation, "provision_discovery", lambda: None)
+    monkeypatch.setattr(cli.terminal, "interactive", lambda: True)
+    monkeypatch.setattr(cli.sys, "platform", "win32")
+    monkeypatch.setattr(
+        cli.webbrowser, "open", lambda url: pytest.fail("Must not use a waiting browser controller")
+    )
+    events = []
+    launched = threading.Event()
+    finished = threading.Event()
+
+    def launch(url):
+        events.append("launch")
+        assert url.startswith("obsidian://open?")
+        launched.set()
+        finished.set()
+        if launch_fails:
+            raise OSError("URI association unavailable")
+
+    def answer(prompt):
+        assert launched.wait(timeout=2)
+        events.append("prompt")
+        assert "Have you opened this folder" in prompt
+        return "Y"
+
+    monkeypatch.setattr(cli.os, "startfile", launch, raising=False)
+    monkeypatch.setattr("builtins.input", answer)
+    assert cli.main(["setup"]) == 0
+    assert finished.wait(timeout=2)
+    assert events == ["launch", "prompt"]
+    assert gate.status(root)["stage"] == "onboarding"
+
+
+def test_setup_prompt_does_not_wait_for_stalled_obsidian_launch(local, monkeypatch):
+    root = local / "stalled-launch-vault"
+    vault.create(root, vault.TEMPLATE_ROOT, "Example Owner", "test-password")
+    installation.bind(root)
+    monkeypatch.setattr(installation, "provision_discovery", lambda: None)
+    monkeypatch.setattr(cli.terminal, "interactive", lambda: True)
+    monkeypatch.setattr(cli.sys, "platform", "win32")
+    launched = threading.Event()
+    release = threading.Event()
+    finished = threading.Event()
+
+    def stalled_launch(url):
+        launched.set()
+        try:
+            assert release.wait(timeout=15)
+        finally:
+            finished.set()
+
+    def answer(prompt):
+        assert launched.wait(timeout=2)
+        assert not finished.is_set()
+        assert "Have you opened this folder" in prompt
+        return "Y"
+
+    monkeypatch.setattr(cli.os, "startfile", stalled_launch, raising=False)
+    monkeypatch.setattr("builtins.input", answer)
+    try:
+        assert cli.main(["setup"]) == 0
+        assert not finished.is_set()
+        assert gate.status(root)["stage"] == "onboarding"
+    finally:
+        release.set()
+        assert finished.wait(timeout=2)
+
+
+def test_setup_adopts_existing_obsidian_vault_without_changing_files(local, monkeypatch):
+    root = local / "obsidian-vault"
+    (root / ".obsidian").mkdir(parents=True)
+    original = {
+        "Welcome.md": b"# My existing note\r\nKeep this exactly.\r\n",
+        ".obsidian/core-plugins.json": b'["file-explorer", "graph"]\n',
+        ".obsidian/workspace.json": b'{"existing": true}\n',
+    }
+    for name, content in original.items():
+        (root / name).write_bytes(content)
+    monkeypatch.setattr(installation, "provision_discovery", lambda: None)
+    monkeypatch.setattr(cli.terminal, "interactive", lambda: True)
+    monkeypatch.setattr(cli.terminal, "prompt", lambda *args, **kwargs: "test-password")
+    monkeypatch.setattr(cli, "_open_obsidian_url", lambda url: True)
+    answers = iter([str(root), "Example Owner", "yes"])
+    monkeypatch.setattr("builtins.input", lambda prompt: next(answers))
+    assert cli.main(["setup"]) == 0
+    assert installation.bound_vault() == root
+    assert gate.status(root)["stage"] == "onboarding"
+    assert (root / vault.MANIFEST).is_file()
+    for name, content in original.items():
+        assert (root / name).read_bytes() == content
+    assert cli.main(["setup"]) == 0  # Rerunning setup resumes, rather than reinitializing.
+    from brain.secrets.store import authenticate
+
+    assert authenticate(root, "test-password")
+
+
+@pytest.mark.parametrize("conflict", ["Home.md", "_brain", "09 Tasks"])
+def test_adoption_conflicts_preserve_existing_files(local, conflict):
+    root = local / "conflicting-vault"
+    (root / ".obsidian").mkdir(parents=True)
+    (root / conflict).write_bytes(b"existing content")
+    before = {p.relative_to(root): p.read_bytes() for p in root.rglob("*") if p.is_file()}
+    with pytest.raises(ValueError):
+        vault.adopt(root, vault.TEMPLATE_ROOT, "Example Owner", "test-password")
+    after = {p.relative_to(root): p.read_bytes() for p in root.rglob("*") if p.is_file()}
+    assert after == before
+    assert not (root / vault.MANIFEST).exists()
+
+
+def test_adoption_write_failure_rolls_back_added_files(local, monkeypatch):
+    root = local / "write-failure-vault"
+    (root / ".obsidian").mkdir(parents=True)
+    (root / "Welcome.md").write_bytes(b"keep me")
+    before = set(root.rglob("*"))
+    path_type = type(root)
+    original_open = path_type.open
+
+    def fail_owner_file(path, *args, **kwargs):
+        if path == root / "_brain/owner.json" and args == ("xb",):
+            raise OSError("simulated disk failure")
+        return original_open(path, *args, **kwargs)
+
+    monkeypatch.setattr(path_type, "open", fail_owner_file)
+    with pytest.raises(OSError, match="simulated disk failure"):
+        vault.adopt(root, vault.TEMPLATE_ROOT, "Example Owner", "test-password")
+    assert set(root.rglob("*")) == before
+    assert (root / "Welcome.md").read_bytes() == b"keep me"
+
+
 def test_live_dashboard_all_routes_stay_locked(initialized):
     from brain.interfaces.dashboard_server import handler
 
@@ -333,7 +511,7 @@ def test_setup_wizard_creates_binds_and_starts_onboarding(local, monkeypatch):
     monkeypatch.setattr(installation, "provision_discovery", lambda: None)
     monkeypatch.setattr(cli.terminal, "interactive", lambda: True)
     monkeypatch.setattr(cli.terminal, "prompt", lambda *args, **kwargs: "test-password")
-    monkeypatch.setattr(cli.webbrowser, "open", lambda url: True)
+    monkeypatch.setattr(cli, "_open_obsidian_url", lambda url: True)
     answers = iter(["Example Owner", "yes"])
     monkeypatch.setattr("builtins.input", lambda prompt: next(answers))
     root = local / "wizard-vault"
@@ -406,6 +584,75 @@ def test_app_detection_requires_executable_and_preserves_portable_setting(local,
     assert detect_obsidian() is None
 
 
+def test_windows_setup_discovers_and_remembers_nonstandard_app(local, monkeypatch):
+    monkeypatch.setattr(installation, "obsidian", lambda: None)
+    monkeypatch.setattr(installation.sys, "platform", "win32")
+    executable = local / "Custom location/Obsidian.exe"
+    executable.parent.mkdir()
+    executable.write_bytes(b"test placeholder; never executed")
+    installer = local / "Obsidian-Setup.exe"
+    installer.write_bytes(b"installer is not an installed application")
+    calls = []
+
+    def discover(*args, **kwargs):
+        calls.append(kwargs)
+        return SimpleNamespace(
+            returncode=0,
+            stdout=json.dumps(
+                [str(installer), str(local / "missing/Obsidian.exe"), str(executable)]
+            ),
+        )
+
+    monkeypatch.setattr(installation.subprocess, "run", discover)
+    assert installation.discover_obsidian() == str(executable.resolve())
+    assert installation.load()["obsidian"] == str(executable.resolve())
+    assert calls[0]["timeout"] == 15
+    assert detect_obsidian() == str(executable)
+
+
+@pytest.mark.parametrize("output", ["invalid json", "null", '"wrong shape"', "[]"])
+def test_windows_discovery_failure_keeps_setup_locked(local, monkeypatch, output):
+    monkeypatch.setattr(installation, "obsidian", lambda: None)
+    monkeypatch.setattr(installation.sys, "platform", "win32")
+    monkeypatch.setattr(
+        installation.subprocess,
+        "run",
+        lambda *args, **kwargs: SimpleNamespace(returncode=0, stdout=output),
+    )
+    assert installation.discover_obsidian() is None
+    assert not installation.load()
+    assert gate.status()["stage"] == "obsidian"
+
+
+def test_windows_discovery_timeout_is_recoverable(local, monkeypatch):
+    monkeypatch.setattr(installation, "obsidian", lambda: None)
+    monkeypatch.setattr(installation.sys, "platform", "win32")
+
+    def timeout(*args, **kwargs):
+        raise installation.subprocess.TimeoutExpired("powershell.exe", 15)
+
+    monkeypatch.setattr(installation.subprocess, "run", timeout)
+    assert installation.discover_obsidian() is None
+
+
+def test_setup_prompts_for_undiscovered_app_and_remembers_it(local, monkeypatch):
+    monkeypatch.setattr(installation, "provision_discovery", lambda: None)
+    monkeypatch.setattr(installation, "discover_obsidian", lambda: None)
+    monkeypatch.setattr(cli.terminal, "interactive", lambda: True)
+    monkeypatch.setattr(cli.terminal, "prompt", lambda *args, **kwargs: "test-password")
+    monkeypatch.setattr(cli, "_open_obsidian_url", lambda url: True)
+    executable = local / "Portable/Obsidian.exe"
+    executable.parent.mkdir()
+    executable.write_bytes(b"test placeholder; never executed")
+    answers = iter([f'"{executable}"', "Example Owner", "yes"])
+    monkeypatch.setattr("builtins.input", lambda prompt: next(answers))
+    root = local / "new-vault"
+    assert cli.main(["setup", str(root)]) == 0
+    assert installation.load()["obsidian"] == str(executable.resolve())
+    assert installation.bound_vault() == root
+    assert gate.status(root)["stage"] == "onboarding"
+
+
 def test_owner_can_repair_damaged_decisions_without_losing_answers(initialized, monkeypatch):
     run(
         initialized,
@@ -419,7 +666,7 @@ def test_owner_can_repair_damaged_decisions_without_losing_answers(initialized, 
     (initialized / gate.DECISIONS).write_text("broken", encoding="utf-8")
     monkeypatch.setattr(installation, "provision_discovery", lambda: None)
     monkeypatch.setattr(cli.terminal, "interactive", lambda: True)
-    monkeypatch.setattr(cli.webbrowser, "open", lambda url: True)
+    monkeypatch.setattr(cli, "_open_obsidian_url", lambda url: True)
     answers = iter(["REPAIR ONBOARDING", "yes"])
     monkeypatch.setattr("builtins.input", lambda prompt: next(answers))
     assert cli.main(["setup", "--rebind"]) == 0
