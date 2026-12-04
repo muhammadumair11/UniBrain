@@ -674,7 +674,22 @@ def main(argv: list[str] | None = None) -> int:
             export(root, load_registry(root), args["output"])
             return _print(response({"path": str(args["output"].resolve())}), compact=compact)
         if name == "reset":
-            return _print(_reset(root, args), compact=compact)
+            result = _reset(root, args)
+            if not compact and not args["dry_run"] and result["ok"]:
+                data = result["data"]
+                print(f"\nUniBrain has been reset successfully.\nVault: {data['vault']}")
+                if data["backup"]:
+                    print(f"Encrypted backup saved to: {data['backup']}")
+                else:
+                    print("No backup was created, as you chose.")
+                print("\nNext, run this command in your terminal for setting up UniBrain again:\n\n  uv run unibrain setup")
+                print(
+                    "\nSetup will help you choose a new master password and open your vault "
+                    "in Obsidian.\nThen return to your AI assistant to restart onboarding "
+                    "with your CV, or choose to skip the CV."
+                )
+                return 0
+            return _print(result, compact=compact)
         if name == "setup_ai":
             return _print(_setup_ai(root, preview=args["preview"]), compact=compact)
         if name == "review_window":

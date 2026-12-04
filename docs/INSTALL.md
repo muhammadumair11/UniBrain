@@ -191,6 +191,9 @@ preview the bound vault and affected files with `uv run unibrain reset --dry-run
 contents and restore the current clean template, run `uv run unibrain reset` in your own terminal.
 The command offers an encrypted backup outside the vault (default yes), then requires you to
 type the vault folder's name. It checks that files have not changed since preview.
+After completion, it shows a plain-language confirmation, backup status and the next setup
+command. Use `uv run unibrain --json reset` for a structured completion response;
+`--dry-run` keeps its structured preview.
 
 A full reset removes notes, attachments, CV intake, settings choices, secrets and master-key
 configuration, review proposals, indexes and history stored inside that vault. It restores the
