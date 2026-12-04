@@ -348,6 +348,10 @@ The assistant can check progress with:
 uv run unibrain onboarding
 ```
 
+The assistant first asks for your CV (or an explicit skip). It prepares the facts the CV
+supports in a review table, then asks only for missing information and your personal choices.
+Your CV does not choose privacy, the dial, values or AI permissions for you.
+
 Onboarding establishes the profile, values, aspirations, privacy choices, AI boundaries,
 and reflection settings that guide later work. Every item must be resolved. Required
 configuration cannot be skipped; optional personal items may be explicitly declined or
@@ -358,7 +362,10 @@ blocked operation returns a `setup-required` response with the next action. Only
 diagnostic, and permitted approval or recovery actions remain available.
 
 Review protected proposals and make owner-only decisions through the supported local
-flows. When the required steps and approvals are complete, finish in your own terminal:
+flows. Your assistant can propose dial, privacy, reflection, constitution, role and delegation
+changes with a standard table showing the current value, available options, selected value
+and effect. Approval applies the exact proposal and confirms matching onboarding settings.
+When the required steps and approvals are complete, finish in your own terminal:
 
 ```sh
 uv run unibrain onboarding_finish

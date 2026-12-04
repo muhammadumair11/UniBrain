@@ -1,6 +1,7 @@
 """Owner settings that shape what an AI may do and see.
 
-Both live in the seat as files only the owner edits; no AI tool changes them.
+Both live in the seat. AI can propose privacy changes; only owner review applies them.
+Autonomy still uses its direct owner flow.
 
 `_brain/autonomy.yaml`:
 

@@ -16,8 +16,11 @@ Do not ask for passwords in chat. Setup automatically resumes after interruption
 
 During onboarding, use `types` and `template` to prepare answers. Use `onboarding_submit`
 to create a record answering a pending item and `onboarding_edit` to update its fields.
+First ask for the owner's CV or an explicit skip. Use onboarding_cv to propose supported
+facts with exact excerpts, then ask only missing questions and personal choices one at a time.
 Record only what the user supplies. Ask the owner to review protected proposals and
-run owner-only configuration/decision commands in their own terminal. Optional personal
+apply configuration proposals through local review and run owner-only decision commands
+in their own terminal. Display the engine-generated proposal table unchanged. Optional personal
 items can be explicitly declined; required configuration cannot be skipped.
 Once all items and approvals are resolved, the owner runs `onboarding_finish`.
 

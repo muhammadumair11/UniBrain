@@ -123,6 +123,22 @@ def bounded(result: Envelope, max_bytes: int) -> Envelope:
     result = {**result, "data": json_value(result["data"])}
     if len(encode(result)) <= max_bytes:
         return result
+    data = result["data"]
+    # Never return a partial proposal table that could be mistaken for a full review.
+    if isinstance(data, dict) and data.get("review"):
+        proposal_id = data.get("proposal_id") or data.get("id")
+        return response(
+            {"proposal_id": proposal_id, "review_complete": False},
+            errors=[
+                message(
+                    "review-too-large",
+                    "The complete proposal exceeds the response limit.",
+                    "Use review show with a higher max_bytes or the owner's review window. "
+                    "Any created proposal remains pending; do not resubmit it blindly.",
+                )
+            ],
+            change_id=result["change_id"],
+        )
     warning = message(
         "output-truncated",
         f"Response exceeded {max_bytes} bytes.",

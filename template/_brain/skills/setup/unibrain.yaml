@@ -1,5 +1,5 @@
 id: "SK25"
-tools: ["onboarding", "write", "me"]
+tools: ["onboarding", "onboarding_cv", "onboarding_submit", "onboarding_edit", "configuration_propose", "template", "types"]
 writes: ["value", "aspiration", "area", "goal"]
 outbound: false
 risk: "low"

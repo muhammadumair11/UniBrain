@@ -5,7 +5,7 @@ description: "Use when the owner says be more creative, more focused, stricter, 
 
 # dial
 
-**Purpose.** Explain the dial and give the owner the exact command to change it.
+**Purpose.** Translate the owner's requested dial change into an exact proposal for review.
 
 ## Use when
 - "Be more creative"
@@ -18,10 +18,11 @@ description: "Use when the owner says be more creative, more focused, stricter, 
 ## Steps
 1. `dial_show` for the current settings.
 2. Explain what the change does.
-3. Give the owner the command to run in their own terminal, for example `unibrain dial set --mode explore --critic brutal`. An AI cannot change the seat.
+3. Use `dial_set` with the selected settings. It queues a proposal; the active settings stay unchanged.
+4. Display the engine's `review.table_markdown` unchanged with its proposal ID, reason and pending status. Direct the owner to local review to approve or reject it. Never approve a proposal yourself.
 
 ## Writes
-Nothing.
+A pending dial configuration proposal; changes apply only after owner approval.
 
 ## Ask the owner when
 Only to clarify an unclear request.

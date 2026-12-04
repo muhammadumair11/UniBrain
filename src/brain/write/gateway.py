@@ -5,11 +5,11 @@ The decision comes from the note type's policy for the operation:
 * **apply**: written and logged at once (most memory-layer changes);
 * **review**: becomes a proposal in the review queue (model-layer changes, deletes, secrets);
 * **owner_only**: refused for anyone but the owner (agency-layer notes: constitution, roles,
-  views).
+  views). Constitution and role create/edits instead wait for owner review.
 
 The owner's seat (types marked `seat: true`) is stricter still: an AI's write to it never
 applies, whatever the type policy, role or delegation level. It waits for the owner's approval,
-or is refused for agency-layer seat types such as the constitution.
+or is refused for unsupported agency-layer types.
 
 Owner writes can apply directly, subject to owner-scoped constitution rules. AI clients
 combine the type policy with the active role and area delegation.
@@ -60,7 +60,11 @@ def decide(
     operation = POLICY_ALIASES.get(op, op)
     configured = typedef.policy.get(operation, PolicyAction.REVIEW)
     if typedef.layer is Layer.AGENCY:
-        return PolicyAction.OWNER_ONLY
+        return (
+            PolicyAction.REVIEW
+            if typedef.name in {"constitution", "role"} and operation != "delete"
+            else PolicyAction.OWNER_ONLY
+        )
     if typedef.seat:
         return PolicyAction.REVIEW
     if privacy == "strict" and typedef.name == "person":

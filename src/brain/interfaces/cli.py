@@ -189,6 +189,9 @@ def _add_parameters(parser: Parser, command: Command) -> None:
             options["type"] = float
         elif get_origin(annotation) is Literal:
             options["choices"] = get_args(annotation)
+        elif command.name == "onboarding_cv" and name in {"records", "excerpts"}:
+            options["type"] = _input_records
+            options["help"] = "A JSON array, @FILE, or @- to read stdin."
         elif annotation == list[str]:
             options["nargs"] = "+"
         elif get_origin(annotation) is dict:
@@ -388,6 +391,20 @@ def _setup(args: dict[str, Any]) -> Envelope:
         initialize = lifecycle.adopt if adopt else lifecycle.create
         initialize(target, lifecycle.TEMPLATE_ROOT, owner, password)
         print("Keep your master password safe; it cannot be recovered. Never paste it into chat.")
+    # A full reset removes the owner and master-key files as well as personal records.
+    # Reinitialize those privately before resuming the normal onboarding interview.
+    if not (target / secret_store.CONFIG).is_file():
+        owner = input("Owner name: ").strip()
+        if not owner:
+            raise ArgumentError("Enter the owner's name.")
+        password = terminal.prompt("New master password: ", confirm=True)
+        secret_store.initialize(target, password)
+        previous = fileio.read_text(target, "_brain/owner.json")
+        content = json.dumps({"name": owner}) + "\n"
+        if previous is None:
+            fileio.write_new(target, "_brain/owner.json", content)
+        else:
+            fileio.replace(target, "_brain/owner.json", content)
     installation.bind(target, replace=args["rebind"])
     skill_registry.sync(target)
     from urllib.parse import urlencode
@@ -431,7 +448,15 @@ def _reset(root: Path, args: dict[str, Any]) -> Envelope:
         saved = str(target)
         print(f"Verified encrypted backup: {saved}")
     lifecycle.reset(root, args["template"], inventory)
-    return response({"vault": str(root), "reset": True, "backup": saved})
+    return response(
+        {
+            "vault": str(root),
+            "reset": True,
+            "backup": saved,
+            "next_action": "Run uv run unibrain setup in your own terminal to choose a new master "
+            "password, reopen the vault in Obsidian, and restart CV-first onboarding.",
+        }
+    )
 
 
 def _setup_ai(root: Path, *, preview: bool = False) -> Envelope:
@@ -535,7 +560,7 @@ def main(argv: list[str] | None = None) -> int:
                 failure(
                     "owner-terminal",
                     "Owner-only commands run only from the owner's own interactive terminal. "
-                    "AI assistants cannot approve, undo, commit or change settings.",
+                    "AI assistants may propose supported changes but cannot approve them.",
                     "Open a terminal window yourself and run the command there.",
                 ),
                 compact=compact,

@@ -1,6 +1,6 @@
 """The dial: focus or explore, and how hard the critic pushes.
 
-The owner sets it in `_brain/dial.yaml`, part of the seat (no AI can change it):
+The owner sets it in `_brain/dial.yaml`, part of the seat (AI changes wait for owner review):
 
     mode: balanced        # focus | balanced | explore
     critic: blunt         # gentle | blunt | brutal

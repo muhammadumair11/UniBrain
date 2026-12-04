@@ -44,7 +44,7 @@ def command(root: Path, client: str) -> dict[str, Any]:
     }
 
 
-def update(path: Path, root: Path, client: str, *, ask: Callable[[Path, str], bool]) -> str:
+def prepare(path: Path, root: Path, client: str) -> dict[str, Any] | None:
     raw = fileio.read_text(path.parent, path.name)
     entry = command(root, client)
     suffix = digest(str(root))[:8]
@@ -54,7 +54,7 @@ def update(path: Path, root: Path, client: str, *, ask: Callable[[Path, str], bo
         servers = parsed.get("mcp_servers", {})
         existing = servers.get(key, servers.get(legacy))
         if existing == entry:
-            return "configured"
+            return None
         if existing is not None:
             raise ValueError("The existing Uni-Brain entry needs to be updated manually.")
         addition = (
@@ -69,7 +69,7 @@ def update(path: Path, root: Path, client: str, *, ask: Callable[[Path, str], bo
         servers = document.setdefault("mcp", {})
         local = {"type": "local", "command": [entry["command"], *entry["args"]], "enabled": True}
         if servers.get(key, servers.get(legacy)) == local:
-            return "configured"
+            return None
         if key in servers or legacy in servers:
             raise ValueError("The existing Uni-Brain entry needs to be updated manually.")
         servers[key] = local
@@ -79,7 +79,7 @@ def update(path: Path, root: Path, client: str, *, ask: Callable[[Path, str], bo
         document = json.loads(raw or "{}")
         servers = document.setdefault("mcpServers", {})
         if servers.get(key, servers.get(legacy)) == entry:
-            return "configured"
+            return None
         if key in servers or legacy in servers:
             raise ValueError("The existing Uni-Brain entry needs to be updated manually.")
         servers[key] = entry
@@ -98,9 +98,16 @@ def update(path: Path, root: Path, client: str, *, ask: Callable[[Path, str], bo
             )
         )
     )
-    if not ask(path, patch):
+    return {"raw": raw, "updated": updated, "patch": patch}
+
+
+def update(path: Path, root: Path, client: str, *, ask: Callable[[Path, str], bool]) -> str:
+    planned = prepare(path, root, client)
+    if planned is None:
+        return "configured"
+    if not ask(path, planned["patch"]):
         return "skipped"
-    _save(path.parent, path.name, raw, updated)
+    _save(path.parent, path.name, planned["raw"], planned["updated"])
     return "updated"
 
 

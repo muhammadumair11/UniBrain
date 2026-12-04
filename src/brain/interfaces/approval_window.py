@@ -18,10 +18,14 @@ from pathlib import Path
 from urllib.parse import parse_qs
 
 from brain.write import queue
+from brain.write.review_format import html_table
 
 PAGE = """<!doctype html><html><head><meta charset="utf-8"><title>Uni-Brain review</title>
 <style>body{{font:15px system-ui,sans-serif;max-width:760px;margin:2rem auto;padding:0 1rem}}
 .p{{border:1px solid #ccc;border-radius:8px;padding:.8rem 1rem;margin:.8rem 0}}
+table{{border-collapse:collapse;width:100%}}
+th,td{{border:1px solid #ccc;padding:.4rem;text-align:left;
+white-space:pre-wrap;overflow-wrap:anywhere}}
 button{{margin-right:.5rem;padding:.3rem .9rem}}pre{{white-space:pre-wrap;font-size:12px}}
 .note{{color:#555}}</style></head><body><h1>Waiting for you</h1>
 <p class="note">{note}</p>{items}</body></html>"""
@@ -38,9 +42,11 @@ def _items(root: Path, token: str) -> str:
         detail = html.escape(json.dumps(data, default=str, indent=1)[:4000])
         parts.append(
             f'<div class="p"><b>{html.escape(item.summary or item.op)}</b><br>'
-            f'<span class="note">{html.escape(item.by)} · {html.escape(str(item.created))}'
-            f" · {html.escape(item.op)}</span>"
-            f"<details><summary>Details</summary><pre>{detail}</pre></details>"
+            f'<span class="note">{html.escape(item.by)} | {html.escape(str(item.created))}'
+            f" | {html.escape(item.op)}</span>"
+            + f"<p>Proposal: {html.escape(item.id)} | Status: {item.status.value}</p>"
+            + html_table(item.review.get("rows", []))
+            + f"<details><summary>Details</summary><pre>{detail}</pre></details>"
             f'<form method="post" action="/{token}/decide">'
             f'<input type="hidden" name="token" value="{token}">'
             f'<input type="hidden" name="id" value="{html.escape(item.id)}">'

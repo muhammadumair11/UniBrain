@@ -13,6 +13,18 @@ from brain.self.safeguards import FEATURES
 # Each item is (what, why, template type, field or section, expected value).
 PARTS = (
     (
+        "Start with your CV",
+        (
+            (
+                "Please attach your CV or paste its text (or say skip)",
+                "Prefill supported facts, then ask only for missing answers and personal choices.",
+                "cv",
+                "intake",
+                None,
+            ),
+        ),
+    ),
+    (
         "Identity",
         (
             (
@@ -359,12 +371,17 @@ def progress(root: Path, registry: Registry, *, configured: bool = True) -> dict
     pending = []
     total = 0
     complete = 0
+    from brain.onboarding import cv
+
+    cv_state = cv.status(root)
     optional = settings(root, "self")
     for number, (part, items) in enumerate(PARTS, 1):
         for what, why, template, rule, expected in items:
             key = item_id(template, rule, expected)
             total += 1
-            if template == "file":
+            if template == "cv":
+                done = cv_state["resolved"]
+            elif template == "file":
                 done = (root / rule).is_file()
             elif template == "self setup":
                 done = all(type(optional.get(feature)) is bool for feature in FEATURES)
@@ -390,6 +407,8 @@ def progress(root: Path, registry: Registry, *, configured: bool = True) -> dict
             if done:
                 complete += 1
             else:
+                if template == "cv" and cv_state.get("decision") == "awaiting-review":
+                    what = "Review the pending CV extraction before continuing"
                 pending.append(
                     {
                         "id": key,
@@ -413,9 +432,10 @@ def progress(root: Path, registry: Registry, *, configured: bool = True) -> dict
         "complete": complete,
         "total": total,
         "percent": round(100 * complete / total),
-        "next": pending[:3],
+        "next": pending[:3] if cv_state["resolved"] else pending[:1],
         "pending": pending,
         "features": FEATURE_HELP if configured else {},
+        "cv": cv.guidance(root),
     }
 
 
@@ -427,6 +447,8 @@ def guide() -> str:
         "Resolve every item with a record or an explicit owner decision where permitted.",
         "Never put passwords in chat; credential storage is optional and can be declined.",
         "Use `unibrain onboarding` to check progress.",
+        "First share a CV (or explicitly skip). The assistant proposes supported facts for review.",
+        "Then answer only missing items and personal choices, one question at a time.",
         "",
     ]
     for number, (part, items) in enumerate(PARTS, 1):

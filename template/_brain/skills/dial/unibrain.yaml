@@ -1,5 +1,5 @@
 id: "SK26"
-tools: ["dial_show"]
+tools: ["dial_show", "dial_set"]
 writes: []
 outbound: false
 risk: "low"

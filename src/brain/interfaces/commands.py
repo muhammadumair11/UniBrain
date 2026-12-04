@@ -11,14 +11,14 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal
 
+from brain.agency import configuration, policy, views
 from brain.agency import dial as dial_settings
-from brain.agency import policy, views
 from brain.agency import settings as agency_settings
 from brain.attention import alignment, budget
 from brain.core import fileio, templates
 from brain.core.catalog import MANAGED_INSTRUCTIONS, MANAGED_MARKER, MANAGED_MARKERS, Catalog
 from brain.core.lock import vault_lock
-from brain.core.types import Registry
+from brain.core.types import OPERATIONS, Registry
 from brain.core.validate import date_value
 from brain.history import changelog, gitbatch, observe
 from brain.index import rulebook, store
@@ -27,7 +27,7 @@ from brain.interfaces.response import Envelope, failure, json_value, message, re
 from brain.loop import gap, garden
 from brain.meaning import store as meaning_store
 from brain.meaning.embed import choose as choose_embedder
-from brain.onboarding import gate, recipe
+from brain.onboarding import client_proposals, cv, gate, recipe
 from brain.people import resolve as people_resolve
 from brain.read import as_of as historical
 from brain.read import check, context, dashboard, doctor, find, helpers, reader
@@ -399,6 +399,7 @@ def _write_response(result: edit.EditResult | create.CreateResult) -> Envelope:
         "path": result.path,
         "changed": result.change is not None,
         "proposal_id": result.proposal.id if result.proposal else None,
+        "review": result.proposal.review if result.proposal else None,
     }
     if isinstance(result, create.CreateResult):
         data.update(id=result.id, written=result.written, text=result.text if result.ok else None)
@@ -818,6 +819,58 @@ def dial_show(session: Session) -> Envelope:
     return response(dial_settings.load(session.root).as_dict())
 
 
+def configuration_options(session: Session) -> Envelope:
+    """Describe supported configuration choices without proposing or changing anything."""
+    return response(
+        {
+            "settings": configuration.SPECS,
+            "current": {name: policy.settings(session.root, name) for name in configuration.PATHS},
+            "delegation": {
+                "levels": [1, 2, 3, 4, 5, 6],
+                "operations": [*OPERATIONS, "*"],
+                "promotion_after": "Positive integer",
+            },
+        }
+    )
+
+
+def clients_propose(session: Session, client: str) -> Envelope:
+    """Prepare an exact local MCP connection addition for owner review."""
+    with vault_lock(session.root, by=session.actor):
+        item = client_proposals.plan(session.root, client)
+        proposed = queue.propose(
+            session.root,
+            op="client_setup",
+            by=session.actor,
+            files=[item],
+            note_id=None,
+            details={},
+            summary=f"Connect {client} to UniBrain",
+        )
+    return response({"proposal_id": proposed.id, "review": proposed.review, "applied": False})
+
+
+def configuration_propose(session: Session, choices: dict[str, Any], *, reason: str) -> Envelope:
+    """Queue supported settings as one exact, structured owner-review proposal."""
+    if not reason.strip():
+        raise ValueError("Explain why these settings are proposed.")
+    with vault_lock(session.root, by=session.actor):
+        files = configuration.changes(session.root, choices)
+        from brain.write.gateway import assess
+
+        assess(session.root, op="configuration", by=session.actor, files=files, details={})
+        proposed = queue.propose(
+            session.root,
+            op="configuration",
+            by=session.actor,
+            files=files,
+            note_id=None,
+            details={},
+            summary=reason,
+        )
+    return response({"proposal_id": proposed.id, "review": proposed.review, "applied": False})
+
+
 def dial_set(
     session: Session,
     *,
@@ -825,7 +878,16 @@ def dial_set(
     critic: Literal["gentle", "blunt", "brutal"] | None = None,
     disagree: Literal["always", "important", "asked"] | None = None,
 ) -> Envelope:
-    """Change the dial (owner only, part of the seat)."""
+    """Change the dial locally, or propose it when called by AI."""
+    if not session.owner:
+        patch = {
+            key: value
+            for key, value in (("mode", mode), ("critic", critic), ("disagree", disagree))
+            if value is not None
+        }
+        return configuration_propose(
+            session, {"dial": patch}, reason="Change assistant dial settings"
+        )
     current = dial_settings.load(session.root)
     updated = dial_settings.Dial(
         mode or current.mode, critic or current.critic, disagree or current.disagree
@@ -876,6 +938,7 @@ def capture_records(
             "capture_id": result.capture_id,
             "records": result.records,
             "proposal_id": result.proposal.id if result.proposal else None,
+            "review": result.proposal.review if result.proposal else None,
         },
         change_id=result.change.id if result.change else None,
     )
@@ -1155,6 +1218,7 @@ def _proposal_summary(proposal: queue.Proposal) -> dict[str, Any]:
         "by": proposal.by,
         "op": proposal.op,
         "summary": proposal.summary,
+        "review": proposal.review,
     }
 
 
@@ -1165,7 +1229,11 @@ def review_list(
 ) -> Envelope:
     selected = None if status == "all" else queue.ProposalStatus(status)
     return response(
-        [_proposal_summary(item) for item in queue.list_proposals(session.root, selected)]
+        [
+            _proposal_summary(item)
+            for item in queue.list_proposals(session.root, selected)
+            if session.owner or item.by == session.actor
+        ]
     )
 
 
@@ -1177,6 +1245,8 @@ def _missing_proposal(proposal_id: str) -> Envelope:
 
 def review_show(session: Session, proposal_id: str) -> Envelope:
     proposal = queue.get(session.root, proposal_id)
+    if proposal and not session.owner and proposal.by != session.actor:
+        return _missing_proposal(proposal_id)
     return response(proposal) if proposal else _missing_proposal(proposal_id)
 
 
@@ -1253,12 +1323,62 @@ def history(
 
 def undo(session: Session, change_id: str) -> Envelope:
     original = changelog.find_change(session.root, change_id)
+    if original and original.op == "client_setup":
+        return failure(
+            "client-configuration",
+            "Client connection changes include external settings.",
+            "Restore the client backup locally; note undo cannot reverse external files.",
+        )
     if original and original.op in views.AUDIT_OPS:
         return failure(
             "export-audit",
             "This entry records an export action.",
             "Use view revoke or create a new export.",
         )
+    if not session.owner:
+        if original is None:
+            raise KeyError(change_id)
+        files = []
+        for item in original.files:
+            if item.path.startswith(("_brain/", ".")) or not item.path.endswith(".md"):
+                return failure(
+                    "owner-only",
+                    "This reversal includes protected internal files.",
+                    "Ask the owner to undo this change locally.",
+                )
+            from brain.core.note import Note
+            from brain.read.purpose import denied
+
+            for text in (item.before, item.after):
+                fields = Note.parse(text or "").fields()
+                if (
+                    fields.get("type") == "secret"
+                    or fields.get("encrypted")
+                    or fields.get("sensitivity") in {"confidential", "secret"}
+                    or denied(fields.get("use_limits"), None)
+                ):
+                    return failure(
+                        "unavailable-note",
+                        "Undo includes restricted content.",
+                        "Ask the owner to undo locally.",
+                    )
+            target = reader.read_note(session.root, session.registry, item.path)
+            if not target.ok or target.withheld:
+                return failure("unavailable-note", "Undo target is unavailable.", "Ask the owner.")
+            files.append(changelog.FileChange(item.path, item.after, item.before))
+        from brain.write.gateway import assess
+
+        assess(session.root, op="undo", by=session.actor, files=files, details={})
+        proposed = queue.propose(
+            session.root,
+            op="undo",
+            by=session.actor,
+            files=files,
+            note_id=original.note_id,
+            details={"undoes": original.id},
+            summary=f"Undo change {original.id}",
+        )
+        return response({"proposal_id": proposed.id, "review": proposed.review, "applied": False})
     change = changelog.undo(session.root, change_id, by=session.actor)
     return response({"undoes": change.undoes, "paths": sorted(change.paths)}, change_id=change.id)
 
@@ -1272,6 +1392,14 @@ def _commit_response(result: gitbatch.CommitResult) -> Envelope:
 
 
 def commit(session: Session, *, reason: str | None = None, init: bool = False) -> Envelope:
+    if not session.owner and (
+        init or policy.settings(session.root, "history").get("allow_ai_commit") is not True
+    ):
+        return failure(
+            "owner-only",
+            "AI history checkpoints need owner permission; initialization is owner-only.",
+            "Propose history.allow_ai_commit through configuration propose.",
+        )
     return _commit_response(
         gitbatch.commit(session.root, by=session.actor, reason=reason, init=init)
     )
@@ -1490,7 +1618,36 @@ def _onboarding(session: Session) -> dict[str, Any]:
 
 
 def onboarding(session: Session) -> Envelope:
-    return response(gate.status(session.root))
+    return response({**gate.status(session.root), "configuration_review": configuration.contract()})
+
+
+def onboarding_cv(
+    session: Session,
+    decision: Literal["provided", "declined"],
+    *,
+    source_name: str | None = None,
+    source_text: str | None = None,
+    records: list[dict[str, Any]] | None = None,
+    excerpts: list[str] | None = None,
+) -> Envelope:
+    """Record the CV choice or propose evidence-backed onboarding facts from its readable text."""
+    if gate.status(session.root).get("ready"):
+        return failure(
+            "onboarding-complete",
+            "CV intake belongs to initial onboarding.",
+            "Use normal capture tools for later CV updates.",
+        )
+    data = cv.intake(
+        session.root,
+        session.registry,
+        by=session.actor,
+        decision=decision,
+        source_name=source_name,
+        source_text=source_text,
+        records=records or [],
+        excerpts=excerpts or [],
+    )
+    return response(data, change_id=data.get("change_id"))
 
 
 def onboarding_submit(session: Session, content: str | dict[str, Any]) -> Envelope:
@@ -1568,7 +1725,9 @@ def onboarding_privacy(
     session: Session, profile: Literal["open", "standard", "strict"]
 ) -> Envelope:
     if not session.owner:
-        return failure("owner-only", "Privacy settings belong to the owner.", "Use your terminal.")
+        return configuration_propose(
+            session, {"privacy": {"profile": profile}}, reason="Change the privacy profile"
+        )
     with vault_lock(session.root, by=session.actor):
         path = "_brain/privacy.yaml"
         previous = fileio.read_text(session.root, path)
@@ -1734,6 +1893,10 @@ def self_setup(
             "bad-feature",
             "Choose a self-understanding feature and enable or disable it.",
             "Use self setup FEATURE --enable or --disable.",
+        )
+    if not session.owner:
+        return configuration_propose(
+            session, {"self": {feature: enable}}, reason=f"Choose the {feature} reflection feature"
         )
     with vault_lock(session.root, by=session.actor):
         values = policy.settings(session.root, "self")
@@ -1925,6 +2088,7 @@ def session_start(
         {
             "role": selected,
             "role_policy": policy.visible_role(role_config, purpose) if role_config else None,
+            "configuration_review": configuration.contract(),
             "mode": mode,
             "mirror_rules": safeguards.MIRROR_RULES if mode == "mirror" else None,
             "types": registry.names(),
@@ -2156,6 +2320,12 @@ COMMANDS = {
     item.name: item
     for item in (
         Command(
+            "onboarding_cv",
+            onboarding_cv,
+            "First step: propose CV-derived facts for review, or record an explicit skip.",
+            "onboarding_cv declined",
+        ),
+        Command(
             "onboarding_submit",
             onboarding_submit,
             "Answer a pending setup item with a record.",
@@ -2177,9 +2347,8 @@ COMMANDS = {
         Command(
             "onboarding_privacy",
             onboarding_privacy,
-            "Choose setup privacy (owner).",
+            "Choose setup privacy (AI requests wait for owner approval).",
             "onboarding_privacy strict",
-            True,
         ),
         Command(
             "onboarding_finish",
@@ -2187,6 +2356,24 @@ COMMANDS = {
             "Finish verified onboarding (owner).",
             "onboarding_finish",
             True,
+        ),
+        Command(
+            "clients propose",
+            clients_propose,
+            "Propose a detected client connection for owner review.",
+            "clients propose codex",
+        ),
+        Command(
+            "configuration options",
+            configuration_options,
+            "List valid configuration choices, effects and current stored settings.",
+            "configuration options",
+        ),
+        Command(
+            "configuration propose",
+            configuration_propose,
+            "Propose a batch of validated settings for owner review.",
+            "configuration propose @choices.json --reason 'Settings chosen in chat'",
         ),
         Command("types", types, "List record types or describe one type.", "types task"),
         Command(
@@ -2318,9 +2505,8 @@ COMMANDS = {
         Command(
             "dial set",
             dial_set,
-            "Change the focus/explore and critic settings (owner).",
+            "Change the focus/explore and critic settings (AI requests wait for owner approval).",
             "dial set --mode explore --critic brutal",
-            owner_only=True,
         ),
         Command(
             "resolve_people",
@@ -2389,16 +2575,14 @@ COMMANDS = {
         Command(
             "review list",
             review_list,
-            "List review proposals (owner).",
+            "List proposals visible to this caller (AI sees its own client proposals).",
             "review list --status pending",
-            True,
         ),
         Command(
             "review show",
             review_show,
-            "Show one review proposal (owner).",
+            "Show a permitted proposal and its standard review table.",
             "review show p_01EXAMPLE",
-            True,
         ),
         Command(
             "review approve",
@@ -2444,13 +2628,12 @@ COMMANDS = {
         Command(
             "history", history, "Show change history for a vault note.", "history Garden --limit 10"
         ),
-        Command("undo", undo, "Undo an applied change (owner).", "undo c_01EXAMPLE", True),
+        Command("undo", undo, "Undo locally or propose an exact reversal.", "undo c_01EXAMPLE"),
         Command(
             "commit",
             commit,
-            "Commit a batch of vault changes (owner).",
+            "Commit local history when permitted; initialization is owner-only.",
             'commit --reason "Garden updates"',
-            True,
         ),
         Command(
             "session_start",
@@ -2515,9 +2698,8 @@ COMMANDS = {
         Command(
             "self setup",
             self_setup,
-            "Set an optional self-understanding feature (owner).",
+            "Set an optional self-understanding feature (AI requests wait for owner approval).",
             "self setup mirror --enable",
-            True,
         ),
         Command(
             "polarity history",
@@ -2545,14 +2727,12 @@ COMMANDS = {
             delegation_show,
             "Show configured delegation levels.",
             "delegation show",
-            True,
         ),
         Command(
             "delegation suggest",
             delegation_suggest,
             "Suggest delegation changes for review.",
             "delegation suggest",
-            True,
         ),
         Command(
             "attention digest",

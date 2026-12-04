@@ -127,3 +127,59 @@ Existing client registrations keep their keys so client permissions and referenc
 to work. Fresh registrations use a `unibrain_` key. Run `setup_ai --preview` to inspect
 settings before applying them. To refresh engine-generated agent instructions, use
 `unibrain generate instructions`. Owner-authored instructions are protected.
+
+## Reviewing AI configuration proposals
+
+Ask the assistant to collect your choices and call `configuration propose`. Supported groups
+are dial, privacy, self (reflection features), delegation, and history.allow_ai_commit.
+`configuration options` describes valid values and their effects. Constitution and role
+changes use the typed record tools. These requests create proposals and do not activate settings.
+
+Every proposal has a versioned table: setting, current, available options, proposed selection,
+and effect. The engine generates this table for assistants, Obsidian proposal notes, and the
+local review window. Finite choices are validated; free-form content has no fixed menu.
+Review all rows: approving a batch applies every row together. A changed target makes it stale.
+
+Run `uv run unibrain review_window` in your own terminal to review pending proposals with
+Approve and Reject buttons. You can also use `review approve ID` / `review reject ID`, or mark
+proposal decisions in Obsidian and run `sync`. AI cannot decide proposals. Approval of dial,
+privacy and complete reflection choices also confirms those onboarding items. Optional declines
+and final `onboarding_finish` still belong to you.
+
+`clients propose CLIENT` prepares a detected client's UniBrain MCP connection for the same review
+flow. It retains only the connection addition and a freshness hash, preserves other client
+settings and refuses changed configurations. Other `setup_ai` work retains its existing local
+confirmation flow. Vault rebinding, passwords and credential values remain direct owner actions.
+
+AI can request an exact undo of visible ordinary note edits; protected internals and restricted
+content require local owner undo. Explicit AI history commits require an approved
+`history.allow_ai_commit: true` setting; initialization is still owner-only. Automatic
+`session_end` history batching keeps its existing behavior.
+
+## Start onboarding with a CV
+
+The first AI interview question asks for your CV, which you can attach or paste as text.
+You may explicitly skip it. The assistant extracts only supported facts, prepares one proposal
+with exact CV excerpts, and shows the standard review table. Approve the extracted records
+through local review, then answer only the remaining questions one at a time. Settings and
+personal choices still need your answers. The original CV file and full text are not copied
+into the vault automatically; selected facts, supporting excerpts and a source record are kept.
+
+## Completely reset a test vault
+
+Close Obsidian and stop any dashboard/review servers using this vault. From the source checkout,
+preview the bound vault and affected files with `uv run unibrain reset --dry-run`. To erase its
+contents and restore the current clean template, run `uv run unibrain reset` in your own terminal.
+The command offers an encrypted backup outside the vault (default yes), then requires you to
+type the vault folder's name. It checks that files have not changed since preview.
+
+A full reset removes notes, attachments, CV intake, settings choices, secrets and master-key
+configuration, review proposals, indexes and history stored inside that vault. It restores the
+shipped starter files; this is a clean usable template, not a literally empty folder. Existing
+external backups, AI app chat history, external client configuration and the installation's
+binding to the same folder remain. Reset accepts valid older version-1 vault manifests and
+restores the current template, so an engine update does not prevent testing from scratch.
+
+After reset, run `uv run unibrain setup` locally. Enter an owner name and a new master password
+privately, reopen the vault in Obsidian and confirm it. Then ask your AI to continue onboarding;
+it starts by asking for your CV. No reset is performed by asking the assistant for instructions.

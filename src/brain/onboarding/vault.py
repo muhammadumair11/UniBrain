@@ -248,13 +248,26 @@ def reset_plan(root: Path, template: Path) -> tuple[dict[str, bytes], dict[str, 
     original = json.loads(raw)
     files = _template_files(template)
     hashes = {name: _hash(payload) for name, payload in files.items()}
-    if original.get("version") != 1 or original.get("files") != hashes:
-        raise ValueError("The vault's manifest needs the matching version of the template.")
+    if (
+        not isinstance(original, dict)
+        or original.get("version") != 1
+        or not isinstance(original.get("files"), dict)
+        or not original["files"]
+        or any(
+            not isinstance(name, str)
+            or not isinstance(value, str)
+            or re.fullmatch(r"[0-9a-f]{64}", value) is None
+            for name, value in original["files"].items()
+        )
+    ):
+        raise ValueError("Reset requires a valid UniBrain version-1 template manifest.")
+    if root.is_symlink() or (hasattr(root, "is_junction") and root.is_junction()):
+        raise ValueError("Reset requires the actual vault folder, not a linked path.")
     inventory = {
         path.relative_to(root).as_posix(): _hash(path.read_bytes()) for path in _plain_files(root)
     }
     return files, {
-        "vault": root.name,
+        "vault": str(root.resolve()),
         "remove": sorted(inventory.keys() - files.keys() - {MANIFEST}),
         "restore": sorted(name for name, value in hashes.items() if inventory.get(name) != value),
         "inventory": inventory,

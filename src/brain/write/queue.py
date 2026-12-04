@@ -60,6 +60,7 @@ class Proposal:
     decided_at: str | None = None
     reason: str | None = None
     change_id: str | None = None
+    review: dict[str, Any] = field(default_factory=dict)
 
     @property
     def primary_path(self) -> str:
@@ -82,6 +83,9 @@ def _note_path(proposal_id: str) -> str:
 
 
 def _save(root: Path, proposal: Proposal, *, new: bool) -> None:
+    from brain.write.review_format import presentation
+
+    proposal.review = presentation(root, proposal)
     data = asdict(proposal)
     data["status"] = proposal.status.value
     text = json.dumps(data, ensure_ascii=False, indent=1, sort_keys=True) + "\n"
@@ -102,7 +106,12 @@ def _load(root: Path, proposal_id: str) -> Proposal | None:
     data = json.loads(text)
     data["files"] = [FileChange(**item) for item in data["files"]]
     data["status"] = ProposalStatus(data["status"])
-    return Proposal(**data)
+    proposal = Proposal(**data)
+    if not proposal.review:
+        from brain.write.review_format import presentation
+
+        proposal.review = presentation(root, proposal)
+    return proposal
 
 
 def _diff(item: FileChange) -> str:
@@ -145,6 +154,8 @@ def _render(proposal: Proposal) -> str:
         ),
         "",
     ]
+    if proposal.review:
+        lines += [proposal.review["table_markdown"], ""]
     if proposal.reason:
         lines += [f"Reason: {proposal.reason}", ""]
     for reason in proposal.details.get("review_reasons", []):
@@ -169,6 +180,11 @@ def propose(
     summary: str,
     now: dt.datetime | None = None,
 ) -> Proposal:
+    from brain.agency.configuration import validate_authority, validate_files
+
+    validate_authority(root, files)
+    if op == "configuration":
+        validate_files(files)
     moment = (now or dt.datetime.now()).astimezone()
     with vault_lock(root, by=by):
         return _propose(root, op, by, files, note_id, details, summary, moment)
@@ -243,23 +259,60 @@ def _approve(root: Path, proposal_id: str, by: str, now: dt.datetime | None) -> 
     proposal = _pending(root, proposal_id)
     moment = (now or dt.datetime.now()).astimezone()
     try:
+        from brain.agency.configuration import validate_authority
+
+        validate_authority(root, proposal.files)
+        if proposal.op == "configuration":
+            from brain.agency.configuration import validate_files
+
+            validate_files(proposal.files)
+        client_plan = None
+        if proposal.op == "client_setup":
+            from brain.onboarding.client_proposals import validate
+
+            client_plan = validate(root, proposal.files)
+        # Check every vault target before any external client configuration is changed.
+        for item in proposal.files:
+            if fileio.read_text(root, item.path) != item.before:
+                raise ConflictError(f"{item.path} changed after review")
         assess(root, op=proposal.op, by=proposal.by, files=proposal.files, details=proposal.details)
-        change: Change = apply_changes(
-            root,
-            op=proposal.op,
-            by=proposal.by,
-            files=proposal.files,
-            note_id=proposal.note_id,
-            details={**proposal.details, "proposal": proposal.id, "approved_by": by},
-            now=moment,
-            policy="review",
-        )
-    except (ConflictError, FileExistsError, PolicyError) as exc:
+        if client_plan is not None:
+            from brain.onboarding.clients import _save as save_client
+
+            target, prepared = client_plan
+            save_client(target.parent, target.name, prepared["raw"], prepared["updated"])
+        try:
+            change: Change = apply_changes(
+                root,
+                op=proposal.op,
+                by=proposal.by,
+                files=proposal.files,
+                note_id=proposal.note_id,
+                details={**proposal.details, "proposal": proposal.id, "approved_by": by},
+                now=moment,
+                policy="review",
+                undoes=proposal.details.get("undoes"),
+            )
+        except Exception:
+            if client_plan is not None:
+                target, prepared = client_plan
+                # Do not overwrite a concurrent external edit during rollback.
+                if fileio.read_text(target.parent, target.name) == prepared["updated"]:
+                    if prepared["raw"] is None:
+                        fileio.vault_path(target.parent, target.name).unlink()
+                    else:
+                        fileio.replace(target.parent, target.name, prepared["raw"])
+            raise
+    except (ConflictError, OSError, PolicyError, ValueError) as exc:
         proposal.status = ProposalStatus.STALE
         proposal.reason = f"{exc}. Ask for the change again."
     else:
         proposal.status = ProposalStatus.APPLIED
         proposal.change_id = change.id
+        if proposal.op == "configuration":
+            from brain.agency.configuration import confirm_onboarding
+
+            confirm_onboarding(root, proposal.files)
     proposal.decided_by, proposal.decided_at = by, moment.isoformat(timespec="seconds")
     _save(root, proposal, new=False)
     return proposal
