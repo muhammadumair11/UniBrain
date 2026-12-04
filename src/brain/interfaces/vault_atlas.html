@@ -1065,6 +1065,7 @@
                 <button class="chip" id="vault-onboarding" hidden>Getting started</button>
                 <button class="chip" id="vault-skills" hidden>Skills</button>
                 <button class="chip" id="vault-refresh" hidden>Refresh vault</button>
+                <button class="chip" id="vault-owner-review" hidden>Owner approval center</button>
             </div>
         </header>
         <aside id="paths" class="card">
@@ -1820,6 +1821,18 @@
             const refresh = document.getElementById('vault-refresh');
             refresh.hidden = !snapshot.live;
             refresh.onclick = () => location.reload();
+            const ownerReview = document.getElementById('vault-owner-review');
+            ownerReview.hidden = !snapshot.live;
+            ownerReview.onclick = async () => {
+                try {
+                    const response = await fetch('review', {method:'POST'});
+                    if (!response.ok) throw new Error('Open owner review through your connected assistant.');
+                    const state = await response.json();
+                    showGuide('Owner approval center', [state.next_action || 'Review in your local browser.']);
+                } catch (error) {
+                    showGuide('Owner approval center', [String(error.message || error)]);
+                }
+            };
             const skillButton = document.getElementById('vault-skills');
             skillButton.hidden = !snapshot.live;
             skillButton.onclick = async () => {

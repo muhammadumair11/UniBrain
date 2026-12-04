@@ -1,6 +1,6 @@
 id: "SK25"
-tools: ["onboarding", "onboarding_cv", "onboarding_submit", "onboarding_edit", "configuration_propose", "template", "types"]
+tools: ["onboarding", "onboarding_cv", "onboarding_submit", "onboarding_edit", "configuration_propose", "template", "types", "permissions_explain", "review_confirm", "review_open", "review_show", "permissions_open", "permissions_service", "review_wait", "review_renew"]
 writes: ["value", "aspiration", "area", "goal"]
 outbound: false
-risk: "low"
+risk: "medium"
 wave: 3

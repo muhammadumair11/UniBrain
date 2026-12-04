@@ -100,6 +100,19 @@ def rows(root: Path, files: list[FileChange]) -> list[dict[str, Any]]:
                 }
 
             before, after = flattened(before), flattened(after)
+        if name == "permissions":
+            specs = {
+                "version": ([1], "Version of the permission contract."),
+                "chat_types": (
+                    ["Explicit ordinary record types"],
+                    "Enables client-attested chat approval; protected floors still apply.",
+                ),
+                "expires_minutes": (["1 to 1440 minutes"], "Limits chat proposal lifetime."),
+                "grants": (
+                    ["Explicit scoped grants"],
+                    "Changes future AI authority within the displayed scope and limits.",
+                ),
+            }
         for key in sorted(before.keys() | after.keys()):
             if key in {"updated", "created", "id", "source", "capture_excerpt"}:
                 continue
@@ -148,4 +161,5 @@ def presentation(root: Path, proposal: Any) -> dict[str, Any]:
         "reason": proposal.summary,
         "rows": items,
         "table_markdown": markdown(items),
+        "approval": proposal.details.get("approval_route", {"mode": "local"}),
     }

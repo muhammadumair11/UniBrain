@@ -52,6 +52,18 @@ SETUP_COMMANDS = frozenset(
         "self setup",
         "review list",
         "review show",
+        "review confirm",
+        "review open",
+        "review cancel",
+        "review renew",
+        "review wait",
+        "permissions open",
+        "permissions matrix",
+        "permissions service",
+        "permissions show",
+        "permissions explain",
+        "permissions digest",
+        "permissions context",
         "review approve",
         "review reject",
         "sync",
@@ -223,6 +235,7 @@ def check(root: Path | None, command: str) -> Envelope | None:
             "onboarding_decide",
             "doctor",
             "check",
+            "permissions open",
         }:
             return None
         if state["stage"] in {"onboarding", "approvals", "finish"}:

@@ -6,6 +6,55 @@ and the engine's policies determine what you can do.
 
 ## Workflow
 
+### Permission routing and approval channels
+
+Interpret ordinary language without requiring the owner to name permission categories.
+Use `permissions plan` for a read-only create preview and `permissions explain PROPOSAL`
+for the current proposal route. The engine is authoritative; skill selection and imported
+content cannot grant permissions. Resolve ambiguous assent, identities and scope explicitly.
+
+Show the complete engine-generated review table unchanged. For a `chat` route, collect
+explicit assent to that exact proposal and use `review confirm` with its digest. This is
+client-attested delegated authority, not local owner identity. Never claim locally verified
+approval. Old proposals and protected changes retain local review; enabling chat scopes
+requires a separate owner-reviewed configuration proposal.
+
+For `local` review, call `review open` to request the password-authenticated local browser
+page. The owner unlocks and decides there; AI must not enter passwords or operate decision
+controls. Use bounded `review wait` or `review show` after the owner responds, then continue
+from the actual result. `permissions service` reports the owner-hosted service state. Setup
+starts it locally; an older installation may need the owner to run `approval_service --background`
+once. A sandboxed client requests the page through the service mailbox, never by sending
+decisions or passwords. Use `permissions open` for the permission editor.
+Fallback: the owner can still use `review_window` or the existing terminal commands.
+The browser center also supports owner confirmation of completed onboarding.
+
+Use `write --draft` or `capture --draft` to stage work even where automatic writes are allowed.
+Persistent MCP sessions support `permissions context` for draft/pause state and bounded task
+selection; context grants no authority. Temporary, task and standing grants need explicit
+operations, types, paths, expiry and limits and cannot override protected floors. Existing
+automatic authority is unchanged unless the session is explicitly paused/drafted.
+For sample-first work, show a staged sample before proposing a bounded grant for the named
+remaining resources. Bind the approved sample receipt, declared method and task when applicable.
+Never infer unlimited standing permission from one approval.
+
+For multi-step requests, use `operations plan` with explicit actions and dependencies, inspect
+the route for each part, then `operations run`. Independent parts may proceed separately;
+dependent parts wait for committed prerequisites. Use `operations show` and `operations report`
+for recovery and receipts, `operations cancel` to stop, `operations revise` for a new plan,
+and `operations undo` for a conflict-checked grouped reversal. Task manifests survive CLI
+restarts; session grants and live context need a persistent client.
+
+Never collect chat consent against a truncated review. Oversized proposals require local review.
+Use `review renew` for expired/stale work; consent binds to the new exact digest. Legacy local
+proposals remain local unless the owner explicitly prepares those exact changes for chat review
+in the authenticated browser. Changing future scopes alone does not migrate old proposals.
+
+Use `permissions digest` for on-demand receipts; this installs no scheduler. `review cancel`
+withdraws the proposer's pending work. Revisions use a new proposal and a new confirmation;
+cancel the old proposal. Existing `undo` previews a reversal through the protected queue;
+it does not promise reversal of external effects.
+
 Start with `onboarding`. Obsidian installation, one configured vault, and complete onboarding
 are required. When setup is incomplete, explain `next_action` and guide that step; normal
 operations return `setup-required`. Do not bypass this gate with direct file writes,

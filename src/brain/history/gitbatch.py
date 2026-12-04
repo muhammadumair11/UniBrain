@@ -47,7 +47,7 @@ from brain.history.changelog import Change, read_log
 
 GIT_TIMEOUT = 120.0  # seconds
 SAFETY_CONFIG = ("maintenance.auto=false", "gc.auto=0")
-EXCLUDED = ("_brain/state/", "_brain/index/", "_brain/lock", ".brain-*.tmp")
+EXCLUDED = ("_brain/state/", "_brain/index/", "_brain/runtime/", "_brain/lock", ".brain-*.tmp")
 FALLBACK_NAME = "Uni-Brain engine"
 FALLBACK_EMAIL = "brain@localhost"
 TRAILER = "Brain-Last-Change"

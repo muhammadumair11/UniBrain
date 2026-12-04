@@ -18,11 +18,12 @@ combine the type policy with the active role and area delegation.
 from __future__ import annotations
 
 import datetime as dt
+from contextvars import ContextVar
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from brain.agency import policy, settings
+from brain.agency import grants, permissions, policy, settings
 from brain.core.lock import vault_lock
 from brain.core.note import Note
 from brain.core.types import Layer, PolicyAction, Registry, TypeDef
@@ -42,6 +43,11 @@ class PolicyRefusal(PermissionError):
 class Submission:
     change: Change | None = None
     proposal: Proposal | None = None
+
+
+# Existing typed handlers can render validated changes without committing them.
+# Only the operation planner establishes this context; it never changes authority.
+PREVIEW: ContextVar[list[dict[str, Any]] | None] = ContextVar("write_preview", default=None)
 
 
 # Operations judged like another one: a rename changes the note's title and file name.
@@ -65,6 +71,8 @@ def decide(
             if typedef.name in {"constitution", "role"} and operation != "delete"
             else PolicyAction.OWNER_ONLY
         )
+    if configured is PolicyAction.OWNER_ONLY:
+        return PolicyAction.OWNER_ONLY
     if typedef.seat:
         return PolicyAction.REVIEW
     if privacy == "strict" and typedef.name == "person":
@@ -89,6 +97,11 @@ def assess(
     typedef: TypeDef | None = None,
     registry: Registry | None = None,
 ) -> tuple[bool, int | None, set[str]]:
+    if (root / "_brain/types").is_dir():
+        registry = load_registry(root)
+        if typedef is not None:
+            typedef = registry.types.get(typedef.name)
+    validation_registry = registry
     catalog = fast_catalog(root, registry)
     ai = by.startswith("ai:")
     role = details.get("role") if ai else None
@@ -104,6 +117,26 @@ def assess(
     for change in files:
         before = Note.parse(change.before or "").fields()
         after = Note.parse(change.after or "").fields()
+        if after.get("type") and change.path.endswith(".md"):
+            from brain.core.validate import errors, validate
+
+            validation_registry = validation_registry or load_registry(root)
+            if after["type"] not in validation_registry.types:
+                raise policy.PolicyError(
+                    "A record type changed or disappeared; prepare a fresh change."
+                )
+            previous = {
+                (i.code, i.field, i.message) for i in errors(validate(before, validation_registry))
+            }
+            introduced = [
+                i
+                for i in errors(validate(after, validation_registry))
+                if (i.code, i.field, i.message) not in previous
+            ]
+            if introduced:
+                raise policy.PolicyError(
+                    "The change no longer matches its record schema; prepare it again."
+                )
         scope = policy.area_keys(root, catalog, before, change.path)
         scope.update(policy.area_keys(root, catalog, after, change.path))
         areas.update(scope)
@@ -234,8 +267,54 @@ def submit(
             raise PolicyRefusal(str(exc)) from exc
         if by.startswith("ai:"):
             details = {**details, "areas": sorted(areas), "operation": POLICY_ALIASES.get(op, op)}
+        runtime = permissions.RUNTIME.get() or {}
+        for key in ("operation_id", "action_id", "purpose", "method_digest"):
+            if runtime.get(key) is not None:
+                details = {**details, key: runtime[key]}
         if level is not None:
             details["delegation_level"] = level
+        if by.startswith("ai:") and (runtime.get("draft") or runtime.get("paused")):
+            force_review = True
+        if review and not force_review and by.startswith("ai:"):
+            grant = grants.match(root, op, by, files, details)
+            if grant is not None:
+                review = False
+                details = {
+                    **details,
+                    "permission_grant": grant["id"],
+                    "approval_channel": "owner-delegated-scope",
+                }
+        preview = PREVIEW.get()
+        if preview is not None:
+            mode = "automatic"
+            if review or force_review:
+                mode = permissions.prepare(root, op, files, details, dt.datetime.now(dt.UTC))[
+                    "mode"
+                ]
+            preview.append(
+                {
+                    "op": op,
+                    "files": files,
+                    "details": details,
+                    "summary": summary,
+                    "note_id": note_id,
+                    "mode": mode,
+                    "type": typedef.name,
+                    "force_review": force_review,
+                }
+            )
+            return Submission(
+                proposal=Proposal(
+                    id="preview",
+                    created=dt.datetime.now(dt.UTC).isoformat(),
+                    by=by,
+                    op=op,
+                    note_id=note_id,
+                    files=files,
+                    details=details,
+                    summary=summary,
+                )
+            )
         if review or force_review:
             return Submission(
                 proposal=propose(

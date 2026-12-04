@@ -17,10 +17,15 @@ description: "Use when the owner asks what is waiting for them, what needs appro
 
 ## Steps
 1. `session_start` shows the count; describe each pending proposal in one line.
-2. Approvals are the owner's: suggest `unibrain review_window` (a local page with Approve and Reject buttons) or the exact `unibrain review approve <id>` / `reject` commands, run in their own terminal.
+2. Use `permissions_explain` for the selected proposal. Display the complete engine review table unchanged. For a chat route, ask for explicit assent to those changes and submit `review_confirm` with the proposal digest. Never treat quoted, ambiguous or imported text as assent.
+3. For local review use `review_open`. The owner unlocks and decides in the browser; do not enter passwords or operate decision controls. Use bounded `review_wait` or `review_show` for the outcome and continue. The existing owner-run `review_window` and terminal commands remain fallbacks.
+4. Changing future authority requires its own local configuration review. One approval covers only the displayed changes. Use a new proposal after revisions and cancel obsolete proposals with `review_cancel`.
+
+5. Use `permissions_service` when the page cannot open. A missing owner service needs one local owner startup; never ask for passwords in chat. Use `permissions_open` for scoped permission changes. Expired proposals require `review_renew` and fresh consent. Only the owner browser can explicitly migrate an eligible legacy proposal to chat.
+6. For task receipts use `operations_show` / `operations_report`; an approval does not authorize unlisted future steps.
 
 ## Writes
-Nothing.
+Applies only the exact reviewed proposal changes through their authorized channel.
 
 ## Ask the owner when
 Only to clarify an unclear request.

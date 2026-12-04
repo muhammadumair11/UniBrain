@@ -9,7 +9,7 @@ from typing import Any, Literal, get_args, get_origin, get_type_hints
 from jsonschema import Draft202012Validator
 
 from brain import telemetry
-from brain.agency import policy
+from brain.agency import permissions, policy
 from brain.core.lock import LockBusyError, vault_lock
 from brain.core.types import TypeRegistryError
 from brain.history.changelog import ConflictError
@@ -160,6 +160,17 @@ def _dispatch(session: Session, name: str, arguments: dict[str, Any]) -> Envelop
         session._types = None
     try:
         token = policy.ROLE.set(session.role if not session.owner else None)
+        permission_token = permissions.RUNTIME.set(
+            {
+                **(permissions.RUNTIME.get() or {}),
+                "session_id": session.permission_session if session.persistent else None,
+                "task_id": session.permission_task,
+                "draft": session.permission_draft,
+                "paused": session.permission_paused,
+                "purpose": session.permission_purpose
+                or (permissions.RUNTIME.get() or {}).get("purpose"),
+            }
+        )
         try:
             if session.persistent and session.role == "gardener" and name in GARDEN_WRITES:
                 result = _run_garden_write(session, command, args)
@@ -167,6 +178,7 @@ def _dispatch(session: Session, name: str, arguments: dict[str, Any]) -> Envelop
                 result = _run(session, command, args)
         finally:
             policy.ROLE.reset(token)
+            permissions.RUNTIME.reset(permission_token)
     except policy.PolicyError as exc:
         result = failure("policy", str(exc), "Check the vault policy or ask its owner.")
     except (TypeRegistryError, RulebookError) as exc:

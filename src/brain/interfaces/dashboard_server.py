@@ -169,6 +169,25 @@ def handler(root: Path, token: str, authority: str) -> type[BaseHTTPRequestHandl
         def log_message(self, format: str, *args: object) -> None:
             pass
 
+        def do_POST(self) -> None:
+            # A launcher only: Atlas still exposes no record write or decision endpoint.
+            if (
+                self.path != base + "/review"
+                or self.headers.get_all("Host") != [authority]
+                or self.headers.get("Origin") != "http://" + authority
+            ):
+                self.reply(403, "Open owner review from this Atlas page.")
+                return
+            if gate.check(root, "dashboard"):
+                self.reply(423, "Complete onboarding before opening Atlas.")
+                return
+            from brain.interfaces.approval_center import launch
+
+            try:
+                self.reply(200, encode(json_value(launch(root, ""))), "application/json")
+            except OSError:
+                self.reply(503, "Could not launch owner review; ask your connected assistant.")
+
     return Handler
 
 

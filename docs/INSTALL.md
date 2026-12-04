@@ -128,6 +128,24 @@ to work. Fresh registrations use a `unibrain_` key. Run `setup_ai --preview` to 
 settings before applying them. To refresh engine-generated agent instructions, use
 `unibrain generate instructions`. Owner-authored instructions are protected.
 
+## Browser approval center
+
+Owner setup starts the approval service in the background. For an existing installation,
+run `uv run unibrain approval_service --background` once in your own terminal. The assistant
+can then request the page when needed, including from a sandboxed client through the local
+service mailbox. No repeated command copying is required for individual approvals.
+
+Unlock the page privately with your vault master password; never send it in chat. Review
+complete changes, approve independent groups, reject or request revisions. The same page
+provides permission settings, bounded grants, task receipts, optional onboarding choices and
+final onboarding confirmation. Required setup choices cannot be skipped. Private sessions
+expire after 15 minutes; the page also has a service stop control.
+
+Chat consent starts disabled. Enable narrow scopes in this owner-authenticated interface
+if desired. Existing pending proposals keep their original channel; the owner can explicitly
+prepare eligible exact changes for fresh chat review. Authority changes always need local
+owner review. Protected actions retain their stronger requirements.
+
 ## Reviewing AI configuration proposals
 
 Ask the assistant to collect your choices and call `configuration propose`. Supported groups
@@ -142,9 +160,10 @@ Review all rows: approving a batch applies every row together. A changed target 
 
 Run `uv run unibrain review_window` in your own terminal to review pending proposals with
 Approve and Reject buttons. You can also use `review approve ID` / `review reject ID`, or mark
-proposal decisions in Obsidian and run `sync`. AI cannot decide proposals. Approval of dial,
+proposal decisions in Obsidian and run `sync`. AI cannot impersonate local owner decisions. Explicit chat consent can apply only an already
+owner-enabled eligible scope. Approval of dial,
 privacy and complete reflection choices also confirms those onboarding items. Optional declines
-and final `onboarding_finish` still belong to you.
+and final onboarding confirmation still belong to you, through the browser or local terminal.
 
 `clients propose CLIENT` prepares a detected client's UniBrain MCP connection for the same review
 flow. It retains only the connection addition and a freshness hash, preserves other client

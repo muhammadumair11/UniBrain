@@ -28,7 +28,9 @@ from brain.skills import registry as skill_registry
 CLIENT_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}\Z")
 # Commands that change the vault's setup and read confirmations from standard input.
 MEANING = "_brain/meaning.yaml"
-LOCAL_OWNER = frozenset({"setup", "create", "reset", "setup_ai", "restore_backup", "review_window"})
+LOCAL_OWNER = frozenset(
+    {"setup", "create", "reset", "setup_ai", "restore_backup", "review_window", "approval_service"}
+)
 
 
 def needs_owner_terminal(name: str, args: dict[str, Any]) -> bool:
@@ -127,6 +129,12 @@ def _parser() -> Parser:
     )
     children.add_parser(
         "review_window", help="Open a local page to approve or reject proposals (owner)."
+    )
+    approval_service = children.add_parser(
+        "approval_service", help="Start the local browser approval service (owner)."
+    )
+    approval_service.add_argument(
+        "--background", action="store_true", help="Run without keeping this terminal open."
     )
     restore = children.add_parser(
         "restore_backup", help="Restore an encrypted backup to a new vault."
@@ -311,8 +319,22 @@ def _setup_ai_handoff() -> None:
         "Continue my UniBrain onboarding. Read AGENTS.md, then run "
         "`uv run unibrain onboarding` and guide me through the remaining steps "
         "one question at a time. Use only my answers. Tell me when I need to "
-        "return to my own terminal for approvals or final confirmation."
+        "review protected changes in the local browser approval center. "
+        "Never ask for passwords in chat."
     )
+
+
+def _start_approval_service(root: Path) -> None:
+    from brain.interfaces.approval_bridge import start
+
+    try:
+        start(root)
+        print("Starting local browser approvals. Your AI can request the review page when needed.")
+    except (OSError, ValueError):
+        print(
+            "Could not start browser approvals. Owner terminal review remains available; "
+            "retry with unibrain approval_service --background."
+        )
 
 
 def _setup(args: dict[str, Any]) -> Envelope:
@@ -364,6 +386,7 @@ def _setup(args: dict[str, Any]) -> Envelope:
     if target is None and current is not None and not args["rebind"]:
         progress = gate.status(current)
         if progress["stage"] != "open-vault":
+            _start_approval_service(current)
             if progress["stage"] == "onboarding":
                 _setup_ai_handoff()
             return response(progress)
@@ -422,6 +445,7 @@ def _setup(args: dict[str, Any]) -> Envelope:
                 return response(gate.status(target))
             print("Please enter Y or N.")
     progress = gate.status(target)
+    _start_approval_service(target)
     if progress["stage"] == "onboarding":
         _setup_ai_handoff()
     return response(progress)
@@ -634,7 +658,7 @@ def main(argv: list[str] | None = None) -> int:
             )
         root = Path(root).resolve()
         # MCP must stay connected while locked so tool calls can explain the next setup step.
-        if name not in {"mcp", "setup_ai", "review_window", "reset"} and (
+        if name not in {"mcp", "setup_ai", "review_window", "approval_service", "reset"} and (
             blocked := gate.check(root, name)
         ):
             return _print(blocked, compact=compact)
@@ -659,6 +683,13 @@ def main(argv: list[str] | None = None) -> int:
             from brain.interfaces.approval_window import serve
 
             serve(root)
+            return 0
+        if name == "approval_service":
+            from brain.interfaces import approval_bridge, approval_center
+
+            if args["background"]:
+                return _print(response(approval_bridge.start(root)), compact=compact)
+            approval_center.serve(root, owner_service=True)
             return 0
         if client is not None and not CLIENT_NAME.fullmatch(client):
             raise ArgumentError(
@@ -691,7 +722,7 @@ def main(argv: list[str] | None = None) -> int:
             )
         if name == "check" and args.pop("fix", None) == "ids":
             name = "fix_ids"
-        if name in {"write", "onboarding_submit"}:
+        if name in {"write", "onboarding_submit", "permissions plan"}:
             args["content"] = _input_record(args["content"])
         return _print(
             dispatch(

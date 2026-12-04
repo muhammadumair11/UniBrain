@@ -36,10 +36,15 @@ SPECS: dict[str, dict[str, tuple[list[Any], str]]] = {
         )
     },
 }
-PATHS = {name: f"_brain/{name}.yaml" for name in (*SPECS, "delegation")}
+PATHS = {name: f"_brain/{name}.yaml" for name in (*SPECS, "delegation", "permissions")}
 
 
 def validate(name: str, values: dict[str, Any]) -> None:
+    if name == "permissions":
+        from brain.agency.permissions import validate as validate_permissions
+
+        validate_permissions(values)
+        return
     if name == "delegation":
         if values.keys() - {"promotion_after", "areas"}:
             raise ValueError("Unknown delegation setting.")
@@ -58,7 +63,9 @@ def validate(name: str, values: dict[str, Any]) -> None:
 
 def changes(root: Path, choices: dict[str, Any]) -> list[FileChange]:
     if not choices or choices.keys() - PATHS.keys():
-        raise ValueError("Choose dial, privacy, self, delegation, or history settings.")
+        raise ValueError(
+            "Choose supported settings, including permissions; see configuration options."
+        )
     files = []
     for name, patch in choices.items():
         if not isinstance(patch, dict) or not patch:
@@ -116,6 +123,13 @@ def validate_authority(root: Path, files: list[FileChange]) -> None:
 
     registry = load_registry(root)
     for item in files:
+        if item.path == "_brain/permissions.yaml" and item.after is not None:
+            from brain.agency.grants import validate_references
+
+            before = YAML(typ="safe").load(item.before or "{}") or {}
+            after = YAML(typ="safe").load(item.after) or {}
+            validate("permissions", after)
+            validate_references(root, before, after)
         if not item.path.endswith(".md") or item.after is None:
             continue
         fields = Note.parse(item.after).fields()

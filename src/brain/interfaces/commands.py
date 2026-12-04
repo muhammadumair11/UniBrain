@@ -10,8 +10,9 @@ from contextlib import suppress
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal
+from uuid import uuid4
 
-from brain.agency import configuration, policy, views
+from brain.agency import configuration, permissions, policy, views
 from brain.agency import dial as dial_settings
 from brain.agency import settings as agency_settings
 from brain.attention import alignment, budget
@@ -56,12 +57,16 @@ class Session:
     confidential: ConfidentialGrant = field(default_factory=ConfidentialGrant)
     garden_remaining: int | None = None
     garden_receipts: list[str] = field(default_factory=list)
+    permission_session: str = field(default_factory=lambda: uuid4().hex)
+    permission_task: str | None = None
+    permission_draft: bool = False
+    permission_paused: bool = False
+    permission_purpose: str | None = None
     _types: Registry | None = field(default=None, init=False)
 
     @property
     def registry(self) -> Registry:
-        if self._types is None:
-            self._types = load_registry(self.root)
+        self._types = load_registry(self.root)
         return self._types
 
     @property
@@ -420,7 +425,9 @@ def _write_response(result: edit.EditResult | create.CreateResult) -> Envelope:
     )
 
 
-def write(session: Session, content: str | dict[str, Any], *, dry_run: bool = False) -> Envelope:
+def write(
+    session: Session, content: str | dict[str, Any], *, dry_run: bool = False, draft: bool = False
+) -> Envelope:
     return _write_response(
         create.create_note(
             session.root,
@@ -428,6 +435,7 @@ def write(session: Session, content: str | dict[str, Any], *, dry_run: bool = Fa
             content,
             source=session.actor,
             dry_run=dry_run,
+            force_review=draft,
             note_key=session.access.note_key,
         )
     )
@@ -574,7 +582,15 @@ def route_request(session: Session, request: str) -> Envelope:
     """Recommend named skills or ask for clarification."""
     if not request.strip() or len(request) > 16_000:
         return failure("bad-request", "Give a short routing request.", "Send the request text.")
-    return response(routing.route(session.root, request.strip()))
+    result = routing.route(session.root, request.strip())
+    return response(
+        {
+            "steps": result.steps,
+            "suggestion": result.suggestion,
+            "question": result.question,
+            "permission_routing": permissions.contract(),
+        }
+    )
 
 
 def skills_test(session: Session, folder: str) -> Envelope:
@@ -830,6 +846,13 @@ def configuration_options(session: Session) -> Envelope:
                 "operations": [*OPERATIONS, "*"],
                 "promotion_after": "Positive integer",
             },
+            "permissions": {
+                "version": 1,
+                "chat_types": "Explicit ordinary record types; default []",
+                "expires_minutes": "1 to 1440; default 30",
+                "grants": "Explicit client, operations, types, paths, expiry, max_uses, max_files; "
+                "kind standing/session/task. Session and task scopes require their context IDs.",
+            },
         }
     )
 
@@ -920,6 +943,7 @@ def capture_records(
     origin: str | None = None,
     owner_text: str | None = None,
     excerpts: list[str | None] | None = None,
+    draft: bool = False,
 ) -> Envelope:
     """Capture records, keeping review dependencies and exact excerpts."""
     result = capture.capture(
@@ -930,6 +954,7 @@ def capture_records(
         origin=origin,
         owner_text=owner_text,
         excerpts=excerpts,
+        draft=draft,
     )
     if not result.ok:
         return response(None, issues=result.issues)
@@ -1219,13 +1244,17 @@ def _proposal_summary(proposal: queue.Proposal) -> dict[str, Any]:
         "op": proposal.op,
         "summary": proposal.summary,
         "review": proposal.review,
+        "reason": proposal.reason,
+        "change_id": proposal.change_id,
     }
 
 
 def review_list(
     session: Session,
     *,
-    status: Literal["pending", "applied", "rejected", "stale", "all"] = "pending",
+    status: Literal[
+        "pending", "applied", "rejected", "stale", "cancelled", "superseded", "expired", "all"
+    ] = "pending",
 ) -> Envelope:
     selected = None if status == "all" else queue.ProposalStatus(status)
     return response(
@@ -1248,6 +1277,172 @@ def review_show(session: Session, proposal_id: str) -> Envelope:
     if proposal and not session.owner and proposal.by != session.actor:
         return _missing_proposal(proposal_id)
     return response(proposal) if proposal else _missing_proposal(proposal_id)
+
+
+def permissions_show(session: Session) -> Envelope:
+    from brain.agency.permissions import MODES, load
+
+    values = load(session.root)
+    if not session.owner:
+        values["grants"] = [g for g in values.get("grants", []) if g["actor"] == session.actor]
+    return response(
+        {
+            "modes": list(MODES),
+            "cv_fact_types": sorted(cv.FACT_TYPES),
+            "session_id": session.permission_session if session.persistent else None,
+            "task_id": session.permission_task,
+            "settings": values,
+            "configure": "configuration propose",
+            "chat_trust": "Client-attested confirmation; never local owner identity.",
+        }
+    )
+
+
+def permissions_digest(session: Session, *, limit: int = 20) -> Envelope:
+    """On-demand permission receipts, without disclosing note bodies or other clients."""
+    if not 1 <= limit <= 100:
+        raise ValueError("Choose a limit between 1 and 100.")
+    receipts = []
+    for change in changelog.read_log(session.root):
+        if (session.owner or change.by == session.actor) and change.details.get("approval_channel"):
+            receipts.append(
+                {
+                    "change_id": change.id,
+                    "operation": change.op,
+                    "channel": change.details["approval_channel"],
+                    "grant": change.details.get("permission_grant"),
+                    "undo_command": f"undo {change.id}",
+                }
+            )
+    return response({"receipts": receipts[-limit:], "scheduled": False})
+
+
+def permissions_context(
+    session: Session,
+    *,
+    task_id: str | None = None,
+    draft: bool = False,
+    paused: bool = False,
+    purpose: str | None = None,
+) -> Envelope:
+    """Select a bounded task or reduce session authority; never creates a grant."""
+    if not session.persistent:
+        return failure(
+            "persistent-session-required",
+            "This setting needs a persistent client.",
+            "Use a persistent MCP session; CLI proposals still support exact review.",
+        )
+    session.permission_task = task_id
+    session.permission_draft = draft
+    session.permission_paused = paused
+    session.permission_purpose = purpose
+    return response(
+        {
+            "session_id": session.permission_session,
+            "task_id": task_id,
+            "draft": draft,
+            "paused": paused,
+        }
+    )
+
+
+def permissions_explain(session: Session, proposal_id: str) -> Envelope:
+    from brain.agency.permissions import explain
+
+    proposal = queue.get(session.root, proposal_id)
+    if proposal is None or (not session.owner and proposal.by != session.actor):
+        return _missing_proposal(proposal_id)
+    return response(explain(session.root, proposal))
+
+
+def review_confirm(
+    session: Session, proposal_id: str, expected_digest: str, confirmation: str
+) -> Envelope:
+    """Submit explicit assent to a displayed, owner-enabled chat proposal."""
+    proposal = queue.confirm_chat(
+        session.root,
+        proposal_id,
+        by=session.actor,
+        expected_digest=expected_digest,
+        confirmation=confirmation,
+    )
+    return response(
+        _proposal_summary(proposal),
+        change_id=proposal.change_id,
+        errors=[
+            message(
+                "stale-proposal",
+                proposal.reason or "Proposal stale.",
+                "Prepare and review a fresh proposal.",
+            )
+        ]
+        if proposal.status is not queue.ProposalStatus.APPLIED
+        else [],
+    )
+
+
+def review_open(session: Session, proposal_id: str) -> Envelope:
+    from brain.interfaces.approval_center import launch
+
+    proposal = queue.get(session.root, proposal_id)
+    if proposal is None or (not session.owner and proposal.by != session.actor):
+        return _missing_proposal(proposal_id)
+    return response(launch(session.root, proposal_id))
+
+
+def review_cancel(session: Session, proposal_id: str) -> Envelope:
+    proposal = queue.get(session.root, proposal_id)
+    if proposal is None or (not session.owner and proposal.by != session.actor):
+        return _missing_proposal(proposal_id)
+    return response(_proposal_summary(queue.cancel(session.root, proposal_id, by=session.actor)))
+
+
+def permissions_plan(session: Session, content: str | dict[str, Any]) -> Envelope:
+    """Read-only preflight for a new record. Execution always re-evaluates authority."""
+    from brain.agency import grants, permissions
+    from brain.write.gateway import assess
+    from brain.write.review_format import rows
+
+    with vault_lock(session.root, by=session.actor):
+        dry = create.create_note(
+            session.root, session.registry, content, source=session.actor, dry_run=True
+        )
+        if not dry.ok or not dry.path or not dry.text:
+            return response(None, issues=dry.issues)
+        files = [changelog.FileChange(dry.path, None, dry.text)]
+        details: dict[str, Any] = {"role": session.role}
+        try:
+            review, level, _ = assess(
+                session.root, op="create", by=session.actor, files=files, details=details
+            )
+        except policy.PolicyError:
+            return response(
+                {
+                    "mode": "owner_only",
+                    "applied": False,
+                    "reason": "Current policy does not permit this AI operation.",
+                }
+            )
+        details["delegation_level"] = level
+        runtime = permissions.RUNTIME.get() or {}
+        staged = runtime.get("draft") or runtime.get("paused")
+        grant = grants.match(session.root, "create", session.actor, files, details)
+        mode = "automatic"
+        if (review and not grant) or staged:
+            mode = permissions.prepare(
+                session.root, "create", files, details, dt.datetime.now(dt.UTC)
+            )["mode"]
+        return response(
+            {
+                "mode": mode,
+                "applied": False,
+                "preview_only": True,
+                "path": dry.path,
+                "grant": grant["id"] if grant and not staged else None,
+                "review_rows": rows(session.root, files),
+                "reason": "Preflight only; the write rechecks current policy.",
+            }
+        )
 
 
 def review_approve(session: Session, proposal_id: str) -> Envelope:
@@ -1618,7 +1813,15 @@ def _onboarding(session: Session) -> dict[str, Any]:
 
 
 def onboarding(session: Session) -> Envelope:
-    return response({**gate.status(session.root), "configuration_review": configuration.contract()})
+    from brain.agency.permissions import contract
+
+    return response(
+        {
+            **gate.status(session.root),
+            "configuration_review": configuration.contract(),
+            "permission_review": contract(),
+        }
+    )
 
 
 def onboarding_cv(
@@ -2089,6 +2292,7 @@ def session_start(
             "role": selected,
             "role_policy": policy.visible_role(role_config, purpose) if role_config else None,
             "configuration_review": configuration.contract(),
+            "permission_review": permissions.contract(),
             "mode": mode,
             "mirror_rules": safeguards.MIRROR_RULES if mode == "mirror" else None,
             "types": registry.names(),
@@ -2124,6 +2328,11 @@ def session_start(
 
 
 def session_end(session: Session) -> Envelope:
+    session.permission_session = uuid4().hex
+    session.permission_task = None
+    session.permission_draft = False
+    session.permission_paused = False
+    session.permission_purpose = None
     session.started = False
     session.mode = "normal"
     session.recall.clear()
@@ -2319,6 +2528,51 @@ class Command:
 COMMANDS = {
     item.name: item
     for item in (
+        Command(
+            "permissions plan",
+            permissions_plan,
+            "Preview routing for a new record.",
+            "permissions plan @record.json",
+        ),
+        Command(
+            "review cancel", review_cancel, "Withdraw an unexecuted proposal.", "review cancel p_ID"
+        ),
+        Command(
+            "permissions digest",
+            permissions_digest,
+            "Show recent permission receipts.",
+            "permissions digest",
+        ),
+        Command(
+            "permissions context",
+            permissions_context,
+            "Select a task or reduce session authority without granting permissions.",
+            "permissions context --draft",
+        ),
+        Command(
+            "permissions show",
+            permissions_show,
+            "Show approval modes and chat scopes.",
+            "permissions show",
+        ),
+        Command(
+            "permissions explain",
+            permissions_explain,
+            "Explain a proposal approval route.",
+            "permissions explain p_ID",
+        ),
+        Command(
+            "review confirm",
+            review_confirm,
+            "Record client-attested assent to an eligible displayed proposal.",
+            "review confirm p_ID DIGEST yes",
+        ),
+        Command(
+            "review open",
+            review_open,
+            "Open local owner review; grants no approval.",
+            "review open p_ID",
+        ),
         Command(
             "onboarding_cv",
             onboarding_cv,
@@ -2793,3 +3047,12 @@ COMMANDS = {
         ),
     )
 }
+
+
+def _register_operations() -> None:
+    from brain.interfaces.operation_commands import register
+
+    register(COMMANDS)
+
+
+_register_operations()

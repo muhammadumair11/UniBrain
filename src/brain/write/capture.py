@@ -24,7 +24,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from brain.agency import policy
+from brain.agency import grants, permissions, policy
 from brain.core.catalog import Catalog, Entry
 from brain.core.links import body_links, property_links
 from brain.core.lock import vault_lock
@@ -81,6 +81,7 @@ def capture(
     origin: str | None = None,
     owner_text: str | None = None,
     excerpts: Sequence[str | None] | None = None,
+    draft: bool = False,
     now: dt.datetime | None = None,
 ) -> CaptureResult:
     """Capture records and optional exact excerpts from direct owner input."""
@@ -194,13 +195,14 @@ def capture(
         wait: list[tuple[dict[str, Any], FileChange]] = []
         for info, change in planned:
             typedef = registry[str(info["type"])]
+            decision_details: dict[str, Any] = {"role": policy.ROLE.get()}
             try:
-                review, _, _ = assess(
+                review, level, _ = assess(
                     root,
                     op="capture",
                     by=source,
                     files=[change],
-                    details={"role": policy.ROLE.get()},
+                    details=decision_details,
                     typedef=typedef,
                     registry=registry,
                 )
@@ -209,6 +211,12 @@ def capture(
                     False,
                     issues=[_error("owner-only", f"{info['title']}: {exc}", "Leave it out.")],
                 )
+            decision_details["delegation_level"] = level
+            runtime = permissions.RUNTIME.get() or {}
+            if draft or runtime.get("draft") or runtime.get("paused"):
+                review = True
+            elif review and grants.match(root, "capture", source, [change], decision_details):
+                review = False
             (wait if review else apply_now).append((info, change))
         if wait and apply_now:
             pending = _review_paths(

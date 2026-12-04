@@ -416,6 +416,30 @@ For manual dependency setup, use `uv sync --extra mcp --extra meaning`, then
 
 ## Control, privacy, and approvals
 
+UniBrain supports automatic work, owner-enabled chat approval, local browser approval,
+and owner-only actions. Your assistant checks the route for each proposed change; you do
+not need to name a permission category. Chat approval starts disabled and existing
+proposals keep local review. Permission changes and protected records retain stronger rules.
+
+For local review, the assistant can request the browser approval center. Unlock it privately
+with your vault master password, inspect the complete changes, and choose **Approve**,
+**Reject**, or **Request changes**. Do not put your password in chat. The assistant checks
+the result and continues. Owner setup starts a background approval service; an existing
+installation can start it once with `uv run unibrain approval_service --background`.
+Sandboxed clients request the page through a narrow local mailbox. Private unlock sessions
+expire after 15 minutes; no terminal needs to stay open. The owner can stop the service
+from its page, and the existing review window remains available.
+
+Scoped grants can cover standing, session or bounded-task work with explicit operations,
+record types, paths, expiry and usage limits. Persistent task plans support dependencies,
+independent approvals, recovery, reports and grouped undo across CLI invocations. Session
+grants require a persistent MCP client. Use draft-first work or an approved sample with
+a bounded grant for the same declared method. Grants cannot authorize protected operations
+or external tool actions.
+
+See [the permission implementation reference](docs/permission-system-plan.md) for routing,
+command coverage, trust boundaries and verification results.
+
 UniBrain puts meaningful boundaries in the engine and describes the assistant's
 responsibilities in its skills and project instructions.
 

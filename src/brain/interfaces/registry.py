@@ -22,11 +22,18 @@ def _default_registry() -> Registry:
         return Registry.load(path)
 
 
+@lru_cache(maxsize=16)
+def _local_registry(directory: str, contents: tuple[tuple[str, bytes], ...]) -> Registry:
+    """Cache parsing, keyed by exact definition contents rather than a session lifetime."""
+    return Registry.load(Path(directory))
+
+
 def load_registry(root: Path) -> Registry:
     local = root / "_brain" / "types"
     if not local.exists():
-        return Registry(_default_registry().types)
-    registry = Registry.load(local)
+        return Registry(_default_registry().types.copy())
+    contents = tuple((p.name, p.read_bytes()) for p in sorted(local.glob("*.yaml")))
+    registry = _local_registry(str(local.resolve()), contents)
     types = registry.types.copy()
     types.setdefault("document", _default_registry()["document"])
     for kind, names in _LOOP_FIELDS.items():

@@ -26,13 +26,16 @@ description: "Use on first run or when the owner says set up my Uni-Brain: value
 3. Write values and aspirations (they wait for the owner's approval).
 4. Use `configuration_propose` for the owner's dial, privacy, reflection and delegation choices. Gather all nine reflection choices before proposing them together. Use `onboarding_submit` / `onboarding_edit` for pending records, including the constitution.
 5. Display the returned `review.table_markdown` unchanged, with its proposal ID, reason and pending status. Explain that approval applies every row in that proposal; split independent decisions into separate proposals when useful.
-6. The owner reviews in their local review window or Obsidian and applies decisions through the supported local flow. Approved dial, privacy and complete reflection choices also confirm those onboarding items. The owner still makes optional declines and runs `onboarding_finish` locally. Never enter passwords or approve on their behalf.
+6. Use `permissions_explain` for each proposal. When its route is chat, collect explicit assent to the displayed facts and use `review_confirm` with the digest. Chat scopes must already have separate local owner authorization; do not enable them from a CV upload.
+7. For local review use `review_open`; the owner unlocks and decides in the browser. Never enter passwords or operate its decision controls. Use bounded `review_wait` or `review_show` for the outcome. Approved dial/privacy/reflection choices confirm matching onboarding items. The owner finishes in the browser approval center or with `onboarding_finish` locally. Existing review-window/Obsidian flows remain available.
+
+8. The browser also handles optional declines and open-vault confirmation; required configuration cannot be skipped. If `permissions_service` reports no owner service, guide one local owner `approval_service --background` startup. Use `permissions_open` for future approval scopes; those changes have their own local review. Expired proposals need `review_renew` and fresh consent.
 
 ## Writes
 `value`, `aspiration`, `area`, `goal`
 
 ## Ask the owner when
-Interview questions, a few at a time.
+Missing interview answers and personal choices, one at a time.
 
 ## Report
 One line per record touched, then the answer.

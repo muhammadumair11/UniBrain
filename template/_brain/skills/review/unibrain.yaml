@@ -1,6 +1,6 @@
 id: "SK27"
-tools: ["session_start"]
+tools: ["session_start", "review_list", "review_show", "permissions_explain", "review_confirm", "review_open", "review_cancel", "permissions_open", "permissions_service", "review_wait", "review_renew", "operations_show", "operations_report"]
 writes: []
 outbound: false
-risk: "low"
+risk: "medium"
 wave: 3
