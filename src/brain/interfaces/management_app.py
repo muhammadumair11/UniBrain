@@ -36,12 +36,6 @@ from brain.onboarding import management
 
 # Screen layout only; execution and authority come from the shared operations.
 PANELS: dict[str, list[tuple[Any, ...]]] = {
-    "Home": [
-        ("Refresh status", "onboarding"),
-        ("Open Obsidian", "vault open"),
-        ("Open Atlas dashboard", "dashboard open"),
-        ("Run diagnostics", "doctor"),
-    ],
     "Setup": [
         ("Start or resume setup", "setup"),
         ("AI onboarding prompt", "handoff"),
@@ -49,6 +43,12 @@ PANELS: dict[str, list[tuple[Any, ...]]] = {
         ("Finish onboarding", "onboarding_finish"),
         ("Preview AI connections", "setup_ai", {"preview": True}),
         ("Configure AI connections", "setup_ai"),
+    ],
+    "Home": [
+        ("Refresh status", "onboarding"),
+        ("Open Obsidian", "vault open"),
+        ("Open Atlas dashboard", "dashboard open"),
+        ("Run diagnostics", "doctor"),
     ],
     "Vault": [
         ("Locate a moved vault", "vault locate"),
@@ -446,7 +446,7 @@ class ManagementApp(App[None]):
                 self.actions[key] = (name, args[0] if args else {})
                 self.labels[key], self.sections[key] = label, panel
         self.busy = False
-        self.section = "Home"
+        self.section = "Setup"
         self.selected: str | None = None
         self.snapshot: dict[str, Any] = {}
         self.prompt_context = ""
@@ -480,7 +480,7 @@ class ManagementApp(App[None]):
             with Vertical(id="workspace"):
                 yield Select(
                     [(SECTION_COPY[name][0], name) for name in PANELS],
-                    value="Home",
+                    value=self.section,
                     allow_blank=False,
                     id="mobile-nav",
                 )
@@ -520,7 +520,7 @@ class ManagementApp(App[None]):
 
     async def on_mount(self) -> None:
         self.query_one("#output-pane").border_title = "Output & results"
-        self.query_one("#navigation", OptionList).highlighted = 0
+        self.query_one("#navigation", OptionList).highlighted = list(PANELS).index(self.section)
         self.query_one("#session-table", DataTable).add_columns("Action", "Result", "Time")
         self.apply_size(self.size.width, self.size.height)
         await self.render_actions()

@@ -19,7 +19,8 @@ green **SUCCESS**, red **FAILED**, blue **RUNNING**, and amber **WARNING**,
 The labels remain meaningful when terminal colors are disabled. Removal previews have separate
 **Will remove**, **Will replace** and **Will keep** tabs with scrollable file tables.
 
-The setup scripts install dependencies and open management by default. Select
+Management opens on **Setup**, the first navigation section, with **Start or resume
+setup** as its first action. The setup scripts install dependencies and open management. Select
 **Setup → Start or resume setup**. Direct `uv run unibrain setup` remains supported.
 If the scripts receive a vault path or setup options, they run direct setup instead.
 
