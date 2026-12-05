@@ -32,6 +32,11 @@ REQUIRED = frozenset(
 SETUP_COMMANDS = frozenset(
     {
         "onboarding",
+        "action decide",
+        "action list",
+        "maintenance plan",
+        "maintenance record",
+        "review decide",
         "onboarding_submit",
         "onboarding_cv",
         "onboarding_edit",
@@ -53,20 +58,14 @@ SETUP_COMMANDS = frozenset(
         "review list",
         "review show",
         "review confirm",
-        "review open",
         "review cancel",
         "review renew",
         "review wait",
-        "permissions open",
         "permissions matrix",
-        "permissions service",
         "permissions show",
         "permissions explain",
         "permissions digest",
         "permissions context",
-        "review approve",
-        "review reject",
-        "sync",
         "lock",
     }
 )
@@ -84,15 +83,15 @@ def decisions(root: Path) -> dict[str, Any]:
     return data
 
 
-def save_decision(root: Path, key: str, value: str) -> str:
-    with vault_lock(root, by="owner"):
+def save_decision(root: Path, key: str, value: str, *, by: str = "owner") -> str:
+    with vault_lock(root, by=by):
         previous = fileio.read_text(root, DECISIONS)
         data = decisions(root)
         data[key] = value
         change = changelog.apply_changes(
             root,
             op="onboarding_decision",
-            by="owner",
+            by=by,
             files=[changelog.FileChange(DECISIONS, previous, json.dumps(data) + "\n")],
         )
     return change.id
@@ -125,6 +124,15 @@ def _status(root: Path | None = None) -> dict[str, Any]:
     from brain.agency import dial, settings
     from brain.interfaces.registry import load_registry
     from brain.write import queue
+
+    if installation.config_path().with_suffix(".pending.json").exists():
+        return {
+            "status": "setup-required",
+            "stage": "recovery",
+            "ready": False,
+            "next_action": "Run uv run unibrain recover in your own terminal to recover "
+            "the interrupted management operation.",
+        }
 
     bound: Path | None = None
 
@@ -162,11 +170,11 @@ def _status(root: Path | None = None) -> dict[str, Any]:
     if not isinstance(manifest, dict) or manifest.get("version") != 1:
         raise ValueError("Invalid vault manifest.")
     selected = decisions(bound)
-    if selected.get("opened") != "confirmed":
+    if selected.get("opened") not in {"confirmed", "launched"}:
         return blocked(
             "open-vault",
-            "Open the configured folder in Obsidian, then rerun unibrain setup "
-            "and answer Y when asked whether the vault is open.",
+            "Run uv run unibrain setup in your own terminal to open the configured "
+            "vault in Obsidian and continue onboarding.",
         )
     progress = recipe.progress(bound, load_registry(bound))
     pending_approvals = (
@@ -183,11 +191,11 @@ def _status(root: Path | None = None) -> dict[str, Any]:
             "vault": str(bound),
             "pending_approvals": pending_approvals,
             "next_action": (
-                "Ask the owner to review pending setup proposals in Obsidian or their own "
-                "terminal, then run unibrain sync. Continue the remaining onboarding items."
+                "Show the pending setup proposals and ask for decisions in chat. "
+                "Then continue the remaining onboarding items."
                 if pending_approvals
                 else "Guide the next onboarding item. Use onboarding_submit or onboarding_edit "
-                "for records; owner decisions and approvals require local review."
+                "for records; confirm consequential choices in chat."
             ),
         }
     dial.load(bound)
@@ -195,12 +203,11 @@ def _status(root: Path | None = None) -> dict[str, Any]:
     if pending_approvals:
         return blocked(
             "approvals",
-            "The owner must review pending proposals in Obsidian or "
-            "their own terminal, then run unibrain sync if needed.",
+            "Confirm the pending proposals in chat. Use review confirm with the displayed digest.",
         )
     if selected.get("finished") != "confirmed":
         return blocked(
-            "finish", "Review onboarding, then run unibrain onboarding_finish in your own terminal."
+            "finish", "Review onboarding, then ask to finish in chat using onboarding_finish."
         )
     return {
         **progress,
@@ -228,14 +235,29 @@ def rejection(state: dict[str, Any]) -> Envelope:
 def check(root: Path | None, command: str) -> Envelope | None:
     try:
         state = status(root)
+        if (
+            command
+            in {
+                "maintenance plan",
+                "maintenance record",
+                "maintenance recover",
+                "action decide",
+                "action list",
+            }
+            and root is not None
+            and installation.bound_vault() == root.resolve()
+        ):
+            # Each command independently verifies binding, scope and the exact
+            # preview. A missing vault must still be disconnectable/resettable.
+            return None
         if state["ready"]:
             return None
         if state["stage"] == "open-vault" and command in {
             "onboarding",
             "onboarding_decide",
+            "action decide",
             "doctor",
             "check",
-            "permissions open",
         }:
             return None
         if state["stage"] in {"onboarding", "approvals", "finish"}:

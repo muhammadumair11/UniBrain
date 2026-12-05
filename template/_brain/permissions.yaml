@@ -1,5 +1,4 @@
-# Changes to these settings require local owner review.
+# Consequential changes are confirmed in chat. Scoped grants authorize routine work.
 version: 1
-chat_types: []
 expires_minutes: 30
 grants: []

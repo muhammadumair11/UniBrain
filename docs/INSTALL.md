@@ -14,28 +14,30 @@ Uni-Brain uses the AI already provided by your client; no model API key is neede
 
 2. Run `setup.cmd` on Windows or `./setup.command` on macOS. The scripts use uv
    to provision Python and dependencies. The initial setup needs access to the
-   installer and package downloads.
+   installer and package downloads. They open the terminal management app; choose
+   **Setup → Start or resume setup**. You can reopen it with `uv run unibrain manage`.
 3. Setup verifies Obsidian. Choose the full vault folder path, enter your name, and set a
    master password privately in your own terminal. Choose a folder outside the source
    checkout. A new folder, an empty folder, or an existing Obsidian vault is supported.
    Setup adds UniBrain files to an existing Obsidian vault while preserving its notes and
    settings. Conflicting UniBrain filenames stop setup without overwriting anything;
    nonempty unrelated folders are never overwritten.
-4. In Obsidian, choose **Open folder as vault**, select the new folder, and open Home.
-   Use the built-in Bases and Templates plugins.
-5. Answer **Y** in the setup terminal when asked whether the vault is open. If you answer
-   **N** or close setup, rerun the setup script to resume at that question. Once confirmed,
-   setup displays a prompt to copy into your AI coding app, with the project folder to open.
+4. Setup opens your vault in Obsidian automatically. If Obsidian asks for a vault folder,
+   select the configured folder. Use the built-in Bases and Templates plugins.
+5. Setup continues immediately without an extra confirmation question and displays
+   a prompt to copy into your AI coding app, with the project folder to open.
    Continue onboarding there.
    It calls `uv run unibrain onboarding` and guides every unfinished item automatically.
    Normal operations and Atlas remain locked throughout onboarding.
 6. Resolve each item with your own answers, or an explicit decline/not-applicable decision
    where allowed. Required configuration cannot be skipped. Review protected proposals
-   in Obsidian or your own terminal. Never share passwords with your AI client.
-7. Once all items and approvals are resolved, run `uv run unibrain onboarding_finish` in
-   your own terminal. `uv run unibrain onboarding` then reports `ready: true`.
+   in chat. Never share passwords with your AI client.
+7. Once all items and approvals are resolved, ask your assistant to finish onboarding in chat. `uv run unibrain onboarding` then reports `ready: true`.
 
 ## One installation, one vault
+
+The [management guide](MANAGEMENT.md) covers recovery, reset scopes, encrypted backups
+and the distinction between clearing content, deleting a vault and disconnecting an installation.
 
 The vault binding is stored in the operating system's local configuration directory,
 separately for each installation. Personal settings never enter the source repository.
@@ -128,23 +130,16 @@ to work. Fresh registrations use a `unibrain_` key. Run `setup_ai --preview` to 
 settings before applying them. To refresh engine-generated agent instructions, use
 `unibrain generate instructions`. Owner-authored instructions are protected.
 
-## Browser approval center
+## Decisions in chat
 
-Owner setup starts the approval service in the background. For an existing installation,
-run `uv run unibrain approval_service --background` once in your own terminal. The assistant
-can then request the page when needed, including from a sandboxed client through the local
-service mailbox. No repeated command copying is required for individual approvals.
+Approve, reject or request revisions in your AI conversation. The assistant uses
+exact proposal digests and the shared permission system. No browser approval
+service needs installation or startup. Autonomy and permission settings can also
+be changed through a chat-confirmed configuration proposal. Finish onboarding in
+chat once the required answers and choices are resolved. Password input stays
+private; it is never an approval category or a reason to send passwords in chat.
 
-Unlock the page privately with your vault master password; never send it in chat. Review
-complete changes, approve independent groups, reject or request revisions. The same page
-provides permission settings, bounded grants, task receipts, optional onboarding choices and
-final onboarding confirmation. Required setup choices cannot be skipped. Private sessions
-expire after 15 minutes; the page also has a service stop control.
-
-Chat consent starts disabled. Enable narrow scopes in this owner-authenticated interface
-if desired. Existing pending proposals keep their original channel; the owner can explicitly
-prepare eligible exact changes for fresh chat review. Authority changes always need local
-owner review. Protected actions retain their stronger requirements.
+See [Approvals](APPROVALS.md).
 
 ## Reviewing AI configuration proposals
 
@@ -155,40 +150,29 @@ changes use the typed record tools. These requests create proposals and do not a
 
 Every proposal has a versioned table: setting, current, available options, proposed selection,
 and effect. The engine generates this table for assistants, Obsidian proposal notes, and the
-local review window. Finite choices are validated; free-form content has no fixed menu.
+chat explanation. Finite choices are validated; free-form content has no fixed menu.
 Review all rows: approving a batch applies every row together. A changed target makes it stale.
 
-Run `uv run unibrain review_window` in your own terminal to review pending proposals with
-Approve and Reject buttons. You can also use `review approve ID` / `review reject ID`, or mark
-proposal decisions in Obsidian and run `sync`. AI cannot impersonate local owner decisions. Explicit chat consent can apply only an already
-owner-enabled eligible scope. Approval of dial,
-privacy and complete reflection choices also confirms those onboarding items. Optional declines
-and final onboarding confirmation still belong to you, through the browser or local terminal.
-
-`clients propose CLIENT` prepares a detected client's UniBrain MCP connection for the same review
-flow. It retains only the connection addition and a freshness hash, preserves other client
-settings and refuses changed configurations. Other `setup_ai` work retains its existing local
-confirmation flow. Vault rebinding, passwords and credential values remain direct owner actions.
-
-AI can request an exact undo of visible ordinary note edits; protected internals and restricted
-content require local owner undo. Explicit AI history commits require an approved
-`history.allow_ai_commit: true` setting; initialization is still owner-only. Automatic
-`session_end` history batching keeps its existing behavior.
+Use `review confirm` or `review decide` through your connected assistant to relay
+an exact decision in chat. Settings, client connections and onboarding completion
+use the same flow. Routine changes follow the agreed autonomy and scoped grants.
+Private credentials remain outside chat.
 
 ## Start onboarding with a CV
 
 The first AI interview question asks for your CV, which you can attach or paste as text.
 You may explicitly skip it. The assistant extracts only supported facts, prepares one proposal
-with exact CV excerpts, and shows the standard review table. Approve the extracted records
-through local review, then answer only the remaining questions one at a time. Settings and
+with exact CV excerpts, and shows the standard review table. Supported facts import automatically under field autonomy.
+Answer only the remaining questions, and confirm consequential choices in chat. Settings and
 personal choices still need your answers. The original CV file and full text are not copied
 into the vault automatically; selected facts, supporting excerpts and a source record are kept.
 
 ## Completely reset a test vault
 
 Close Obsidian and stop any dashboard/review servers using this vault. From the source checkout,
-preview the bound vault and affected files with `uv run unibrain reset --dry-run`. To erase its
-contents and restore the current clean template, run `uv run unibrain reset` in your own terminal.
+preview the bound vault and affected files with `uv run unibrain reset vault --dry-run`. To erase its
+contents and restore the current clean template, run `uv run unibrain reset vault` in your own terminal.
+The bare `reset` command now opens a scope-selection menu.
 The command offers an encrypted backup outside the vault (default yes), then requires you to
 type the vault folder's name. It checks that files have not changed since preview.
 After completion, it shows a plain-language confirmation, backup status and the next setup
@@ -203,5 +187,6 @@ binding to the same folder remain. Reset accepts valid older version-1 vault man
 restores the current template, so an engine update does not prevent testing from scratch.
 
 After reset, run `uv run unibrain setup` locally. Enter an owner name and a new master password
-privately, reopen the vault in Obsidian and confirm it. Then ask your AI to continue onboarding;
+privately. Setup opens the vault in Obsidian and displays the AI handoff prompt immediately.
+Then ask your AI to continue onboarding;
 it starts by asking for your CV. No reset is performed by asking the assistant for instructions.

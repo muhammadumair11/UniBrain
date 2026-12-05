@@ -235,8 +235,7 @@ def test_settings_stay_outside_checkout(initialized):
     assert not installation.config_path().is_relative_to(installation.installation_root())
 
 
-@pytest.mark.parametrize("answer", ["Y", "yes", " Y ", "n", "", "invalid"])
-def test_setup_resumes_open_confirmation_in_same_terminal(local, monkeypatch, capsys, answer):
+def test_setup_opens_vault_and_hands_off_without_confirmation(local, monkeypatch, capsys):
     root = local / "resume-vault"
     vault.create(root, vault.TEMPLATE_ROOT, "Example Owner", "test-password")
     installation.bind(root)
@@ -246,42 +245,29 @@ def test_setup_resumes_open_confirmation_in_same_terminal(local, monkeypatch, ca
     monkeypatch.setattr(
         cli.terminal, "prompt", lambda *a, **kw: pytest.fail("Must not ask for another password")
     )
+    monkeypatch.setattr("builtins.input", lambda *_: pytest.fail("Must not ask for confirmation"))
     opened_urls = []
     monkeypatch.setattr(cli, "_open_obsidian_url", lambda url: opened_urls.append(url))
-    answers = iter([answer, "Y"] if answer == "invalid" else [answer])
-    prompts = []
-
-    def respond(prompt):
-        prompts.append(prompt)
-        return next(answers)
-
-    monkeypatch.setattr("builtins.input", respond)
     assert cli.main(["setup"]) == 0
-    confirmed = answer not in {"n", ""}
-    assert gate.status(root)["stage"] == ("onboarding" if confirmed else "open-vault")
-    assert all("Have you opened this folder" in prompt for prompt in prompts)
-    assert len(prompts) == (2 if answer == "invalid" else 1)
+    assert gate.status(root)["stage"] == "onboarding"
+    assert gate.decisions(root)["opened"] == "launched"
     assert len(opened_urls) == 1
+    from urllib.parse import parse_qs, urlparse
+
+    assert parse_qs(urlparse(opened_urls[0]).query)["path"] == [str(root / "Home.md")]
     assert (root / "_brain/owner.json").read_bytes() == owner
     output = capsys.readouterr().out
-    assert ("From this point onwards, use AI" in output) == confirmed
-    if confirmed:
-        assert "Copy and send this prompt:" in output
-        assert "`uv run unibrain onboarding`" in output
-        assert "one question at a time" in output
-        assert '"ok":' not in output
-    if confirmed:
-        assert cli.main(["setup"]) == 0
-        assert len(opened_urls) == 1  # Confirmed vaults do not prompt again.
-        assert "Copy and send this prompt:" in capsys.readouterr().out
-    else:
-        monkeypatch.setattr("builtins.input", lambda prompt: "Y")
-        assert cli.main(["setup"]) == 0
-        assert gate.status(root)["stage"] == "onboarding"
+    assert "Copy and send this prompt:" in output
+    assert "`uv run unibrain onboarding`" in output
+    assert "one question at a time" in output
+    assert '"ok":' not in output
+    assert cli.main(["setup"]) == 0
+    assert len(opened_urls) == 1
+    assert "Copy and send this prompt:" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize("launch_fails", [False, True])
-def test_windows_setup_reaches_prompt_without_browser_controller(local, monkeypatch, launch_fails):
+def test_windows_setup_continues_without_browser_controller(local, monkeypatch, launch_fails):
     root = local / "windows-launch-vault"
     vault.create(root, vault.TEMPLATE_ROOT, "Example Owner", "test-password")
     installation.bind(root)
@@ -303,21 +289,15 @@ def test_windows_setup_reaches_prompt_without_browser_controller(local, monkeypa
         if launch_fails:
             raise OSError("URI association unavailable")
 
-    def answer(prompt):
-        assert launched.wait(timeout=2)
-        events.append("prompt")
-        assert "Have you opened this folder" in prompt
-        return "Y"
-
     monkeypatch.setattr(cli.os, "startfile", launch, raising=False)
-    monkeypatch.setattr("builtins.input", answer)
+    monkeypatch.setattr("builtins.input", lambda *_: pytest.fail("Unexpected confirmation"))
     assert cli.main(["setup"]) == 0
     assert finished.wait(timeout=2)
-    assert events == ["launch", "prompt"]
+    assert events == ["launch"]
     assert gate.status(root)["stage"] == "onboarding"
 
 
-def test_setup_prompt_does_not_wait_for_stalled_obsidian_launch(local, monkeypatch):
+def test_setup_handoff_does_not_wait_for_stalled_obsidian_launch(local, monkeypatch):
     root = local / "stalled-launch-vault"
     vault.create(root, vault.TEMPLATE_ROOT, "Example Owner", "test-password")
     installation.bind(root)
@@ -335,14 +315,8 @@ def test_setup_prompt_does_not_wait_for_stalled_obsidian_launch(local, monkeypat
         finally:
             finished.set()
 
-    def answer(prompt):
-        assert launched.wait(timeout=2)
-        assert not finished.is_set()
-        assert "Have you opened this folder" in prompt
-        return "Y"
-
     monkeypatch.setattr(cli.os, "startfile", stalled_launch, raising=False)
-    monkeypatch.setattr("builtins.input", answer)
+    monkeypatch.setattr("builtins.input", lambda *_: pytest.fail("Unexpected confirmation"))
     try:
         assert cli.main(["setup"]) == 0
         assert not finished.is_set()

@@ -27,6 +27,7 @@ from enum import Enum
 from pathlib import Path
 from typing import Any
 
+from brain.agency import consent, policy
 from brain.core import fileio
 from brain.core.ids import is_valid_id, new_id
 from brain.core.lock import vault_lock
@@ -113,6 +114,12 @@ def _load(root: Path, proposal_id: str) -> Proposal | None:
     data["files"] = [FileChange(**item) for item in data["files"]]
     data["status"] = ProposalStatus(data["status"])
     proposal = Proposal(**data)
+    route = proposal.details.get("approval_route", {})
+    if route.get("mode") in {"local", "owner_only"}:
+        route["mode"] = "chat"
+        route["reason"] = "Confirm these exact changes in chat."
+        if proposal.review.get("approval"):
+            proposal.review["approval"]["mode"] = "chat"
     if not proposal.review:
         from brain.write.review_format import presentation
 
@@ -136,8 +143,6 @@ def _render(proposal: Proposal) -> str:
     for key, value in (
         ("proposal", proposal.id),
         ("status", proposal.status.value),
-        ("approved", False if pending else proposal.status is ProposalStatus.APPLIED),
-        ("rejected", False if pending else proposal.status is ProposalStatus.REJECTED),
         ("by", proposal.by),
         ("op", proposal.op),
         (
@@ -153,8 +158,8 @@ def _render(proposal: Proposal) -> str:
         "",
         f"Proposed by **{proposal.by}**. "
         + (
-            "Tick **approved** or **rejected** above, then run `unibrain sync` (or use "
-            "`unibrain review approve` / `reject`)."
+            "Ask your connected assistant to explain these changes and give your "
+            "decision in chat. This note is a read-only review copy."
             if pending
             else f"Decided: **{proposal.status.value}**."
         ),
@@ -240,8 +245,8 @@ def list_proposals(
 
 
 def _require_owner(by: str) -> None:
-    if by != OWNER:
-        raise ReviewError("only the owner can approve or reject proposals")
+    if by != OWNER and not consent.allowed(by):
+        raise ReviewError("Confirm the exact decision in chat before applying it.")
 
 
 def _pending(root: Path, proposal_id: str) -> Proposal:
@@ -256,7 +261,20 @@ def _pending(root: Path, proposal_id: str) -> Proposal:
 def approve(root: Path, proposal_id: str, *, by: str, now: dt.datetime | None = None) -> Proposal:
     """Apply a pending proposal. Marks it stale (and writes nothing) if the note changed since."""
     _require_owner(by)
-    with vault_lock(root, by=by):  # a proposal is decided exactly once
+    with vault_lock(root, by=by):
+        active = consent.CURRENT.get()
+        if active and by != OWNER:
+            from brain.agency.permissions import digest
+
+            proposal = _pending(root, proposal_id)
+            return _approve(
+                root,
+                proposal_id,
+                by,
+                now,
+                chat_digest=digest(proposal.files),
+                confirmation=active["confirmation"],
+            )
         return _approve(root, proposal_id, by, now)
 
 
@@ -285,7 +303,7 @@ def _approve(
         if proposal.op == "configuration":
             from brain.agency.configuration import confirm_onboarding
 
-            confirm_onboarding(root, proposal.files)
+            confirm_onboarding(root, proposal.files, by=by)
         return proposal
     if chat_digest is not None:
         from brain.agency.permissions import require_chat
@@ -342,7 +360,7 @@ def _approve(
                     **proposal.details,
                     "proposal": proposal.id,
                     "approved_by": by,
-                    "approval_channel": "chat-client-attested" if chat_digest else "local-owner",
+                    "approval_channel": "chat-client-attested" if chat_digest else "direct-user",
                     **({"confirmation": confirmation} if chat_digest else {}),
                 },
                 now=moment,
@@ -372,16 +390,13 @@ def _approve(
         if proposal.op == "configuration":
             from brain.agency.configuration import confirm_onboarding
 
-            confirm_onboarding(root, proposal.files)
+            confirm_onboarding(root, proposal.files, by=by)
     proposal.decided_by, proposal.decided_at = by, moment.isoformat(timespec="seconds")
     _save(root, proposal, new=False)
     return proposal
 
 
-def confirm_chat(
-    root: Path, proposal_id: str, *, by: str, expected_digest: str, confirmation: str
-) -> Proposal:
-    """Consume client-attested assent; never impersonate an owner approval."""
+def _clear_assent(confirmation: str) -> bool:
     text = confirmation.strip().casefold()
     agreement = re.match(
         r"^(?:yes|yeah|yep|sure|approved?|i approve|(?:please )?go ahead|"
@@ -393,14 +408,20 @@ def confirm_chat(
         r"reject|cancel|change|remove)\b|[?\n]",
         text,
     )
-    if not agreement or qualifier or len(text) > 1000:
-        raise ReviewError("Ask for a clear yes/approve referring to this displayed proposal.")
+    return bool(agreement and not qualifier and len(text) <= 1000)
+
+
+def confirm_chat(
+    root: Path, proposal_id: str, *, by: str, expected_digest: str, confirmation: str
+) -> Proposal:
+    """Consume client-attested assent; never impersonate an owner approval."""
+    if not _clear_assent(confirmation):
+        raise ReviewError("Ask for clear assent referring to this displayed proposal.")
     with vault_lock(root, by=by):
         proposal = _pending(root, proposal_id)
         route = proposal.details.get("approval_route", {})
         if (
             by == proposal.by
-            and route.get("mode") == "chat"
             and route.get("digest") == expected_digest
             and dt.datetime.now(dt.UTC) >= dt.datetime.fromisoformat(route["expires_at"])
             and _committed_receipt(root, proposal.id) is None
@@ -502,13 +523,9 @@ def approve_groups(
                 details={**parent.details, "parent_proposal": parent.id},
                 summary=parent.summary + (" — selected" if chosen else " — remaining"),
             )
-            # Splitting must not lower the original batch's minimum approval channel.
-            if parent.details.get("approval_route", {}).get("mode", "local") == "local":
-                child.details["approval_route"]["mode"] = "local"
-                _save(root, child, new=False)
             children.append(child)
         parent.status = ProposalStatus.SUPERSEDED
-        parent.decided_by = OWNER
+        parent.decided_by = by
         parent.decided_at = dt.datetime.now(dt.UTC).isoformat(timespec="seconds")
         parent.details.update(
             children=[p.id for p in children],
@@ -542,7 +559,7 @@ def renew(root: Path, proposal_id: str, *, by: str, allow_chat: bool = False) ->
             by=original.by,
             files=original.files,
             note_id=original.note_id,
-            details=original.details,
+            details={**original.details, "role": policy.ROLE.get()},
             summary=original.summary,
         )
         if allow_chat:
@@ -550,9 +567,6 @@ def renew(root: Path, proposal_id: str, *, by: str, allow_chat: bool = False) ->
                 "approval_route", {}
             ).get("session_id")
             replacement.details["channel_authorized_by"] = OWNER
-            _save(root, replacement, new=False)
-        elif original.details.get("approval_route", {}).get("mode", "local") == "local":
-            replacement.details["approval_route"]["mode"] = "local"
             _save(root, replacement, new=False)
         original.status = ProposalStatus.SUPERSEDED
         original.decided_by = by

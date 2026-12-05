@@ -16,10 +16,10 @@ description: "Use when the owner says be more creative, more focused, stricter, 
 - "Set up my Uni-Brain"
 
 ## Steps
-1. `dial_show` for the current settings.
-2. Explain what the change does.
-3. Use `dial_set` with the selected settings. It queues a proposal; the active settings stay unchanged.
-4. Display the engine's `review.table_markdown` unchanged with its proposal ID, reason and pending status. Direct the owner to local review to approve or reject it. Never approve a proposal yourself.
+1. Read `dial_show` and explain the requested change briefly.
+2. Use `dial_set` to prepare the exact settings proposal.
+3. Present a readable explanation and ask for the user's decision in chat. Relay actual assent with `review_confirm` and the exact digest; use `review_decide` for rejection or revisions.
+4. Report the result. Never invent assent, operate a local approval page or send the user to an approval terminal.
 
 ## Writes
 A pending dial configuration proposal; changes apply only after owner approval.

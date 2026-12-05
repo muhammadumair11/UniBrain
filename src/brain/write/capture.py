@@ -209,7 +209,7 @@ def capture(
             except policy.PolicyError as exc:
                 return CaptureResult(
                     False,
-                    issues=[_error("owner-only", f"{info['title']}: {exc}", "Leave it out.")],
+                    issues=[_error("restricted", f"{info['title']}: {exc}", "Leave it out.")],
                 )
             decision_details["delegation_level"] = level
             runtime = permissions.RUNTIME.get() or {}
@@ -251,5 +251,5 @@ def capture(
                 result.change = result.change or submission.change
                 result.proposal = result.proposal or submission.proposal
         except PolicyRefusal as exc:
-            return CaptureResult(False, issues=[_error("owner-only", str(exc), "Leave it out.")])
+            return CaptureResult(False, issues=[_error("restricted", str(exc), "Leave it out.")])
     return result

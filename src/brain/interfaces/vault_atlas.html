@@ -1065,7 +1065,7 @@
                 <button class="chip" id="vault-onboarding" hidden>Getting started</button>
                 <button class="chip" id="vault-skills" hidden>Skills</button>
                 <button class="chip" id="vault-refresh" hidden>Refresh vault</button>
-                <button class="chip" id="vault-owner-review" hidden>Owner approval center</button>
+                <button class="chip" id="vault-owner-review" hidden>Chat decisions</button>
             </div>
         </header>
         <aside id="paths" class="card">
@@ -1826,11 +1826,11 @@
             ownerReview.onclick = async () => {
                 try {
                     const response = await fetch('review', {method:'POST'});
-                    if (!response.ok) throw new Error('Open owner review through your connected assistant.');
+                    if (!response.ok) throw new Error('Ask your connected assistant for pending decisions.');
                     const state = await response.json();
-                    showGuide('Owner approval center', [state.next_action || 'Review in your local browser.']);
+                    showGuide('Chat decisions', [state.next_action || 'Review with your connected assistant.']);
                 } catch (error) {
-                    showGuide('Owner approval center', [String(error.message || error)]);
+                    showGuide('Chat decisions', [String(error.message || error)]);
                 }
             };
             const skillButton = document.getElementById('vault-skills');

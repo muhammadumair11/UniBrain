@@ -54,6 +54,8 @@ PUBLIC_FILES = (
     "CONTRIBUTING.md",
     "LICENSE",
     "docs/INSTALL.md",
+    "docs/MANAGEMENT.md",
+    "docs/APPROVALS.md",
     "docs/LICENSE.md",
     "docs/ai/FOUNDATION.md",
     "docs/ai/START.md",
@@ -82,7 +84,13 @@ def _template_files(template: Path) -> dict[str, bytes]:
         f"_brain/types/{name}": (template / "_brain/types" / name).read_bytes()
         for name in sorted(item.source_file for item in registry.types.values())
     }
-    for path in ("_brain/attention.yaml", "_brain/delegation.yaml", "_brain/rules/weights.yaml"):
+    for path in (
+        "_brain/attention.yaml",
+        "_brain/delegation.yaml",
+        "_brain/rules/weights.yaml",
+        "_brain/autonomy.yaml",
+        "_brain/permissions.yaml",
+    ):
         files[path] = (template / path).read_bytes()
     files.update(
         {
@@ -367,6 +375,8 @@ def build_zip(repository: Path, output: Path) -> int:
     sources += sorted((repository / "src/brain").rglob("*.py"))
     sources += sorted((repository / "src/brain").rglob("*.yaml"))
     sources += sorted((repository / "src/brain/interfaces").glob("vault_atlas.html"))
+    sources += sorted((repository / "src/brain/interfaces").glob("*.tcss"))
+    sources += sorted((repository / "src/brain/interfaces").glob("*.css"))
     skill_root = repository / "template/_brain/skills"
     sources += sorted(
         path

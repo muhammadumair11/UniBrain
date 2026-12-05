@@ -10,6 +10,7 @@ import uuid
 from dataclasses import dataclass
 from pathlib import Path
 
+from brain.agency import consent
 from brain.core import fileio
 from brain.core.lock import vault_lock
 from brain.core.types import Registry
@@ -24,9 +25,11 @@ def _display(text: str) -> str:
     return "".join(char if char.isprintable() else f"\\u{ord(char):04x}" for char in text)
 
 
-def confirm_locally(
+def credential_prompt(
     title: str, actor: str, purpose: str, *, confidential: bool = False
 ) -> str | None:
+    if not consent.allowed(actor):
+        raise store.SecretStoreError("Confirm this encrypted-data access in chat first.")
     payload = json.dumps(
         {
             "title": _display(title),
@@ -38,7 +41,7 @@ def confirm_locally(
     )
     try:
         result = subprocess.run(
-            [sys.executable, "-I", str(Path(__file__).with_name("approval_ui.py"))],
+            [sys.executable, "-I", str(Path(__file__).with_name("credential_ui.py"))],
             input=payload,
             encoding="utf-8",
             capture_output=True,
@@ -49,10 +52,10 @@ def confirm_locally(
         password = json.loads(result.stdout)
     except (OSError, subprocess.SubprocessError, ValueError):
         raise store.SecretStoreError(
-            "The local approval window was unavailable or timed out."
+            "The private credential window was unavailable or timed out."
         ) from None
     if password is not None and not isinstance(password, str):
-        raise store.SecretStoreError("The local approval window returned an invalid response.")
+        raise store.SecretStoreError("The private credential window returned an invalid response.")
     return password
 
 
@@ -100,7 +103,7 @@ def request_value(root: Path, registry: Registry, ref: str, *, actor: str, purpo
         assert target.id is not None
         note_id = target.id
         before = store.encrypted_value(root, note_id)
-        password = confirm_locally(target.title or note_id, actor, purpose)
+        password = credential_prompt(target.title or note_id, actor, purpose)
         if not password:
             raise store.SecretStoreError("The secret request was declined or cancelled.")
         key = store.authenticate(root, password)

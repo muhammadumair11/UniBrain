@@ -9,7 +9,7 @@ from typing import Any, Literal, get_args, get_origin, get_type_hints
 from jsonschema import Draft202012Validator
 
 from brain import telemetry
-from brain.agency import permissions, policy
+from brain.agency import consent, permissions, policy
 from brain.core.lock import LockBusyError, vault_lock
 from brain.core.types import TypeRegistryError
 from brain.history.changelog import ConflictError
@@ -131,7 +131,7 @@ def dispatch(session: Session, name: str, arguments: dict[str, Any]) -> Envelope
 
 def _dispatch(session: Session, name: str, arguments: dict[str, Any]) -> Envelope:
     command = COMMANDS.get(name)
-    if command is None or (command.owner_only and not session.owner):
+    if command is None or (command.private_input and not session.owner):
         return failure(
             "unknown-command", "This command is unavailable.", "List available commands."
         )
@@ -159,6 +159,18 @@ def _dispatch(session: Session, name: str, arguments: dict[str, Any]) -> Envelop
     if name == "session_start":
         session._types = None
     try:
+        consequential = command.requires_confirmation or (
+            name == "commit"
+            and (
+                args.get("init")
+                or policy.settings(session.root, "history").get("allow_ai_commit") is not True
+            )
+        )
+        if consequential and not session.owner and not consent.allowed(session.actor):
+            from brain.interfaces.chat_actions import prepare
+            from brain.interfaces.response import response
+
+            return bounded(response(prepare(session, name, args)), max_bytes)
         token = policy.ROLE.set(session.role if not session.owner else None)
         permission_token = permissions.RUNTIME.set(
             {
@@ -299,10 +311,4 @@ def _run(session: Session, command: Command, args: dict[str, Any]) -> Envelope:
                     "The linked note could not be resolved.",
                     "Use the note ID or title from find.",
                 )
-        if command.name == "update_field" and args["name"] == "sensitivity":
-            return failure(
-                "owner-only",
-                "Sensitivity changes require the vault owner.",
-                "Ask the owner to run update_field.",
-            )
         return command.handler(session, **args)

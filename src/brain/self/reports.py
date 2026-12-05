@@ -1,4 +1,4 @@
-"""Deterministic reports and owner-only mirror evidence."""
+"""Deterministic reports and restricted mirror evidence."""
 
 import datetime as dt
 from collections import Counter

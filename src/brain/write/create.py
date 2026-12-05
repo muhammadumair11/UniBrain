@@ -278,7 +278,16 @@ def create_note(
             force_review=force_review,
         )
     except PolicyRefusal as exc:
-        return _failed([_error("owner-only", "type", str(exc), "ask the owner to create it")])
+        return _failed(
+            [
+                _error(
+                    "restricted",
+                    "type",
+                    str(exc),
+                    "Check the policy or propose the change for chat confirmation",
+                )
+            ]
+        )
     except (ConflictError, FileExistsError) as exc:
         return _failed(
             [_error("conflict", None, str(exc), "try again; another write took the name")]

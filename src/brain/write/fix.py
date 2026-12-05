@@ -10,6 +10,7 @@ import datetime as dt
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from brain.agency import consent
 from brain.core import fileio
 from brain.core.catalog import Catalog
 from brain.core.ids import is_valid_id, new_id
@@ -30,7 +31,7 @@ def fix_ids(
     root: Path, registry: Registry, *, by: str, now: dt.datetime | None = None
 ) -> FixResult:
     """Give every typed note without an ID a new one (owner only)."""
-    if by != OWNER:
+    if by != OWNER and not consent.allowed(by):
         raise ReviewError("only the owner runs repairs")
     moment = now or dt.datetime.now()
     catalog = Catalog.scan(root)

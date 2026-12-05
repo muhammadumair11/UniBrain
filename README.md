@@ -20,6 +20,7 @@ UniBrain uses your existing AI client; it needs no separate generative AI API ke
 
 ## Contents
 
+- [Getting started](#getting-started)
 - [What using UniBrain looks like](#what-using-unibrain-looks-like)
 - [A day with UniBrain](#a-day-with-unibrain)
 - [Things you can ask](#things-you-can-ask)
@@ -27,13 +28,142 @@ UniBrain uses your existing AI client; it needs no separate generative AI API ke
 - [How the system works](#how-the-system-works)
 - [The philosophy: the witness and the loop](#the-philosophy-the-witness-and-the-loop)
 - [Explore your vault with Atlas](#explore-your-vault-with-atlas)
-- [Getting started](#getting-started)
 - [Control, privacy, and approvals](#control-privacy-and-approvals)
 - [Skills and extensibility](#skills-and-extensibility)
 - [Technical overview](#technical-overview)
 - [Current scope and practical limits](#current-scope-and-practical-limits)
 - [Frequently asked questions](#frequently-asked-questions)
 - [Development and further reading](#development-and-further-reading)
+
+## Getting started
+
+You will use two places: **your terminal for installation and private password entry**,
+and **your AI chat for onboarding and everyday work**. UniBrain does not include its own
+AI chatbot; it gives your existing assistant tools and a shared memory.
+
+### 1. Get ready
+
+| You need | Why |
+|---|---|
+| [Obsidian](https://obsidian.md/download), installed locally | Opens your vault: the folder containing your notes and attachments. |
+| Git and a local copy of this repository | Downloads the project and supports Git-backed history. |
+| An AI client with local command access or MCP support | Runs UniBrain tools on the computer holding your vault. A regular chat window alone cannot access local files. |
+| Internet for the first installation | Downloads Python, dependencies and, when needed, the local search model. |
+
+From this repository's **Code** menu, copy its clone URL. In a terminal, replace
+`<repository-url>` below with that URL, then run:
+
+```sh
+git clone <repository-url> UniBrain
+cd UniBrain
+```
+
+Keep this **project folder** separate from your **vault folder**. For example,
+`E:\UniBrain` can hold the software and `E:\UniBrainVault` your personal notes.
+One installation connects to one vault; your AI clients share that same saved memory.
+
+### 2. Run the installer and choose Setup
+
+Run the command for your system from the project folder:
+
+**Windows PowerShell:**
+
+```powershell
+.\setup.cmd
+```
+
+**macOS or Linux:**
+
+```sh
+sh ./setup.command
+```
+
+The script installs uv if needed, provisions Python and dependencies, and opens the
+terminal management app. You do not need to install Python separately.
+Choose **Setup → Start or resume setup**. Use the mouse or Tab and Enter to navigate.
+
+Setup checks for Obsidian, asks where to keep your vault, and collects your name and
+master password. Choose a folder outside the project. You can create a new vault or
+initialize an existing Obsidian vault; conflicting UniBrain files stop setup rather
+than being overwritten.
+
+**Enter your password only in the private setup prompt.** Keep it safe: UniBrain cannot
+recover it. Never paste it into an AI conversation.
+
+Setup opens the vault in Obsidian automatically and displays an AI handoff prompt.
+If Obsidian asks for a folder, select the vault folder you chose.
+
+### 3. Continue in your AI client
+
+Open the **UniBrain project folder** in your AI coding client. Use **Copy prompt** on
+the setup handoff screen, then paste it into that client's chat. You can reopen the
+prompt from **Setup → AI onboarding prompt** in management.
+
+If you need a starting message instead, use:
+
+```text
+Continue my UniBrain onboarding. Read AGENTS.md, check onboarding progress,
+and guide me through the remaining steps one question at a time.
+Use only my answers. Ask for consequential decisions here in chat.
+```
+
+The assistant asks for your CV first; you can supply it or explicitly skip it. Under
+the default field autonomy, validated facts supported by the CV can be saved without
+another blanket approval. An existing review autonomy setting still asks in chat.
+Your CV does not choose your values, privacy rules or AI permissions for you.
+
+The assistant then asks for missing information and personal choices. Optional personal
+questions may be declined; required configuration must be resolved. Approve, reject or
+ask for revisions in the same chat. When everything is resolved, the assistant asks
+for confirmation to finish onboarding. **You are ready when onboarding reports
+`ready: true`.** Everyday vault tools and Atlas stay locked until then.
+
+**If your client cannot run local commands:** choose the AI client configuration actions
+in management's Setup screen. Preview the proposed configuration before applying it,
+then reload the client. Supported clients can connect through MCP, a tool connection
+between your AI app and the local engine. See [client setup](docs/INSTALL.md#clients-without-local-command-access).
+UniBrain needs no separate generative AI API key; your client supplies model access.
+
+### 4. Try your first real task
+
+Once onboarding is complete, start with information you actually want to keep:
+
+| Say this in your AI chat | What it does |
+|---|---|
+| "Save this idea: test the smallest useful version of my project first." | Creates a record from information you supplied. |
+| "What have I saved about testing my project? Show the supporting notes." | Retrieves saved information with source references. |
+| "Help me compare these two options using my recorded priorities." | Uses your saved context to help you think through a decision. |
+| "Show my current permissions and explain what you can do automatically." | Makes your chosen boundaries visible. |
+
+You can prefix a request with `--unibrain` to explicitly request UniBrain routing.
+To browse your records visually after onboarding, run:
+
+```sh
+uv run unibrain dashboard open
+```
+
+Atlas is a local, read-only view. Use **Refresh vault** after changes.
+
+### Return later or recover an interrupted setup
+
+Run the setup script again to reopen management, or use `uv run unibrain manage` if
+uv is available in your terminal. You can manage setup, backups, preferences and reset
+scopes there. Your assistant can resume unfinished onboarding without starting over.
+
+| If you see… | What to do |
+|---|---|
+| `setup-required` | Ask your assistant to check onboarding and explain the unfinished step. If installation or private password entry is needed, return to Setup in management. |
+| `vault-unavailable` | The saved vault folder is missing or moved. Use **Vault** in management to locate it or explicitly choose another vault. A reset does not restore a manually deleted folder. |
+| Tools or instructions from an older version | Reload the AI client or restart its MCP connection after updating. |
+| A request for your password in chat | Keep the password private and use the local credential prompt instead. |
+
+Reset scopes differ: clearing content, rebuilding a vault, and removing an installation's
+vault and binding are separate choices. Ask for an exact preview and decide whether to
+create an encrypted backup before approving removal. See the
+[management and reset guide](docs/MANAGEMENT.md) and [approval guide](docs/APPROVALS.md).
+
+For manual installation, client configuration, portable Obsidian, or moving a vault,
+see the [installation guide](docs/INSTALL.md).
 
 ## What using UniBrain looks like
 
@@ -149,12 +279,12 @@ selects a skill, asks when something is ambiguous, and uses the engine's tools.
 
 | Try saying | Expected behavior |
 |---|---|
-| “I want to become someone who finishes what they start.” | Help express an aspiration; saving it follows the protected approval process. |
+| “I want to become someone who finishes what they start.” | Help express an aspiration; saving it needs your confirmation in chat. |
 | “What do my records suggest about how I approach unfinished work?” | Look for dated evidence and counter-evidence before proposing a pattern. |
 | “Reflect this journal entry back to me before offering advice.” | Use the optional mirror workflow, when enabled. |
 | “Review my week and help me choose one realistic commitment.” | Review the evidence and wait for confirmation before saving a commitment. |
 | “Find disconnected ideas, stale information, and possible duplicates.” | Produce a maintenance plan and report within the configured permissions. |
-| “Draft a reusable workflow for capturing papers and linking their claims to my project.” | Create an inactive skill draft for validation and owner review. |
+| “Draft a reusable workflow for capturing papers and linking their claims to my project.” | Create an inactive skill draft for validation and your confirmation in chat. |
 
 To request routing explicitly, begin a chat message with `--unibrain`, for example:
 
@@ -204,8 +334,8 @@ flowchart TD
     E -->|validated reads and writes| V["Your Obsidian vault"]
     E -->|retrieve related records| I["Local search indexes"]
     V -->|rebuildable data| I
-    E -->|pending protected changes| R["Owner review"]
-    R -->|approved changes| V
+    E -->|consequential change preview| R["Your decision in chat"]
+    R -->|exact approved change| E
     V -->|browse and edit| O["Obsidian"]
     E -->|read-only views| A["Atlas dashboard"]
 ```
@@ -242,7 +372,7 @@ who that person is.
 
 The **seat** holds your chosen direction: your values, aspirations, and the rules that
 govern what an assistant may do. You decide these. An assistant can help express them
-and propose changes; protected changes wait for owner approval.
+and propose changes; consequential changes wait for your confirmation in chat.
 
 The **field** holds what you record and work with: conversations, ideas, thoughts,
 feelings, intentions, actions, events, and reflections. AI assistance operates here
@@ -299,168 +429,28 @@ and supporting evidence. Available previews include PDF, text, and common image 
 Word documents download for opening in a suitable app.
 
 Use **Refresh vault** after changes. Atlas displays the underlying vault data; it does
-not supply a separate generative AI. Approvals have their own owner-controlled review
-window. A standalone Atlas export is a snapshot of the data visible at export time.
-
-## Getting started
-
-### 1. Install Obsidian and get the project
-
-Install the [Obsidian app](https://obsidian.md/download) on the computer that will host
-your vault. A vault is the folder of notes you open inside that app.
-
-Clone this repository using its GitHub **Code** menu, then open a terminal in the cloned
-project folder. Git is also used by the Git-backed history features.
-
-### 2. Run setup in your own terminal
-
-On Windows, run:
-
-```powershell
-.\setup.cmd
-```
-
-On macOS or Linux, run:
-
-```sh
-sh ./setup.command
-```
-
-The scripts provision Python and dependencies through uv, then start setup. Initial
-dependency installation and any embedding model downloads need internet access.
-
-Setup verifies the local Obsidian installation, asks where your vault should live, and
-creates a UniBrain vault or initializes an existing Obsidian vault while preserving its
-notes and settings. You can also choose a new or empty folder. Keep it **outside the
-source checkout** so your personal information stays separate from public project code.
-
-You enter a master password privately in your own terminal. Keep it safe; UniBrain
-cannot recover it. Never paste passwords into an AI conversation.
-
-### 3. Open the vault and complete onboarding
-
-In Obsidian, choose **Open folder as vault** and select the configured folder. Confirm
-that step in setup, then return to your AI client and ask it to continue onboarding.
-
-The assistant can check progress with:
-
-```sh
-uv run unibrain onboarding
-```
-
-The assistant first asks for your CV (or an explicit skip). It prepares the facts the CV
-supports in a review table, then asks only for missing information and your personal choices.
-Your CV does not choose privacy, the dial, values or AI permissions for you.
-
-Onboarding establishes the profile, values, aspirations, privacy choices, AI boundaries,
-and reflection settings that guide later work. Every item must be resolved. Required
-configuration cannot be skipped; optional personal items may be explicitly declined or
-marked inapplicable. Credential storage is optional.
-
-Normal CLI, MCP, and dashboard operations remain locked until setup is complete. A
-blocked operation returns a `setup-required` response with the next action. Only setup,
-diagnostic, and permitted approval or recovery actions remain available.
-
-Review protected proposals and make owner-only decisions through the supported local
-flows. Your assistant can propose dial, privacy, reflection, constitution, role and delegation
-changes with a standard table showing the current value, available options, selected value
-and effect. Approval applies the exact proposal and confirms matching onboarding settings.
-When the required steps and approvals are complete, finish in your own terminal:
-
-```sh
-uv run unibrain onboarding_finish
-```
-
-The onboarding status should then report `ready: true`. Interruptions do not require
-starting over: the status identifies the unfinished work.
-
-### 4. Use the AI client you already have
-
-Open the project in a client that can read its instructions and run local commands.
-Setup generates local discovery instructions and skill copies; a client may need to
-reload them. Begin with a request such as:
-
-```text
---unibrain I have completed onboarding. Help me save my first conversation.
-```
-
-| Client path | What is available |
-|---|---|
-| Claude Code, Codex, OpenCode | Local command use, generated discovery files, and configuration helpers for detected clients. |
-| Claude Desktop | An MCP configuration helper for a detected local installation. |
-| VS Code with Copilot | Generic project startup guidance; use requires an agent mode with appropriate local tool access. |
-| Other AI clients | Local CLI or MCP use when supported; instruction discovery and configuration vary. |
-
-For a client needing MCP configuration, preview the changes before applying them:
-
-```sh
-uv run unibrain setup_ai --preview
-uv run unibrain setup_ai
-```
-
-Local command use does not require a separate AI-provider connection inside UniBrain.
-Your client supplies the model access, account, and any external tools it uses.
-
-### One installation, one vault
-
-The installation saves one vault binding outside the repository. Its clients and
-commands reuse that location, so ordinary commands do not need `--vault PATH`.
-
-To move to another vault, the owner explicitly runs
-`uv run unibrain setup NEW_PATH --rebind` and confirms the change locally. A missing
-vault never silently selects a replacement. See the [installation guide](docs/INSTALL.md)
-for portable Obsidian installations, repair, backup restoration, and migration.
-
-For manual dependency setup, use `uv sync --extra mcp --extra meaning`, then
-`uv run unibrain setup` in your own terminal.
+not supply a separate generative AI. Approve consequential changes in your AI chat.
+A standalone Atlas export is a snapshot of the data visible at export time.
 
 ## Control, privacy, and approvals
 
-UniBrain supports automatic work, owner-enabled chat approval, local browser approval,
-and owner-only actions. Your assistant checks the route for each proposed change; you do
-not need to name a permission category. Chat approval starts disabled and existing
-proposals keep local review. Permission changes and protected records retain stronger rules.
+UniBrain has two approval categories: **Automatic** and **Ask in chat**. The AI
+handles routine work within your request and preferences. For a consequential
+choice it explains what will change, asks you in the conversation, and carries out
+that exact decision. You can approve, reject or ask it to rethink.
 
-For local review, the assistant can request the browser approval center. Unlock it privately
-with your vault master password, inspect the complete changes, and choose **Approve**,
-**Reject**, or **Request changes**. Do not put your password in chat. The assistant checks
-the result and continues. Owner setup starts a background approval service; an existing
-installation can start it once with `uv run unibrain approval_service --background`.
-Sandboxed clients request the page through a narrow local mailbox. Private unlock sessions
-expire after 15 minutes; no terminal needs to stay open. The owner can stop the service
-from its page, and the existing review window remains available.
+CV intake follows the same rules: explicitly supported facts can be imported
+under field autonomy without a second blanket approval. Your values, privacy,
+permissions and interpretations are separate choices. Task, session and standing
+permissions can authorize repeated routine work within agreed limits.
 
-Scoped grants can cover standing, session or bounded-task work with explicit operations,
-record types, paths, expiry and usage limits. Persistent task plans support dependencies,
-independent approvals, recovery, reports and grouped undo across CLI invocations. Session
-grants require a persistent MCP client. Use draft-first work or an approved sample with
-a bounded grant for the same declared method. Grants cannot authorize protected operations
-or external tool actions.
+Settings, protected proposals, onboarding completion and resets can be confirmed
+in chat. Resets first show the exact removal scope and backup choice. There is no
+separate browser approval service. Passwords are entered privately when encryption
+needs them; never put them into chat. Privacy, purpose, schema and conflict checks
+still apply. Chat consent is attested by your connected AI client.
 
-See [the permission implementation reference](docs/permission-system-plan.md) for routing,
-command coverage, trust boundaries and verification results.
-
-UniBrain puts meaningful boundaries in the engine and describes the assistant's
-responsibilities in its skills and project instructions.
-
-| Area | How it works |
-|---|---|
-| Writes and history | Supported engine writes validate records and log changes. Undo checks the current state before reversing a change. |
-| Values and authority | Seat records and other protected changes follow the owner approval policy. AI tools cannot approve their own proposals. |
-| Sensitive information | Visibility and purpose restrictions control engine retrieval. Confidential access and secret disclosure use dedicated local approval flows. |
-| Connected accounts | The AI client's connectors provide access. Skills require explicit intent before storing connected content and preserve its source reference. |
-| Sending messages | The assistant shows the recipient, channel, and exact text for approval. Sending uses the client's tool; UniBrain's engine does not send messages. |
-| Public source code | Personal vaults, credentials, local bindings, and generated client settings stay outside public releases. |
-
-The vault and indexes are local. **Information passed to your AI client is subject to
-that client's and model provider's data handling.** Local storage alone does not make a
-cloud AI session offline or prevent the client from seeing files it can independently
-access. The engine's permissions govern its own operations; choose client filesystem
-access and connector permissions accordingly.
-
-Ordinary Markdown notes are readable files. Encryption applies through the dedicated
-secret and encrypted-note features; a master password does not encrypt the whole vault.
-Keep appropriate backups and protect the computer and vault folder themselves.
+See [the approval contract](docs/APPROVALS.md) for the command flow and safeguards.
 
 ## Skills and extensibility
 
@@ -492,7 +482,7 @@ also checks initialization before returning vault data.
 
 | Component | Responsibility | Source |
 |---|---|---|
-| Interfaces | CLI, MCP, structured responses, dashboard, owner review UI | [`src/brain/interfaces/`](src/brain/interfaces/) |
+| Interfaces | CLI, MCP, terminal management app, chat decisions, dashboard | [`src/brain/interfaces/`](src/brain/interfaces/) |
 | Initialization | Obsidian detection, vault binding, creation, onboarding state | [`src/brain/onboarding/`](src/brain/onboarding/) |
 | Records and schema | Typed records, templates, validation, identity and links | [`src/brain/core/`](src/brain/core/) |
 | Retrieval | Indexed search, context walks, purpose and visibility filtering | [`src/brain/index/`](src/brain/index/), [`src/brain/read/`](src/brain/read/) |
@@ -540,15 +530,14 @@ uv run unibrain check
 uv run unibrain dashboard open
 ```
 
-Owner review and diagnostics have dedicated commands:
+To inspect permissions or diagnose a problem:
 
 ```sh
-uv run unibrain review_window
+uv run unibrain permissions show
 uv run unibrain doctor
 ```
 
-Run owner-only actions yourself in a local interactive terminal. An assistant's shell
-session does not replace that approval flow. See the
+Confirm consequential actions in chat. Private credential input stays separate from approval. See the
 [AI command contract](docs/ai/FOUNDATION.md) for detailed attribution, permissions,
 retrieval, and workflow rules.
 
@@ -574,8 +563,8 @@ also depend on the client, the quality of saved information, and its available t
   predictions of acceptance or success.
 - **Automation needs a runner.** Weekly reviews and gardening can be requested in chat.
   Scheduled execution needs a separately configured client or scheduler to run them.
-- **Atlas is read-only.** Use the engine's supported operations for assistant writes;
-  use the dedicated owner review flow for protected decisions.
+- **Atlas is read-only.** Ask your assistant to make changes through the engine;
+  consequential decisions are confirmed in chat.
 
 ## Frequently asked questions
 
@@ -638,6 +627,8 @@ and `brain` Python module; the main user-facing command is `unibrain`.
 
 | Guide | What it covers |
 |---|---|
+| [Management and resets](docs/MANAGEMENT.md) | Terminal screens, backups, recovery and removal scopes. |
+| [Approvals](docs/APPROVALS.md) | Automatic work, chat decisions and safeguards. |
 | [Installation and setup](docs/INSTALL.md) | Setup, client configuration, one-vault binding, repair, and migration. |
 | [Everyday use](docs/simple/README.md) | Basic usage, approvals, reflection, and maintenance. |
 | [AI startup instructions](docs/ai/START.md) | How an assistant should begin and handle incomplete initialization. |

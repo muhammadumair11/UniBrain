@@ -3,13 +3,19 @@
 import time
 from typing import Any
 
-from brain.agency import operations
+from brain.agency import consent, operations, permissions, policy
 from brain.core.lock import vault_lock
-from brain.interfaces.commands import Command, Session, _proposal_summary
+from brain.interfaces.command_registry import command
+from brain.interfaces.commands import Session, _proposal_summary
 from brain.interfaces.response import Envelope, response
 from brain.write import queue
 
 
+@command(
+    "operations plan",
+    "Prepare a dependency-aware task; grants no authority.",
+    "operations plan @actions.json 'Task title' 'Reviewed method'",
+)
 def plan(
     session: Session,
     actions: list[dict[str, Any]],
@@ -30,10 +36,12 @@ def plan(
     return response(operations.visible(session, value))
 
 
+@command("operations show", "Show resumable task progress.", "operations show o_ID")
 def show(session: Session, operation_id: str) -> Envelope:
     return response(operations.visible(session, operations.status(session, operation_id)))
 
 
+@command("operations list", "List this client's tasks.", "operations list")
 def list_tasks(session: Session) -> Envelope:
     return response(
         [
@@ -43,6 +51,11 @@ def list_tasks(session: Session) -> Envelope:
     )
 
 
+@command(
+    "operations run",
+    "Execute authorized ready actions; queue others.",
+    "operations run o_ID DIGEST",
+)
 def run(
     session: Session, operation_id: str, expected_digest: str, *, selected: list[str] | None = None
 ) -> Envelope:
@@ -53,18 +66,32 @@ def run(
     )
 
 
+@command(
+    "operations cancel", "Stop a task and cancel its pending proposals.", "operations cancel o_ID"
+)
 def cancel(session: Session, operation_id: str) -> Envelope:
     return response(operations.visible(session, operations.cancel(session, operation_id)))
 
 
+@command("operations report", "Return grouped receipts for a task.", "operations report o_ID")
 def report(session: Session, operation_id: str) -> Envelope:
     return response(operations.report(session, operation_id))
 
 
+@command(
+    "operations undo",
+    "Preview a conflict-checked task reversal for chat review.",
+    "operations undo o_ID",
+)
 def undo(session: Session, operation_id: str) -> Envelope:
     return response(_proposal_summary(operations.undo(session, operation_id)))
 
 
+@command(
+    "operations revise",
+    "Supersede a task with a new inspected manifest.",
+    "operations revise o_ID @actions.json 'Title' 'Method'",
+)
 def revise(
     session: Session,
     operation_id: str,
@@ -83,16 +110,16 @@ def revise(
     return response(operations.visible(session, replacement))
 
 
+@command("review renew", "Renew exact changes for fresh review.", "review renew p_ID")
 def renew(session: Session, proposal_id: str) -> Envelope:
     return response(_proposal_summary(queue.renew(session.root, proposal_id, by=session.actor)))
 
 
-def open_center(session: Session) -> Envelope:
-    from brain.interfaces.approval_center import launch
-
-    return response(launch(session.root, ""))
-
-
+@command(
+    "review wait",
+    "Wait briefly for a chat decision without approval credentials.",
+    "review wait p_ID --seconds 20",
+)
 def wait_review(session: Session, proposal_id: str, *, seconds: int = 20) -> Envelope:
     if not 0 <= seconds <= 30:
         raise ValueError("Wait between 0 and 30 seconds per check.")
@@ -113,6 +140,7 @@ def wait_review(session: Session, proposal_id: str, *, seconds: int = 20) -> Env
         time.sleep(min(0.2, max(0, deadline - time.monotonic())))
 
 
+@command("permissions matrix", "List command authority and setup boundaries.", "permissions matrix")
 def matrix(session: Session) -> Envelope:
     from brain.interfaces.commands import COMMANDS
     from brain.onboarding.gate import SETUP_COMMANDS
@@ -123,7 +151,8 @@ def matrix(session: Session) -> Envelope:
             "commands": [
                 {
                     "name": c.name,
-                    "owner_only": c.owner_only,
+                    "approval": "chat" if c.requires_confirmation else "automatic or chat",
+                    "private_credential_input": c.private_input,
                     "during_onboarding": c.name in SETUP_COMMANDS,
                     "checks": "shared_write_gateway"
                     if c.name in gateway_commands
@@ -145,78 +174,111 @@ def matrix(session: Session) -> Envelope:
     )
 
 
-def service_status(session: Session) -> Envelope:
-    from brain.interfaces.approval_bridge import status
+@command(
+    "maintenance plan",
+    "Preview an exact reset or disconnect for approval in chat.",
+    "maintenance plan content",
+)
+def maintenance_plan(session: Session, scope: str) -> Envelope:
+    from brain.interfaces.chat_actions import prepare
 
-    return response(status(session.root))
+    return response(prepare(session, "maintenance", {"scope": scope}))
 
 
-def register(commands: dict[str, Command]) -> None:
-    definitions = (
-        Command(
-            "permissions service",
-            service_status,
-            "Show owner review service availability.",
-            "permissions service",
-        ),
-        Command(
-            "permissions open",
-            open_center,
-            "Open the local owner permission center.",
-            "permissions open",
-        ),
-        Command(
-            "permissions matrix",
-            matrix,
-            "List command authority and setup boundaries.",
-            "permissions matrix",
-        ),
-        Command(
-            "review wait",
-            wait_review,
-            "Wait briefly for a local decision without approval credentials.",
-            "review wait p_ID --seconds 20",
-        ),
-        Command(
-            "operations plan",
-            plan,
-            "Prepare a dependency-aware task; grants no authority.",
-            "operations plan @actions.json 'Task title' 'Reviewed method'",
-        ),
-        Command("operations show", show, "Show resumable task progress.", "operations show o_ID"),
-        Command("operations list", list_tasks, "List this client's tasks.", "operations list"),
-        Command(
-            "operations run",
-            run,
-            "Execute authorized ready actions; queue others.",
-            "operations run o_ID DIGEST",
-        ),
-        Command(
-            "operations cancel",
-            cancel,
-            "Stop a task and cancel its pending proposals.",
-            "operations cancel o_ID",
-        ),
-        Command(
-            "operations revise",
-            revise,
-            "Supersede a task with a new inspected manifest.",
-            "operations revise o_ID @actions.json 'Title' 'Method'",
-        ),
-        Command(
-            "operations report",
-            report,
-            "Return grouped receipts for a task.",
-            "operations report o_ID",
-        ),
-        Command(
-            "operations undo",
-            undo,
-            "Preview a conflict-checked task reversal for local review.",
-            "operations undo o_ID",
-        ),
-        Command(
-            "review renew", renew, "Renew exact changes for fresh review.", "review renew p_ID"
-        ),
+@command("maintenance record", "Preview removing a record or its historical copies in chat.")
+def maintenance_record(session: Session, ref: str, *, forget: bool = False) -> Envelope:
+    from brain.interfaces.chat_actions import prepare
+
+    return response(
+        prepare(session, "maintenance", {"scope": "record", "ref": ref, "forget": forget})
     )
-    commands.update({command.name: command for command in definitions})
+
+
+@command("action list", "List this client's pending or completed chat command decisions.")
+def action_list(session: Session) -> Envelope:
+    import json
+
+    from brain.interfaces.chat_actions import action_store, visible
+
+    actions = []
+    for path in sorted(action_store().glob("a_*.json")):
+        if path.is_symlink():
+            continue
+        try:
+            item = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if item.get("actor") == session.actor and item.get("root") == str(session.root.resolve()):
+            actions.append(visible(item))
+    return response({"actions": actions[-50:]})
+
+
+@command(
+    "maintenance recover",
+    "Preview recovery of interrupted maintenance in chat.",
+    requires_confirmation=True,
+)
+def maintenance_recover(session: Session) -> Envelope:
+    from brain.onboarding import management
+
+    return response(management.recover())
+
+
+@command(
+    "action decide",
+    "Relay the user's chat decision on an exact consequential action.",
+    "action decide a_ID DIGEST approve yes",
+)
+def action_decide(
+    session: Session, action_id: str, expected_digest: str, choice: str, confirmation: str
+) -> Envelope:
+    from brain.interfaces.chat_actions import decide
+
+    return decide(session, action_id, expected_digest, choice, confirmation)
+
+
+@command(
+    "review decide",
+    "Approve, reject, request changes or approve selected groups in chat.",
+    "review decide p_ID DIGEST approve yes",
+)
+def review_decide(
+    session: Session,
+    proposal_id: str,
+    expected_digest: str,
+    choice: str,
+    confirmation: str,
+    *,
+    groups: list[str] | None = None,
+) -> Envelope:
+    from brain.interfaces.commands import review_confirm
+
+    if choice == "approve" and not groups:
+        return review_confirm(session, proposal_id, expected_digest, confirmation)
+    with vault_lock(session.root, by=session.actor):
+        proposal = queue.get(session.root, proposal_id)
+        if proposal is None:
+            raise KeyError(proposal_id)
+        permissions.require_chat(session.root, proposal, session.actor, expected_digest)
+        if not confirmation.strip():
+            raise policy.PolicyError("Relay the user's decision or requested changes.")
+        with consent.decision(session.actor, proposal_id, confirmation):
+            if choice == "approve" and groups:
+                if not queue._clear_assent(confirmation):
+                    raise policy.PolicyError("Ask for explicit assent to the selected groups.")
+                children = queue.approve_groups(
+                    session.root,
+                    proposal_id,
+                    groups,
+                    by=session.actor,
+                    expected_digest=expected_digest,
+                )
+                return response([_proposal_summary(item) for item in children])
+            if choice in {"reject", "rethink", "revise"}:
+                reason = ("Changes requested: " if choice != "reject" else "") + confirmation
+                return response(
+                    _proposal_summary(
+                        queue.reject(session.root, proposal_id, by=session.actor, reason=reason)
+                    )
+                )
+    raise ValueError("Choose approve, reject or rethink.")

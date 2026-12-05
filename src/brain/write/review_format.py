@@ -105,7 +105,7 @@ def rows(root: Path, files: list[FileChange]) -> list[dict[str, Any]]:
                 "version": ([1], "Version of the permission contract."),
                 "chat_types": (
                     ["Explicit ordinary record types"],
-                    "Enables client-attested chat approval; protected floors still apply.",
+                    "Legacy field retained for compatibility; all approval decisions use chat.",
                 ),
                 "expires_minutes": (["1 to 1440 minutes"], "Limits chat proposal lifetime."),
                 "grants": (

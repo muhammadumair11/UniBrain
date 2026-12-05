@@ -5,6 +5,8 @@ description = "Uni-Brain gives your AI clients one shared memory and many skills
 requires-python = ">=3.12"
 license = "Apache-2.0"
 dependencies = [
+    "typer>=0.20,<1",
+    "textual>=6,<9",
     "cryptography>=45",
     "jsonschema>=4.26.0",
     "opentelemetry-api>=1.30",

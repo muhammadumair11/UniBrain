@@ -92,9 +92,16 @@ def _card(root: Path, registry: Registry, ref: str, access: Access) -> dict[str,
 
 
 def export(
-    root: Path, registry: Registry, ref: str, *, format: str, access: Access, preview: bool
+    root: Path,
+    registry: Registry,
+    ref: str,
+    *,
+    format: str,
+    access: Access,
+    preview: bool,
+    by: str = "owner",
 ) -> tuple[dict[str, Any], str | None]:
-    with vault_lock(root, by="owner"):
+    with vault_lock(root, by=by):
         if settings.privacy(root) == "strict":
             raise policy.PolicyError("Sharing views is off under the strict privacy profile.")
         clauses = policy.constitution_rules(root, Catalog.scan(root))
@@ -117,7 +124,7 @@ def export(
             change = changelog.apply_changes(
                 root,
                 op="view_export",
-                by="owner",
+                by=by,
                 files=[],
                 details={
                     "export_id": export_id,
@@ -131,10 +138,10 @@ def export(
         return {"export_id": export_id, "path": path, "count": len(card["records"])}, change.id
 
 
-def revoke(root: Path, export_id: str) -> tuple[dict[str, Any], str | None]:
+def revoke(root: Path, export_id: str, *, by: str = "owner") -> tuple[dict[str, Any], str | None]:
     if not re.fullmatch(r"[a-f0-9]{32}", export_id):
         raise ValueError("Use the export ID returned by view export.")
-    with vault_lock(root, by="owner"):
+    with vault_lock(root, by=by):
         events = [
             entry
             for entry in changelog.read_log(root)
@@ -162,7 +169,7 @@ def revoke(root: Path, export_id: str) -> tuple[dict[str, Any], str | None]:
             change = changelog.apply_changes(
                 root,
                 op="view_revoke",
-                by="owner",
+                by=by,
                 files=[],
                 details={"export_id": export_id, "path": path},
             )

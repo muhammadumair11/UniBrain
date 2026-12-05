@@ -11,7 +11,7 @@ from brain.core.record import from_input
 from brain.core.types import Registry
 from brain.history.changelog import FileChange, apply_changes
 from brain.write import create, queue
-from brain.write.gateway import assess
+from brain.write.gateway import assess, submit
 
 STATE = "_brain/onboarding/cv.json"
 ITEM = "cv:intake"
@@ -59,7 +59,8 @@ def guidance(root: Path) -> dict[str, Any]:
         "command": "onboarding_cv",
         "instructions": "Ask for the CV first. Read the supplied document "
         "using client tools, then use types/template and propose only explicitly supported facts. "
-        "Show the extraction table; after approval, ask only unanswered questions one at a time. "
+        "Import explicitly supported facts under the shared autonomy policy. "
+        "Report what was saved; ask only unanswered questions one at a time. "
         "Do not infer values, aspirations, goals, preferred name, timezone, dial, privacy, "
         "constitution, delegation or reflection choices from a CV. Confirm dated information "
         "before treating it as current. If unreadable, request readable text; never invent facts.",
@@ -86,7 +87,7 @@ def intake(
             assert pending is not None
             if pending.by != by and by != queue.OWNER:
                 raise ValueError(
-                    "CV extraction awaits local owner review; resume with its original client."
+                    "CV extraction awaits local chat review; resume with its original client."
                 )
             return {"proposal_id": pending.id, "review": pending.review, "already_pending": True}
         if current["resolved"]:
@@ -127,7 +128,7 @@ def intake(
                 "title": source_title,
                 "kind": "file",
                 "sections": {
-                    "Summary": "CV supplied for onboarding; extracted facts require owner review."
+                    "Summary": "CV supplied for onboarding; facts retain their source evidence."
                 },
             },
             *records,
@@ -193,8 +194,10 @@ def intake(
             "records": [item.path for item in files],
         }
         files.append(FileChange(STATE, previous, json.dumps(state) + "\n"))
-        proposal = queue.propose(
+        submitted = submit(
             root,
+            registry.types["source"],
+            registry=registry,
             op="capture",
             by=by,
             files=files,
@@ -202,4 +205,16 @@ def intake(
             details={"cv_intake": True, "cv_evidence": evidence},
             summary="Prefill onboarding from the supplied CV",
         )
-        return {"proposal_id": proposal.id, "review": proposal.review, "applied": False}
+        if submitted.proposal:
+            return {
+                "proposal_id": submitted.proposal.id,
+                "review": submitted.proposal.review,
+                "applied": False,
+            }
+        assert submitted.change is not None
+        return {
+            "cv": status(root),
+            "applied": True,
+            "change_id": submitted.change.id,
+            "imported": [item.path for item in files if item.path.endswith(".md")],
+        }

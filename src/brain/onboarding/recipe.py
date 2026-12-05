@@ -447,7 +447,7 @@ def guide() -> str:
         "Resolve every item with a record or an explicit owner decision where permitted.",
         "Never put passwords in chat; credential storage is optional and can be declined.",
         "Use `unibrain onboarding` to check progress.",
-        "First share a CV (or explicitly skip). The assistant proposes supported facts for review.",
+        "First share a CV (or explicitly skip). Supported facts follow the shared autonomy policy.",
         "Then answer only missing items and personal choices, one question at a time.",
         "",
     ]

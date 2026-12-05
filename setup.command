@@ -11,4 +11,8 @@ if ! command -v uv >/dev/null 2>&1; then
 fi
 export UV_PROJECT_ENVIRONMENT="$PWD/.brain-runtime"
 uv sync --no-dev --extra mcp --extra meaning
-uv run --no-sync unibrain setup
+if [ "$#" -eq 0 ]; then
+    uv run --no-sync unibrain manage
+else
+    uv run --no-sync unibrain setup "$@"
+fi

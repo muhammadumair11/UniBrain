@@ -181,12 +181,21 @@ def handler(root: Path, token: str, authority: str) -> type[BaseHTTPRequestHandl
             if gate.check(root, "dashboard"):
                 self.reply(423, "Complete onboarding before opening Atlas.")
                 return
-            from brain.interfaces.approval_center import launch
-
-            try:
-                self.reply(200, encode(json_value(launch(root, ""))), "application/json")
-            except OSError:
-                self.reply(503, "Could not launch owner review; ask your connected assistant.")
+            self.reply(
+                200,
+                encode(
+                    json_value(
+                        {
+                            "mode": "chat",
+                            "next_action": (
+                                "Ask your assistant to show pending proposals "
+                                "and relay your decision in chat."
+                            ),
+                        }
+                    )
+                ),
+                "application/json",
+            )
 
     return Handler
 

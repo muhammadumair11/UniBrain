@@ -198,7 +198,9 @@ def _commit(
             files=[FileChange(loaded.path, loaded.text, new_text)],
         )
     except PolicyRefusal as exc:
-        return _fail(_error("owner-only", None, str(exc), "ask the owner to make this change"))
+        return _fail(
+            _error("restricted", None, str(exc), "Check the policy or propose a chat decision")
+        )
     except ConflictError as exc:
         return _fail(_error("conflict", None, str(exc), "read the note again, then retry"))
     except LockBusyError as exc:
@@ -670,7 +672,9 @@ def rename(
             details={"from": old_path, "to": new_path, "links_updated": len(files) - 2},
         )
     except PolicyRefusal as exc:
-        return _fail(_error("owner-only", None, str(exc), "ask the owner to rename it"))
+        return _fail(
+            _error("restricted", None, str(exc), "Check the policy or propose a chat decision")
+        )
     except ConflictError as exc:
         return _fail(_error("conflict", None, str(exc), "try the rename again"))
     except LockBusyError as exc:

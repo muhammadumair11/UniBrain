@@ -2,7 +2,7 @@
 
 Install Obsidian first, run the setup script, and open the chosen vault folder in Obsidian.
 Your AI client guides mandatory onboarding. Resolve every item and required approval;
-optional personal questions may be explicitly declined. Finish in your own terminal with
+optional personal questions may be explicitly declined. Ask your assistant to finish onboarding with
 `unibrain onboarding_finish`. Normal operations and Atlas remain locked until setup is ready.
 The installation remembers one vault, so commands do not need a vault-path argument.
 
@@ -63,8 +63,10 @@ disagree with a reason, or remove it.
 
 ## Approve things in one place
 
-Run `unibrain review_window` in your own terminal. A page opens with everything waiting for you
-and Approve and Reject buttons. Only you can open it.
+Ask your assistant what is waiting for a decision. It explains the changes in
+chat; you can approve, reject or ask it to rethink. Routine work within your
+request and permissions proceeds automatically. No approval terminal or browser
+is needed. Passwords are still entered privately.
 
 ## Messages need your yes
 

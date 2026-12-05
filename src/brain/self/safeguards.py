@@ -145,6 +145,7 @@ def validate_change(
 ) -> bool:
     if not after:
         return False
+    needs_decision = False
     kind = after.get("type")
     statement_changed = before.get("statement") != after.get("statement")
     if (
@@ -153,7 +154,7 @@ def validate_change(
         and any(before.get(key) != after.get(key) for key in ("named_by_owner", "vetoed"))
         and (before or after.get("named_by_owner") or after.get("vetoed"))
     ):
-        raise PolicyError("Naming or vetoing a pattern requires the owner.")
+        needs_decision = True
     if kind == "pattern" and not before and after.get("status") != "hypothesis":
         raise PolicyError("A new pattern begins as a hypothesis.")
     if kind == "portrait":
@@ -163,9 +164,9 @@ def validate_change(
             if before.get("owner_reply", "") != after.get("owner_reply", "") or (
                 bool(before.get("vetoed")) != bool(after.get("vetoed"))
             ):
-                raise PolicyError("Only the owner can reply to or veto a portrait.")
+                needs_decision = True
             if after.get("status") == "standing" and before.get("status") != "standing":
-                raise PolicyError("Only the owner can accept a portrait.")
+                needs_decision = True
             if before.get("vetoed") and (
                 statement_changed or before.get("evidence") != after.get("evidence")
             ):
@@ -281,7 +282,7 @@ def validate_change(
                     raise PolicyError(
                         "The owner vetoed this pattern. A new proposal needs a revised statement."
                     )
-    return (
+    return needs_decision or (
         ai
         and layer is Layer.MODEL
         and bool(_targets(catalog, after, path) - _targets(catalog, before, path))

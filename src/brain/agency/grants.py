@@ -154,6 +154,7 @@ def validate_references(root: Path, before: dict[str, Any], after: dict[str, Any
             reference = find_change(root, grant["sample"]["change_id"])
             if reference is None or reference.details.get("approval_channel") not in {
                 "local-owner",
+                "direct-user",
                 "chat-client-attested",
             }:
                 raise ValueError("Approve the sample before granting permission for its remainder.")

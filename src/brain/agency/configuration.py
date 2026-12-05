@@ -13,6 +13,9 @@ from brain.self.safeguards import FEATURES
 
 # Options and effects are engine-owned, never supplied by the proposing assistant.
 SPECS: dict[str, dict[str, tuple[list[Any], str]]] = {
+    "autonomy": {
+        "level": (["field", "review"], "Controls automatic routine work or asking in chat.")
+    },
     "dial": {
         "mode": (list(dial.MODES), "Controls retrieval focus and exploration."),
         "critic": (list(dial.CRITIC), "Controls how directly the assistant challenges reasoning."),
@@ -32,7 +35,7 @@ SPECS: dict[str, dict[str, tuple[list[Any], str]]] = {
     "history": {
         "allow_ai_commit": (
             [True, False],
-            "Allows AI local history checkpoints; initialization stays owner-only.",
+            "Allows AI local history checkpoints; initialization requires chat confirmation.",
         )
     },
 }
@@ -100,18 +103,18 @@ def validate_files(files: list[FileChange]) -> None:
         validate(name, values)
 
 
-def confirm_onboarding(root: Path, files: list[FileChange]) -> None:
+def confirm_onboarding(root: Path, files: list[FileChange], *, by: str = "owner") -> None:
     from brain.onboarding import gate
 
     if not (root / "_brain/manifest.json").is_file():
         return
     for item in files:
         if item.path in {PATHS["dial"], PATHS["privacy"]}:
-            gate.save_decision(root, f"file:{item.path}", "confirmed")
+            gate.save_decision(root, f"file:{item.path}", "confirmed", by=by)
         elif item.path == PATHS["self"]:
             values = policy.settings(root, "self")
             if all(type(values.get(key)) is bool for key in FEATURES):
-                gate.save_decision(root, "self setup:choices", "confirmed")
+                gate.save_decision(root, "self setup:choices", "confirmed", by=by)
 
 
 def validate_authority(root: Path, files: list[FileChange]) -> None:
@@ -166,9 +169,9 @@ def contract() -> dict[str, Any]:
         "options_command": "configuration options",
         "propose_command": "configuration propose",
         "display": "Show review.table_markdown unchanged, plus proposal_id, reason and status.",
-        "approval": "Owner local review only; chat assent is not approval.",
+        "approval": "Ask in chat; apply only after exact client-attested confirmation.",
         "onboarding": "Approved dial/privacy/reflection proposals confirm their setup items; "
-        "collect all nine reflection choices in one proposal. Final finish remains owner-only.",
+        "collect all nine reflection choices in one proposal. Finish can be confirmed in chat.",
         "client_connections": "clients propose CLIENT",
         "authority_records": "Constitution and role edits are proposals through typed write tools.",
     }

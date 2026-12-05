@@ -90,6 +90,17 @@ def apply_changes(
     the owner from the review queue) or "observed" (an edit the owner made outside the engine).
     """
     moment = (now or dt.datetime.now()).astimezone()
+    from brain.agency import consent
+
+    if consent.allowed(by):
+        accepted = consent.CURRENT.get()
+        assert accepted is not None
+        details = {
+            **(details or {}),
+            "approval_channel": "chat-client-attested",
+            "chat_action": accepted["target"],
+            "confirmation": accepted["confirmation"],
+        }
     with vault_lock(root, by=by):  # check, write and log as one step
         for item in files:
             current = fileio.read_text(root, item.path)

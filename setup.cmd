@@ -12,5 +12,9 @@ if errorlevel 1 (
 set "UV_PROJECT_ENVIRONMENT=%CD%\.brain-runtime"
 "%UNIBRAIN_UV%" sync --no-dev --extra mcp --extra meaning
 if errorlevel 1 exit /b 1
-"%UNIBRAIN_UV%" run --no-sync unibrain setup %*
+if "%~1"=="" (
+  "%UNIBRAIN_UV%" run --no-sync unibrain manage
+) else (
+  "%UNIBRAIN_UV%" run --no-sync unibrain setup %*
+)
 exit /b %ERRORLEVEL%

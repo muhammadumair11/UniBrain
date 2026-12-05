@@ -1,15 +1,15 @@
 """Owner settings that shape what an AI may do and see.
 
-Both live in the seat. AI can propose privacy changes; only owner review applies them.
-Autonomy still uses its direct owner flow.
+Both live in the seat. AI can propose privacy changes; only chat review applies them.
+Autonomy uses the shared chat confirmation flow.
 
 `_brain/autonomy.yaml`:
 
     level: field      # field: AI writes to the field apply at once, logged and undoable
                       # review: AI writes to model-layer records wait for review
 
-Vaults created with `unibrain create` start at `field`. A vault without the file keeps `review`,
-so existing vaults change only when their owner opts in. At either level the seat, agency
+Vaults created with `unibrain create` start at `field`. An unset autonomy setting also uses
+`field`; an explicit `review` choice is preserved. At either level the seat, agency
 records, patterns, deletes and sensitivity changes still wait for the owner.
 
 `_brain/privacy.yaml`:
@@ -52,7 +52,7 @@ def _value(root: Path, name: str, key: str, allowed: tuple[str, ...], default: s
 def autonomy(root: Path) -> Autonomy:
     return (
         "field"
-        if _value(root, AUTONOMY, "level", ("field", "review"), "review") == "field"
+        if _value(root, AUTONOMY, "level", ("field", "review"), "field") == "field"
         else "review"
     )
 

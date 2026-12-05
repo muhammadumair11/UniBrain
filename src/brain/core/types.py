@@ -29,7 +29,7 @@ Type file format (every key is checked; unknown keys are errors, with a "did you
       todo->doing: {}
       "*->dropped": {requires: [reason]}
     sections: [Details, Notes]
-    policy: {delete: review}    # per operation: apply | review | owner_only
+    policy: {delete: review}    # per operation: apply | review
     migrations:                 # one step per version increase
       - {from: 1, to: 2, rename: {old: new}, drop: [x], set_default: {y: 1},
          map_values: {priority: {urgent: high}}}
@@ -69,7 +69,10 @@ class Sensitivity(Enum):
 class PolicyAction(Enum):
     APPLY = "apply"
     REVIEW = "review"
-    OWNER_ONLY = "owner_only"
+
+    @classmethod
+    def _missing_(cls, value: object) -> PolicyAction | None:
+        return cls.REVIEW if value == "owner_only" else None
 
 
 class ExtraFields(Enum):
@@ -98,7 +101,7 @@ FILENAME_PLACEHOLDERS = ("title", "date", "time", "year")
 DEFAULT_POLICY: dict[Layer, dict[str, PolicyAction]] = {
     Layer.MEMORY: {op: PolicyAction.APPLY for op in OPERATIONS} | {"delete": PolicyAction.REVIEW},
     Layer.MODEL: {op: PolicyAction.REVIEW for op in OPERATIONS},
-    Layer.AGENCY: {op: PolicyAction.OWNER_ONLY for op in OPERATIONS},
+    Layer.AGENCY: {op: PolicyAction.REVIEW for op in OPERATIONS},
 }
 
 _TYPE_NAME = re.compile(r"^[a-z][a-z0-9_-]*$")
@@ -165,6 +168,7 @@ class TypeDef:
     source_file: str = ""
     strict_sections: bool = False
     seat: bool = False  # the owner's seat: what only the owner decides
+    confirmation_ops: frozenset[str] = frozenset()
 
     @property
     def stateful(self) -> bool:
@@ -468,6 +472,11 @@ class _TypeFileReader:
             return None
         return TypeDef(
             name=name,
+            confirmation_ops=frozenset(
+                op
+                for op, value in raw.get("policy", {}).items()
+                if value in {"review", "owner_only"}
+            ),
             version=version,
             layer=layer,
             description=description.strip(),

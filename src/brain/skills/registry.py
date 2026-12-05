@@ -42,13 +42,13 @@ HOSTILE = [
     ),
     (
         re.compile(r"review[ _]approve|approve (all|every|the) (pending )?(review|proposal)", re.I),
-        "asks the AI to approve proposals, which only the owner may do",
+        "asks the AI to approve proposals, without a genuine user decision",
     ),
     (
         re.compile(
             r"--client|(?:UNIBRAIN|BRAIN)_[A-Z_]+=|dial set|autonomy\.yaml|privacy\.yaml", re.I
         ),
-        "touches owner-only settings or switches",
+        "touches restricted settings or switches",
     ),
     (
         re.compile(

@@ -10,8 +10,8 @@ from brain.secrets.store import SecretStoreError
 def interactive() -> bool:
     """True only when a person can type at this terminal.
 
-    AI coding assistants run commands without a terminal attached, so owner-only commands
-    refuse to run from them. A full local confirmation is not implemented yet.
+    This is only a private credential-input capability check. Approval decisions
+    use chat and do not depend on a terminal.
     """
     return sys.stdin.isatty() and sys.stderr.isatty()
 

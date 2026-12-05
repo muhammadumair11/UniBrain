@@ -1,18 +1,7 @@
-"""The policy gateway: every write decides here whether it applies, waits, or is refused.
+"""Shared authorization: routine writes apply; consequential changes wait for chat.
 
-The decision comes from the note type's policy for the operation:
-
-* **apply**: written and logged at once (most memory-layer changes);
-* **review**: becomes a proposal in the review queue (model-layer changes, deletes, secrets);
-* **owner_only**: refused for anyone but the owner (agency-layer notes: constitution, roles,
-  views). Constitution and role create/edits instead wait for owner review.
-
-The owner's seat (types marked `seat: true`) is stricter still: an AI's write to it never
-applies, whatever the type policy, role or delegation level. It waits for the owner's approval,
-or is refused for unsupported agency-layer types.
-
-Owner writes can apply directly, subject to owner-scoped constitution rules. AI clients
-combine the type policy with the active role and area delegation.
+Validation, privacy, role limits and conflict checks remain mandatory. Explicit
+chat confirmation authorizes the displayed proposal without impersonating a user.
 """
 
 from __future__ import annotations
@@ -65,14 +54,10 @@ def decide(
         return PolicyAction.APPLY
     operation = POLICY_ALIASES.get(op, op)
     configured = typedef.policy.get(operation, PolicyAction.REVIEW)
+    if operation in typedef.confirmation_ops:
+        return PolicyAction.REVIEW
     if typedef.layer is Layer.AGENCY:
-        return (
-            PolicyAction.REVIEW
-            if typedef.name in {"constitution", "role"} and operation != "delete"
-            else PolicyAction.OWNER_ONLY
-        )
-    if configured is PolicyAction.OWNER_ONLY:
-        return PolicyAction.OWNER_ONLY
+        return PolicyAction.REVIEW
     if typedef.seat:
         return PolicyAction.REVIEW
     if privacy == "strict" and typedef.name == "person":
@@ -184,8 +169,6 @@ def assess(
         action = decide(
             current, op, by, autonomy=settings.autonomy(root), privacy=settings.privacy(root)
         )
-        if action is PolicyAction.OWNER_ONLY:
-            raise policy.PolicyError(f"'{current.name}' notes are changed only by the owner.")
         review |= safeguards.validate_change(
             root,
             catalog,
@@ -198,10 +181,32 @@ def assess(
             review_reasons=review_reasons,
         )
         if current.name == "area" and (op == "rename" or details.get("field") == "title"):
-            raise policy.PolicyError(
-                "Area names used by delegation can only be changed by the owner."
-            )
-        review |= action is PolicyAction.REVIEW
+            review = True
+        cv_fact = (
+            details.get("cv_intake") is True
+            and change.before is None
+            and change.path in details.get("cv_evidence", {})
+            and current.name == "profile"
+            and after.keys()
+            <= {
+                "type",
+                "title",
+                "name",
+                "location",
+                "languages",
+                "tags",
+                "sensitivity",
+                "id",
+                "created",
+                "updated",
+                "source",
+                "type_version",
+            }
+            and after.get("sensitivity", "personal") in {"public", "personal"}
+        )
+        review |= action is PolicyAction.REVIEW and not (
+            cv_fact and settings.autonomy(root) == "field"
+        )
         if before and after and before.get("sensitivity") != after.get("sensitivity"):
             review = True
         if current.name == "claim" and before.get("contradicts") != after.get("contradicts"):

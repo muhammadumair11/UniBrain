@@ -5,14 +5,13 @@ import json
 import re
 import sqlite3
 from collections import Counter
-from collections.abc import Callable
 from contextlib import suppress
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal
 from uuid import uuid4
 
-from brain.agency import configuration, permissions, policy, views
+from brain.agency import configuration, consent, permissions, policy, views
 from brain.agency import dial as dial_settings
 from brain.agency import settings as agency_settings
 from brain.attention import alignment, budget
@@ -23,6 +22,9 @@ from brain.core.types import OPERATIONS, Registry
 from brain.core.validate import date_value
 from brain.history import changelog, gitbatch, observe
 from brain.index import rulebook, store
+from brain.interfaces.command_registry import COMMANDS as COMMANDS
+from brain.interfaces.command_registry import Command as Command
+from brain.interfaces.command_registry import command
 from brain.interfaces.registry import load_registry
 from brain.interfaces.response import Envelope, failure, json_value, message, response
 from brain.loop import gap, garden
@@ -74,6 +76,7 @@ class Session:
         return self.actor == queue.OWNER
 
 
+@command("types", "List record types or describe one type.", "types task")
 def types(session: Session, type_name: str | None = None) -> Envelope:
     definitions = session.registry
     if type_name is None:
@@ -90,6 +93,9 @@ def types(session: Session, type_name: str | None = None) -> Envelope:
     return response(definitions[type_name])
 
 
+@command(
+    "template", "Return a blank record template or JSON schema.", "template task --format json"
+)
 def template(
     session: Session, type_name: str, *, format: Literal["markdown", "json"] = "markdown"
 ) -> Envelope:
@@ -104,6 +110,7 @@ def template(
     return response({"type": type_name, "format": format, "template": content})
 
 
+@command("find", "Find notes by keywords and metadata filters.", "find garden --types project")
 def search(
     session: Session,
     query: str = "",
@@ -143,6 +150,11 @@ def search(
     return response(result, warnings=warnings)
 
 
+@command(
+    "dashboard overview",
+    "Show visible record counts and activity from recorded dates.",
+    "dashboard overview --days 10",
+)
 def dashboard_overview(session: Session, *, days: int = 10, end: str | None = None) -> Envelope:
     """Return the first read model for the dashboard."""
     if not 1 <= days <= 90:
@@ -151,6 +163,11 @@ def dashboard_overview(session: Session, *, days: int = 10, end: str | None = No
     return response(dashboard.overview(session.root, session.registry, last, days))
 
 
+@command(
+    "dashboard evidence",
+    "List the vault fields counted by a dashboard activity cell.",
+    "dashboard evidence 2026-12-03 created",
+)
 def dashboard_activity_evidence(
     session: Session,
     date: str,
@@ -174,6 +191,7 @@ def dashboard_activity_evidence(
     )
 
 
+@command("read", "Read a note at a selected depth.", 'read "Garden" --depth outline')
 def read(
     session: Session,
     ref: str,
@@ -248,6 +266,11 @@ def _read_response(result: Any) -> Envelope:
     return response(data, issues=result.issues)
 
 
+@command(
+    "context",
+    "Get cited notes for a question or a current state and goal.",
+    'context garden --purpose "plan the week"',
+)
 def get_context(
     session: Session,
     query: str = "",
@@ -307,6 +330,7 @@ def get_context(
     )
 
 
+@command("revisit", "Record a learning revisit.", "revisit Garden --depth L2")
 def revisit(
     session: Session,
     ref: str,
@@ -325,12 +349,14 @@ def revisit(
     return result
 
 
+@command("due", "List notes due for a learning revisit.", "due")
 def due(session: Session, *, on: str | None = None, purpose: str | None = None) -> Envelope:
     date = dt.date.fromisoformat(on) if on else dt.date.today()
     graph = alignment.Hierarchy(session.root, session.registry, purpose, session.access)
     return response({"on": date, "items": learning.due(graph, date)})
 
 
+@command("authorship", "Report section authorship.", "authorship")
 def authorship_report(
     session: Session,
     *,
@@ -346,6 +372,11 @@ def authorship_report(
     return response(learning.authorship_report(session.root, graph, start=first, end=last))
 
 
+@command(
+    "serendipity",
+    "Surface a related fading note or graph bridge.",
+    "serendipity garden --purpose study",
+)
 def serendipity(session: Session, query: str, *, purpose: str) -> Envelope:
     now = budget.local_now(policy.settings(session.root, "attention"))
     graph = alignment.Hierarchy(session.root, session.registry, purpose)
@@ -384,6 +415,7 @@ def serendipity(session: Session, query: str, *, purpose: str) -> Envelope:
     return response({"items": budget.deliver(session.root, items, now=now)})
 
 
+@command("why", "Trace the evidence for a claim.", 'why "Water usage"')
 def explain(
     session: Session, ref: str, *, max_depth: int = 8, purpose: str | None = None
 ) -> Envelope:
@@ -425,6 +457,7 @@ def _write_response(result: edit.EditResult | create.CreateResult) -> Envelope:
     )
 
 
+@command("write", "Create or propose a note from Markdown or JSON.", "write @draft.md")
 def write(
     session: Session, content: str | dict[str, Any], *, dry_run: bool = False, draft: bool = False
 ) -> Envelope:
@@ -446,6 +479,7 @@ def _wikilink(value: str) -> str:
     return text if text.startswith("[[") else f"[[{text}]]"
 
 
+@command("portrait list", "List portraits with evidence and replies.", "portrait list")
 def portrait_list(
     session: Session, *, include_retired: bool = False, purpose: str | None = None
 ) -> Envelope:
@@ -467,6 +501,13 @@ def portrait_list(
     return response({"portraits": items})
 
 
+@command(
+    "portrait propose",
+    "Propose a portrait with evidence.",
+    'portrait propose "Late nights" "You often work late during launch weeks" '
+    "--evidence A B C --review-by 2027-01-15 "
+    '--evidence-reason "Each log records a late shift"',
+)
 def portrait_propose(
     session: Session,
     title: str,
@@ -510,6 +551,11 @@ def portrait_propose(
     return write(session, content)
 
 
+@command(
+    "portrait reply",
+    "Answer a portrait: agree, contest, veto, retire (owner).",
+    'portrait reply "Late nights" contest --text "Only in launch weeks"',
+)
 def portrait_reply(
     session: Session,
     ref: str,
@@ -534,6 +580,11 @@ def portrait_reply(
     return last
 
 
+@command(
+    "migrate competences",
+    "Move skill notes to the competence type (owner).",
+    "migrate competences --apply",
+)
 def migrate_competences(session: Session, *, apply: bool = False) -> Envelope:
     """Move `skill` notes to the `competence` type and folder as one undoable change.
 
@@ -569,15 +620,17 @@ def migrate_competences(session: Session, *, apply: bool = False) -> Envelope:
 
 
 def _mcp_tools() -> set[str]:
-    return {name.replace(" ", "_") for name, item in COMMANDS.items() if not item.owner_only}
+    return {name.replace(" ", "_") for name, item in COMMANDS.items() if not item.private_input}
 
 
+@command("skills list", "List the vault's skills and what each may do.", "skills list")
 def skills_list(session: Session) -> Envelope:
     """The vault's skills, with what each may do."""
     checks = skill_registry.check_all(session.root, session.registry, _mcp_tools())
     return response({"skills": [item.as_dict() for item in checks]})
 
 
+@command("route", "Recommend skills for a request.", 'route "Review my week"')
 def route_request(session: Session, request: str) -> Envelope:
     """Recommend named skills or ask for clarification."""
     if not request.strip() or len(request) > 16_000:
@@ -593,6 +646,7 @@ def route_request(session: Session, request: str) -> Envelope:
     )
 
 
+@command("skills test", "Check a skill folder inside the vault.", "skills test _brain/skills/ask")
 def skills_test(session: Session, folder: str) -> Envelope:
     """Check a skill or skill pack folder inside the vault before installing it."""
     target = (session.root / folder).resolve()
@@ -614,11 +668,15 @@ def skills_test(session: Session, folder: str) -> Envelope:
     )
 
 
+@command("skills sync", "Make the vault's skills visible to AI clients (owner).", "skills sync")
 def skills_sync(session: Session) -> Envelope:
     """Copy the vault's skills to where Claude Code, OpenCode and Codex find them (owner)."""
     return response(skill_registry.sync(session.root))
 
 
+@command(
+    "skills draft", "Generate an inactive workflow skill draft.", "skills draft @workflow.json"
+)
 def skills_draft(session: Session, spec: dict[str, Any]) -> Envelope:
     """Generate and check a draft skill for manual installation."""
     try:
@@ -642,6 +700,11 @@ def skills_draft(session: Session, spec: dict[str, Any]) -> Envelope:
     return response(report)
 
 
+@command(
+    "application fit",
+    "Score application fit from cited records.",
+    "application fit @judgments.json",
+)
 def application_fit(
     session: Session, judgments: list[dict[str, Any]], *, purpose: str = "assess application fit"
 ) -> Envelope:
@@ -656,6 +719,11 @@ def application_fit(
         return failure("bad-rubric", str(exc), "Use the application fit rubric fields.")
 
 
+@command(
+    "skills install",
+    "Install a skill or skill pack (owner).",
+    "skills install ~/packs/research --trust",
+)
 def skills_install(session: Session, folder: str, *, trust: bool = False) -> Envelope:
     """Install a skill or pack after checking it (owner); untrusted packs stay disabled."""
     target = Path(folder).expanduser()
@@ -673,6 +741,9 @@ def skills_install(session: Session, folder: str, *, trust: bool = False) -> Env
     return response(data)
 
 
+@command(
+    "garden plan", "List the gardener's work: splits, links, people, stale facts.", "garden plan"
+)
 def garden_plan(session: Session, *, budget: int | None = None, due_only: bool = False) -> Envelope:
     """The gardener's work list. Changes nothing."""
     result = garden.plan(
@@ -688,6 +759,7 @@ def garden_plan(session: Session, *, budget: int | None = None, due_only: bool =
     return response(result)
 
 
+@command("garden report", "Leave the gardener's dated report.", 'garden report "Linked 12 ideas"')
 def garden_report(session: Session, text: str) -> Envelope:
     """Leave the gardener's dated report for the owner."""
     if session.persistent and session.role == "gardener":
@@ -705,6 +777,7 @@ def garden_report(session: Session, text: str) -> Envelope:
     return response({"path": path})
 
 
+@command("gap", "Compare aspirations with recent activity.", "gap --start 2026-11-01")
 def gap_report(
     session: Session,
     *,
@@ -728,6 +801,9 @@ def gap_report(
     return response({"start": first.isoformat(), "end": last.isoformat(), "aspirations": items})
 
 
+@command(
+    "weekly review", "Gather evidence for a seven-day reflection.", "weekly review --end 2026-11-30"
+)
 def weekly_review(
     session: Session, *, end: str | None = None, purpose: str = "weekly reflection"
 ) -> Envelope:
@@ -761,6 +837,11 @@ def weekly_review(
     )
 
 
+@command(
+    "outreach_log",
+    "Record a message the owner approved and the client sent.",
+    'outreach_log "Ali Raza" email "Asked about Kafka" --owner-approved',
+)
 def outreach_log(
     session: Session,
     recipient: str,
@@ -800,6 +881,7 @@ def outreach_log(
     )
 
 
+@command("similar", "Find notes close in meaning to a text.", 'similar "message queues"')
 def similar(
     session: Session, text: str, *, limit: int = 10, purpose: str | None = None
 ) -> Envelope:
@@ -830,11 +912,17 @@ def similar(
     )
 
 
+@command("dial show", "Show the focus/explore and critic settings.", "dial show")
 def dial_show(session: Session) -> Envelope:
     """The owner's dial: focus or explore, critic strength, when to disagree."""
     return response(dial_settings.load(session.root).as_dict())
 
 
+@command(
+    "configuration options",
+    "List valid configuration choices, effects and current stored settings.",
+    "configuration options",
+)
 def configuration_options(session: Session) -> Envelope:
     """Describe supported configuration choices without proposing or changing anything."""
     return response(
@@ -857,8 +945,13 @@ def configuration_options(session: Session) -> Envelope:
     )
 
 
+@command(
+    "clients propose",
+    "Propose a detected client connection for chat review.",
+    "clients propose codex",
+)
 def clients_propose(session: Session, client: str) -> Envelope:
-    """Prepare an exact local MCP connection addition for owner review."""
+    """Prepare an exact local MCP connection addition for chat review."""
     with vault_lock(session.root, by=session.actor):
         item = client_proposals.plan(session.root, client)
         proposed = queue.propose(
@@ -873,8 +966,13 @@ def clients_propose(session: Session, client: str) -> Envelope:
     return response({"proposal_id": proposed.id, "review": proposed.review, "applied": False})
 
 
+@command(
+    "configuration propose",
+    "Propose a batch of validated settings for chat review.",
+    "configuration propose @choices.json --reason 'Settings chosen in chat'",
+)
 def configuration_propose(session: Session, choices: dict[str, Any], *, reason: str) -> Envelope:
-    """Queue supported settings as one exact, structured owner-review proposal."""
+    """Queue supported settings as one exact, structured chat-review proposal."""
     if not reason.strip():
         raise ValueError("Explain why these settings are proposed.")
     with vault_lock(session.root, by=session.actor):
@@ -894,6 +992,11 @@ def configuration_propose(session: Session, choices: dict[str, Any], *, reason: 
     return response({"proposal_id": proposed.id, "review": proposed.review, "applied": False})
 
 
+@command(
+    "dial set",
+    "Change the focus/explore and critic settings (AI requests wait for user confirmation).",
+    "dial set --mode explore --critic brutal",
+)
 def dial_set(
     session: Session,
     *,
@@ -919,6 +1022,11 @@ def dial_set(
     return response(updated.as_dict())
 
 
+@command(
+    "resolve_people",
+    "Match names to known people; unknown names need the owner's help.",
+    'resolve_people "Ali" "Isabel Costa"',
+)
 def resolve_people(session: Session, names: list[str], *, purpose: str | None = None) -> Envelope:
     """Match names to person records: known, likely, ambiguous, similar or unknown."""
     found = people_resolve.resolve_people(
@@ -927,6 +1035,11 @@ def resolve_people(session: Session, names: list[str], *, purpose: str | None = 
     return response({"names": [item.as_dict() for item in found]})
 
 
+@command(
+    "help_candidates",
+    "Find people and cite relevant evidence.",
+    'help_candidates "survey design" --purpose "find who can help"',
+)
 def help_candidates(session: Session, query: str, *, purpose: str) -> Envelope:
     """Recommend people with relevant citations and recorded connections."""
     bundle, people = helpers.candidates(
@@ -936,6 +1049,11 @@ def help_candidates(session: Session, query: str, *, purpose: str) -> Envelope:
     return response({"items": people, "meaning_backend": bundle.meaning_backend}, issues=issues)
 
 
+@command(
+    "capture",
+    "Capture records and exact owner excerpts, keeping linked review records together.",
+    'capture \'[{"type": "idea", "title": "Queues", "statement": "..."}]\'',
+)
 def capture_records(
     session: Session,
     records: list[dict[str, Any] | str],
@@ -969,12 +1087,22 @@ def capture_records(
     )
 
 
+@command(
+    "update_field",
+    "Set a frontmatter field from a JSON value.",
+    "update_field Garden status '\"done\"'",
+)
 def update_field(session: Session, ref: str, name: str, value: Any) -> Envelope:
     return _write_response(
         edit.update_field(session.root, session.registry, ref, name, value, by=session.actor)
     )
 
 
+@command(
+    "predict",
+    "Record a prediction with a probability and review date.",
+    'predict Garden "The seeds will sprout" 0.7 2026-12-20 --area Garden',
+)
 def predict(
     session: Session,
     title: str,
@@ -1000,6 +1128,7 @@ def predict(
     return write(session, record)
 
 
+@command("resolve", "Record the outcome of an open prediction.", "resolve Garden true")
 def resolve(
     session: Session,
     ref: str,
@@ -1020,6 +1149,7 @@ def resolve(
     )
 
 
+@command("calibration", "Score resolved predictions overall and by area.", "calibration")
 def calibration(session: Session, *, purpose: str | None = None) -> Envelope:
     return response(
         predictions.calibration(
@@ -1028,6 +1158,7 @@ def calibration(session: Session, *, purpose: str | None = None) -> Envelope:
     )
 
 
+@command("review_due", "List predictions and decisions due for review.", "review_due")
 def review_due(
     session: Session,
     *,
@@ -1044,6 +1175,7 @@ def review_due(
     )
 
 
+@command("contradictions", "Find structural claim conflicts.", "contradictions --limit 10")
 def contradictions(session: Session, *, purpose: str | None = None, limit: int = 20) -> Envelope:
     return response(
         memory.contradictions(
@@ -1057,6 +1189,7 @@ def contradictions(session: Session, *, purpose: str | None = None, limit: int =
     )
 
 
+@command("snapshot", "Capture a dated profile snapshot.", 'snapshot "Monthly review"')
 def snapshot(session: Session, title: str = "Profile snapshot") -> Envelope:
     with vault_lock(session.root, by=session.actor):
         now = dt.datetime.now()
@@ -1078,6 +1211,7 @@ def snapshot(session: Session, title: str = "Profile snapshot") -> Envelope:
     return _write_response(result)
 
 
+@command("drift", "Compare two profile snapshots.", 'drift "January review" "July review"')
 def drift(session: Session, before: str, after: str, *, purpose: str | None = None) -> Envelope:
     snapshots = []
     for ref in (before, after):
@@ -1120,6 +1254,7 @@ def drift(session: Session, before: str, after: str, *, purpose: str | None = No
     )
 
 
+@command("forget review", "List fading notes and notes due for review.", "forget review --limit 10")
 def forget_review(
     session: Session, *, on: str | None = None, purpose: str | None = None, limit: int = 20
 ) -> Envelope:
@@ -1135,6 +1270,11 @@ def forget_review(
     )
 
 
+@command(
+    "update_section",
+    "Replace or create a heading section.",
+    'update_section Garden Notes "Water the seeds"',
+)
 def update_section(
     session: Session, ref: str, heading: str, text: str, *, create: bool = False
 ) -> Envelope:
@@ -1144,6 +1284,7 @@ def update_section(
     return _write_response(result)
 
 
+@command("append", "Append a dated entry under a heading.", 'append Garden Log "Watered seedlings"')
 def append(
     session: Session, ref: str, heading: str, text: str, *, date: str | None = None
 ) -> Envelope:
@@ -1160,12 +1301,14 @@ def append(
     )
 
 
+@command("link", "Add a typed relation between notes.", "link Water part_of Garden")
 def link(session: Session, ref: str, name: str, target_ref: str) -> Envelope:
     return _write_response(
         edit.link(session.root, session.registry, ref, name, target_ref, by=session.actor)
     )
 
 
+@command("rename", "Rename a note and update links.", 'rename Garden "Kitchen Garden"')
 def rename(session: Session, ref: str, new_title: str) -> Envelope:
     return _write_response(
         edit.rename(session.root, session.registry, ref, new_title, by=session.actor)
@@ -1198,10 +1341,16 @@ def doctor_report(root: Path | None) -> Envelope:
     )
 
 
+@command(
+    "doctor",
+    "Check that Uni-Brain can run here and the vault is set up, without changing files.",
+    "doctor",
+)
 def run_doctor(session: Session) -> Envelope:
     return doctor_report(session.root)
 
 
+@command("check", "Check vault health without changing files.", "check")
 def check_vault(session: Session) -> Envelope:
     report = check.check(session.root, session.registry)
     data = {
@@ -1230,6 +1379,12 @@ def check_vault(session: Session) -> Envelope:
     return response(data, warnings=warnings, errors=errors)
 
 
+@command(
+    "fix_ids",
+    "Assign IDs to typed notes missing them (owner).",
+    "check --fix ids",
+    requires_confirmation=True,
+)
 def fix_ids(session: Session) -> Envelope:
     result = fix.fix_ids(session.root, session.registry, by=session.actor)
     return response({"fixed": result.fixed}, change_id=result.change.id if result.change else None)
@@ -1249,6 +1404,11 @@ def _proposal_summary(proposal: queue.Proposal) -> dict[str, Any]:
     }
 
 
+@command(
+    "review list",
+    "List proposals visible to this caller (AI sees its own client proposals).",
+    "review list --status pending",
+)
 def review_list(
     session: Session,
     *,
@@ -1272,6 +1432,11 @@ def _missing_proposal(proposal_id: str) -> Envelope:
     )
 
 
+@command(
+    "review show",
+    "Show a permitted proposal and its standard review table.",
+    "review show p_01EXAMPLE",
+)
 def review_show(session: Session, proposal_id: str) -> Envelope:
     proposal = queue.get(session.root, proposal_id)
     if proposal and not session.owner and proposal.by != session.actor:
@@ -1279,10 +1444,12 @@ def review_show(session: Session, proposal_id: str) -> Envelope:
     return response(proposal) if proposal else _missing_proposal(proposal_id)
 
 
+@command("permissions show", "Show approval modes and chat scopes.", "permissions show")
 def permissions_show(session: Session) -> Envelope:
     from brain.agency.permissions import MODES, load
 
     values = load(session.root)
+    values.pop("chat_types", None)  # legacy field no longer selects approval channels
     if not session.owner:
         values["grants"] = [g for g in values.get("grants", []) if g["actor"] == session.actor]
     return response(
@@ -1292,12 +1459,14 @@ def permissions_show(session: Session) -> Envelope:
             "session_id": session.permission_session if session.persistent else None,
             "task_id": session.permission_task,
             "settings": values,
+            "autonomy": agency_settings.autonomy(session.root),
             "configure": "configuration propose",
             "chat_trust": "Client-attested confirmation; never local owner identity.",
         }
     )
 
 
+@command("permissions digest", "Show recent permission receipts.", "permissions digest")
 def permissions_digest(session: Session, *, limit: int = 20) -> Envelope:
     """On-demand permission receipts, without disclosing note bodies or other clients."""
     if not 1 <= limit <= 100:
@@ -1317,6 +1486,11 @@ def permissions_digest(session: Session, *, limit: int = 20) -> Envelope:
     return response({"receipts": receipts[-limit:], "scheduled": False})
 
 
+@command(
+    "permissions context",
+    "Select a task or reduce session authority without granting permissions.",
+    "permissions context --draft",
+)
 def permissions_context(
     session: Session,
     *,
@@ -1346,6 +1520,7 @@ def permissions_context(
     )
 
 
+@command("permissions explain", "Explain a proposal approval route.", "permissions explain p_ID")
 def permissions_explain(session: Session, proposal_id: str) -> Envelope:
     from brain.agency.permissions import explain
 
@@ -1355,6 +1530,11 @@ def permissions_explain(session: Session, proposal_id: str) -> Envelope:
     return response(explain(session.root, proposal))
 
 
+@command(
+    "review confirm",
+    "Record client-attested assent to an eligible displayed proposal.",
+    "review confirm p_ID DIGEST yes",
+)
 def review_confirm(
     session: Session, proposal_id: str, expected_digest: str, confirmation: str
 ) -> Envelope:
@@ -1381,15 +1561,7 @@ def review_confirm(
     )
 
 
-def review_open(session: Session, proposal_id: str) -> Envelope:
-    from brain.interfaces.approval_center import launch
-
-    proposal = queue.get(session.root, proposal_id)
-    if proposal is None or (not session.owner and proposal.by != session.actor):
-        return _missing_proposal(proposal_id)
-    return response(launch(session.root, proposal_id))
-
-
+@command("review cancel", "Withdraw an unexecuted proposal.", "review cancel p_ID")
 def review_cancel(session: Session, proposal_id: str) -> Envelope:
     proposal = queue.get(session.root, proposal_id)
     if proposal is None or (not session.owner and proposal.by != session.actor):
@@ -1397,6 +1569,7 @@ def review_cancel(session: Session, proposal_id: str) -> Envelope:
     return response(_proposal_summary(queue.cancel(session.root, proposal_id, by=session.actor)))
 
 
+@command("permissions plan", "Preview routing for a new record.", "permissions plan @record.json")
 def permissions_plan(session: Session, content: str | dict[str, Any]) -> Envelope:
     """Read-only preflight for a new record. Execution always re-evaluates authority."""
     from brain.agency import grants, permissions
@@ -1418,7 +1591,7 @@ def permissions_plan(session: Session, content: str | dict[str, Any]) -> Envelop
         except policy.PolicyError:
             return response(
                 {
-                    "mode": "owner_only",
+                    "mode": "chat",
                     "applied": False,
                     "reason": "Current policy does not permit this AI operation.",
                 }
@@ -1445,34 +1618,7 @@ def permissions_plan(session: Session, content: str | dict[str, Any]) -> Envelop
         )
 
 
-def review_approve(session: Session, proposal_id: str) -> Envelope:
-    proposal = queue.approve(session.root, proposal_id, by=session.actor)
-    if proposal.status is queue.ProposalStatus.STALE:
-        return response(
-            _proposal_summary(proposal),
-            errors=[
-                message(
-                    "stale-proposal",
-                    proposal.reason or "The proposal no longer matches the vault.",
-                    "Create a fresh proposal.",
-                )
-            ],
-        )
-    return response(_proposal_summary(proposal), change_id=proposal.change_id)
-
-
-def review_reject(session: Session, proposal_id: str, *, reason: str = "") -> Envelope:
-    return response(
-        _proposal_summary(queue.reject(session.root, proposal_id, by=session.actor, reason=reason))
-    )
-
-
-def sync(session: Session) -> Envelope:
-    return response(
-        [_proposal_summary(item) for item in queue.sync(session.root, by=session.actor)]
-    )
-
-
+@command("history", "Show change history for a vault note.", "history Garden --limit 10")
 def history(
     session: Session, ref: str | None = None, *, limit: int = 20, purpose: str | None = None
 ) -> Envelope:
@@ -1516,6 +1662,7 @@ def history(
     )
 
 
+@command("undo", "Undo locally or propose an exact reversal.", "undo c_01EXAMPLE")
 def undo(session: Session, change_id: str) -> Envelope:
     original = changelog.find_change(session.root, change_id)
     if original and original.op == "client_setup":
@@ -1535,11 +1682,14 @@ def undo(session: Session, change_id: str) -> Envelope:
             raise KeyError(change_id)
         files = []
         for item in original.files:
+            if item.path in configuration.PATHS.values():
+                files.append(changelog.FileChange(item.path, item.after, item.before))
+                continue
             if item.path.startswith(("_brain/", ".")) or not item.path.endswith(".md"):
                 return failure(
-                    "owner-only",
-                    "This reversal includes protected internal files.",
-                    "Ask the owner to undo this change locally.",
+                    "unsupported-undo",
+                    "This receipt contains internal runtime data.",
+                    "Use the matching maintenance command to prepare its reversal.",
                 )
             from brain.core.note import Note
             from brain.read.purpose import denied
@@ -1586,13 +1736,20 @@ def _commit_response(result: gitbatch.CommitResult) -> Envelope:
     return failure(result.status, result.reason, result.fix)
 
 
+@command(
+    "commit",
+    "Commit local history when permitted; initialization is chat-confirmed.",
+    'commit --reason "Garden updates"',
+)
 def commit(session: Session, *, reason: str | None = None, init: bool = False) -> Envelope:
-    if not session.owner and (
-        init or policy.settings(session.root, "history").get("allow_ai_commit") is not True
+    if (
+        not session.owner
+        and not consent.allowed(session.actor)
+        and (init or policy.settings(session.root, "history").get("allow_ai_commit") is not True)
     ):
         return failure(
-            "owner-only",
-            "AI history checkpoints need owner permission; initialization is owner-only.",
+            "chat-confirmed",
+            "AI history checkpoints need owner permission; initialization is chat-confirmed.",
             "Propose history.allow_ai_commit through configuration propose.",
         )
     return _commit_response(
@@ -1635,6 +1792,7 @@ def _session_records(
     return records
 
 
+@command("constitution show", "Show the vault constitution.", "constitution show")
 def constitution_show(session: Session, *, purpose: str | None = None) -> Envelope:
     records = _session_records(
         session,
@@ -1649,6 +1807,7 @@ def constitution_show(session: Session, *, purpose: str | None = None) -> Envelo
     return response(records[0] if records else None)
 
 
+@command("roles", "List available roles and permissions.", "roles")
 def roles(session: Session) -> Envelope:
     configured = policy.roles(session.root, Catalog.scan(session.root))
     return response(
@@ -1660,11 +1819,13 @@ def roles(session: Session) -> Envelope:
     )
 
 
+@command("delegation show", "Show configured delegation levels.", "delegation show")
 def delegation_show(session: Session) -> Envelope:
     threshold, areas = policy.delegation(session.root)
     return response({"promotion_after": threshold, "areas": areas})
 
 
+@command("delegation suggest", "Suggest delegation changes for review.", "delegation suggest")
 def delegation_suggest(session: Session) -> Envelope:
     threshold, areas = policy.delegation(session.root)
     accepted: Counter[tuple[str, str]] = Counter()
@@ -1690,6 +1851,11 @@ def delegation_suggest(session: Session) -> Envelope:
     return response({"promotion_after": threshold, "suggestions": suggestions})
 
 
+@command(
+    "correct",
+    "Propose a rule from a correction.",
+    'correct "Check the source date" --title "Source dates"',
+)
 def correct(
     session: Session,
     correction: str,
@@ -1802,6 +1968,7 @@ def _digest(session: Session, purpose: str | None) -> list[dict[str, Any]]:
     return budget.deliver(session.root, candidates, now=now)
 
 
+@command("attention digest", "Surface the current attention digest.", "attention digest")
 def attention_digest(session: Session, *, purpose: str | None = None) -> Envelope:
     return response({"items": _digest(session, purpose)})
 
@@ -1812,6 +1979,7 @@ def _onboarding(session: Session) -> dict[str, Any]:
     return recipe.progress(session.root, session.registry)
 
 
+@command("onboarding", "Show progress through the setup recipe.", "onboarding")
 def onboarding(session: Session) -> Envelope:
     from brain.agency.permissions import contract
 
@@ -1824,6 +1992,11 @@ def onboarding(session: Session) -> Envelope:
     )
 
 
+@command(
+    "onboarding_cv",
+    "First step: propose CV-derived facts for review, or record an explicit skip.",
+    "onboarding_cv declined",
+)
 def onboarding_cv(
     session: Session,
     decision: Literal["provided", "declined"],
@@ -1853,6 +2026,11 @@ def onboarding_cv(
     return response(data, change_id=data.get("change_id"))
 
 
+@command(
+    "onboarding_submit",
+    "Answer a pending setup item with a record.",
+    'onboarding_submit \'{"type":"note"}\'',
+)
 def onboarding_submit(session: Session, content: str | dict[str, Any]) -> Envelope:
     """Create only a record that answers an outstanding onboarding item."""
     from brain.core.record import from_input
@@ -1872,6 +2050,11 @@ def onboarding_submit(session: Session, content: str | dict[str, Any]) -> Envelo
     return write(session, content)
 
 
+@command(
+    "onboarding_edit",
+    "Edit a pending setup field.",
+    'onboarding_edit "My profile" timezone \'"Asia/Karachi"\'',
+)
 def onboarding_edit(session: Session, ref: str, name: str, value: Any) -> Envelope:
     """Edit a field needed by an outstanding onboarding item, retaining write policy."""
     target = reader.read_note(session.root, session.registry, ref)
@@ -1892,13 +2075,17 @@ def onboarding_edit(session: Session, ref: str, name: str, value: Any) -> Envelo
     return update_field(session, ref, name, value)
 
 
+@command(
+    "onboarding_decide",
+    "Resolve a setup choice (owner).",
+    "onboarding_decide opened --decision confirmed",
+    requires_confirmation=True,
+)
 def onboarding_decide(
     session: Session, item: str, *, decision: Literal["confirmed", "declined", "not-applicable"]
 ) -> Envelope:
-    if not session.owner:
-        return failure(
-            "owner-only", "Only the owner may decide onboarding items.", "Use your own terminal."
-        )
+    if not session.owner and not consent.allowed(session.actor):
+        raise policy.PolicyError("Confirm this onboarding choice in chat.")
     pending = recipe.progress(session.root, session.registry)["pending"]
     row = next((row for row in pending if row["id"] == item), None)
     if item == "opened":
@@ -1920,10 +2107,15 @@ def onboarding_decide(
             )
     elif row["required"]:
         raise ValueError("This configuration item is required and cannot be skipped.")
-    change = gate.save_decision(session.root, item, decision)
+    change = gate.save_decision(session.root, item, decision, by=session.actor)
     return response(gate.status(session.root), change_id=change)
 
 
+@command(
+    "onboarding_privacy",
+    "Choose setup privacy (AI requests wait for user confirmation).",
+    "onboarding_privacy strict",
+)
 def onboarding_privacy(
     session: Session, profile: Literal["open", "standard", "strict"]
 ) -> Envelope:
@@ -1943,16 +2135,23 @@ def onboarding_privacy(
     return response({"profile": profile}, change_id=change.id)
 
 
+@command(
+    "onboarding_finish",
+    "Finish verified onboarding (owner).",
+    "onboarding_finish",
+    requires_confirmation=True,
+)
 def onboarding_finish(session: Session) -> Envelope:
-    if not session.owner:
-        return failure("owner-only", "Only the owner may finish setup.", "Use your own terminal.")
+    if not session.owner and not consent.allowed(session.actor):
+        raise policy.PolicyError("Confirm finishing onboarding in chat.")
     state = gate.status(session.root)
     if state["stage"] not in {"finish", "ready"}:
         return gate.rejection(state)
-    change = gate.save_decision(session.root, "finished", "confirmed")
+    change = gate.save_decision(session.root, "finished", "confirmed", by=session.actor)
     return response(gate.status(session.root), change_id=change)
 
 
+@command("alignment", "Report work against goals and values.", "alignment")
 def alignment_report(
     session: Session,
     *,
@@ -1974,6 +2173,7 @@ def alignment_report(
     )
 
 
+@command("self report", "Report on recorded observations and activity.", "self report meta")
 def self_report(
     session: Session,
     report: Literal["meta", "discrepancy", "self-lens", "sheaths"],
@@ -2049,6 +2249,7 @@ def self_report(
     )
 
 
+@command("discrepancy", "Compare stated priorities with activity.", "discrepancy")
 def discrepancy(
     session: Session,
     *,
@@ -2059,6 +2260,7 @@ def discrepancy(
     return self_report(session, "discrepancy", start=start, end=end, purpose=purpose)
 
 
+@command("self_lens", "Summarise relationships and activity over a period.", "self_lens --save")
 def self_lens(
     session: Session,
     *,
@@ -2070,6 +2272,7 @@ def self_lens(
     return self_report(session, "self-lens", start=start, end=end, purpose=purpose, save=save)
 
 
+@command("polarity history", "Show recorded polarity changes.", "polarity history Balance")
 def polarity_history(session: Session, ref: str, *, purpose: str | None = None) -> Envelope:
     if not safeguards.enabled(session.root, "polarities"):
         return failure(
@@ -2088,6 +2291,11 @@ def polarity_history(session: Session, ref: str, *, purpose: str | None = None) 
     )
 
 
+@command(
+    "self setup",
+    "Set an optional self-understanding feature (AI requests wait for user confirmation).",
+    "self setup mirror --enable",
+)
 def self_setup(
     session: Session, feature: str, *, enable: bool = False, disable: bool = False
 ) -> Envelope:
@@ -2116,6 +2324,11 @@ def self_setup(
     return response({"feature": feature, "enabled": enable}, change_id=change.id)
 
 
+@command(
+    "mirror",
+    "Reflect on a topic using owner-authored sections.",
+    "mirror garden --purpose reflection",
+)
 def mirror(session: Session, topic: str, *, purpose: str, reflected: bool = False) -> Envelope:
     if not safeguards.enabled(session.root, "mirror"):
         return failure("feature-off", "Mirror mode is off.", "Enable mirror in self setup.")
@@ -2153,17 +2366,35 @@ def mirror(session: Session, topic: str, *, purpose: str, reflected: bool = Fals
     )
 
 
+@command(
+    "view export",
+    "Create or preview a local sharing card (owner).",
+    'view export "Portfolio" --format json',
+    requires_confirmation=True,
+)
 def view_export(
     session: Session, ref: str, *, format: Literal["md", "json"] = "md", preview: bool = False
 ) -> Envelope:
     data, change = views.export(
-        session.root, session.registry, ref, format=format, access=session.access, preview=preview
+        session.root,
+        session.registry,
+        ref,
+        format=format,
+        access=session.access,
+        preview=preview,
+        by=session.actor,
     )
     return response(data, change_id=change)
 
 
+@command(
+    "view revoke",
+    "Remove a generated local card (owner).",
+    "view revoke EXPORT_ID",
+    requires_confirmation=True,
+)
 def view_revoke(session: Session, export_id: str) -> Envelope:
-    data, change = views.revoke(session.root, export_id)
+    data, change = views.revoke(session.root, export_id, by=session.actor)
     return response(data, change_id=change)
 
 
@@ -2220,6 +2451,7 @@ def _typed_records(
     return records
 
 
+@command("me", "Show the owner's profile: the seat and current portraits.", "me")
 def me(session: Session, *, purpose: str | None = None) -> Envelope:
     """The owner's profile as a generated view: what they decided, how they act.
 
@@ -2245,6 +2477,11 @@ def me(session: Session, *, purpose: str | None = None) -> Envelope:
     )
 
 
+@command(
+    "session_start",
+    "Observe owner edits and return session context.",
+    'session_start --mode normal --topic "garden"',
+)
 def session_start(
     session: Session,
     *,
@@ -2327,6 +2564,7 @@ def session_start(
     )
 
 
+@command("session_end", "End the session with a batched vault commit.", "session_end")
 def session_end(session: Session) -> Envelope:
     session.permission_session = uuid4().hex
     session.permission_task = None
@@ -2341,6 +2579,12 @@ def session_end(session: Session) -> Envelope:
     return _commit_response(result)
 
 
+@command(
+    "request_confidential",
+    "Ask in chat before unlocking purpose-limited confidential access.",
+    'request_confidential --purpose "Review my notes"',
+    requires_confirmation=True,
+)
 def request_confidential(session: Session, *, purpose: str) -> Envelope:
     if not session.persistent or not session.started:
         return failure(
@@ -2352,7 +2596,7 @@ def request_confidential(session: Session, *, purpose: str) -> Envelope:
         return failure(
             "privacy-strict",
             "This vault's strict privacy profile keeps confidential notes from AI clients.",
-            "Read them yourself with unibrain unlock in your own terminal.",
+            "Change the privacy preference through a chat-confirmed configuration proposal first.",
         )
     purpose = purpose.strip()
     if not purpose or len(purpose) > 600 or not all(char.isprintable() for char in purpose):
@@ -2362,7 +2606,9 @@ def request_confidential(session: Session, *, purpose: str) -> Envelope:
             "Supply the purpose for confidential access.",
         )
     generation = session.confidential.generation()
-    password = reveal.confirm_locally(str(session.root), session.actor, purpose, confidential=True)
+    password = reveal.credential_prompt(
+        str(session.root), session.actor, purpose, confidential=True
+    )
     if not password:
         raise secret_store.SecretStoreError(
             "The confidential access request was declined or cancelled."
@@ -2379,11 +2625,15 @@ def request_confidential(session: Session, *, purpose: str) -> Envelope:
     )
 
 
+@command("lock", "Revoke confidential access in the current session.", "lock")
 def lock(session: Session) -> Envelope:
     session.confidential.revoke()
     return response({"confidential": False})
 
 
+@command(
+    "secret init", "Set the vault master password privately.", "secret init", private_input=True
+)
 def secret_init(session: Session) -> Envelope:
     if fileio.vault_path(session.root, secret_store.CONFIG).exists():
         raise secret_store.SecretStoreError(
@@ -2393,6 +2643,7 @@ def secret_init(session: Session) -> Envelope:
     return response({"configured": True})
 
 
+@command("secret list", "List secret metadata without values.", "secret list Garden")
 def secret_list(
     session: Session, query: str = "", *, purpose: str | None = None, limit: int = 20
 ) -> Envelope:
@@ -2424,14 +2675,24 @@ def _save_secret(session: Session, ref: str, *, rotate: bool) -> Envelope:
     return response({"id": note_id, "stored": True})
 
 
+@command("secret add", "Store a secret value privately.", "secret add Garden", private_input=True)
 def secret_add(session: Session, ref: str) -> Envelope:
     return _save_secret(session, ref, rotate=False)
 
 
+@command(
+    "secret rotate", "Replace a secret value privately.", "secret rotate Garden", private_input=True
+)
 def secret_rotate(session: Session, ref: str) -> Envelope:
     return _save_secret(session, ref, rotate=True)
 
 
+@command(
+    "secret request",
+    "Ask in chat before revealing one secret for the stated purpose.",
+    'secret request Garden --purpose "Sign in to the garden account"',
+    requires_confirmation=True,
+)
 def secret_request(session: Session, ref: str, *, purpose: str) -> Envelope:
     value = reveal.request_value(
         session.root, session.registry, ref, actor=session.actor, purpose=purpose
@@ -2439,6 +2700,7 @@ def secret_request(session: Session, ref: str, *, purpose: str) -> Envelope:
     return response({"value": value})
 
 
+@command("index rebuild", "Rebuild the derived search index.", "index rebuild")
 def index_rebuild(session: Session) -> Envelope:
     report = store.refresh(session.root, session.registry, full=True)
     if session.owner:
@@ -2454,6 +2716,12 @@ def index_rebuild(session: Session) -> Envelope:
     )
 
 
+@command(
+    "generate instructions",
+    "Generate vault instructions (owner).",
+    "generate instructions",
+    requires_confirmation=True,
+)
 def generate_instructions(session: Session) -> Envelope:
     rows = [f"- `{item.name}` ({item.layer.value})" for item in session.registry.types.values()]
     content = "\n".join(
@@ -2516,543 +2784,10 @@ def generate_instructions(session: Session) -> Envelope:
     )
 
 
-@dataclass(frozen=True)
-class Command:
-    name: str
-    handler: Callable[..., Envelope]
-    description: str
-    example: str
-    owner_only: bool = False
-
-
-COMMANDS = {
-    item.name: item
-    for item in (
-        Command(
-            "permissions plan",
-            permissions_plan,
-            "Preview routing for a new record.",
-            "permissions plan @record.json",
-        ),
-        Command(
-            "review cancel", review_cancel, "Withdraw an unexecuted proposal.", "review cancel p_ID"
-        ),
-        Command(
-            "permissions digest",
-            permissions_digest,
-            "Show recent permission receipts.",
-            "permissions digest",
-        ),
-        Command(
-            "permissions context",
-            permissions_context,
-            "Select a task or reduce session authority without granting permissions.",
-            "permissions context --draft",
-        ),
-        Command(
-            "permissions show",
-            permissions_show,
-            "Show approval modes and chat scopes.",
-            "permissions show",
-        ),
-        Command(
-            "permissions explain",
-            permissions_explain,
-            "Explain a proposal approval route.",
-            "permissions explain p_ID",
-        ),
-        Command(
-            "review confirm",
-            review_confirm,
-            "Record client-attested assent to an eligible displayed proposal.",
-            "review confirm p_ID DIGEST yes",
-        ),
-        Command(
-            "review open",
-            review_open,
-            "Open local owner review; grants no approval.",
-            "review open p_ID",
-        ),
-        Command(
-            "onboarding_cv",
-            onboarding_cv,
-            "First step: propose CV-derived facts for review, or record an explicit skip.",
-            "onboarding_cv declined",
-        ),
-        Command(
-            "onboarding_submit",
-            onboarding_submit,
-            "Answer a pending setup item with a record.",
-            'onboarding_submit \'{"type":"note"}\'',
-        ),
-        Command(
-            "onboarding_edit",
-            onboarding_edit,
-            "Edit a pending setup field.",
-            'onboarding_edit "My profile" timezone \'"Asia/Karachi"\'',
-        ),
-        Command(
-            "onboarding_decide",
-            onboarding_decide,
-            "Resolve a setup choice (owner).",
-            "onboarding_decide opened --decision confirmed",
-            True,
-        ),
-        Command(
-            "onboarding_privacy",
-            onboarding_privacy,
-            "Choose setup privacy (AI requests wait for owner approval).",
-            "onboarding_privacy strict",
-        ),
-        Command(
-            "onboarding_finish",
-            onboarding_finish,
-            "Finish verified onboarding (owner).",
-            "onboarding_finish",
-            True,
-        ),
-        Command(
-            "clients propose",
-            clients_propose,
-            "Propose a detected client connection for owner review.",
-            "clients propose codex",
-        ),
-        Command(
-            "configuration options",
-            configuration_options,
-            "List valid configuration choices, effects and current stored settings.",
-            "configuration options",
-        ),
-        Command(
-            "configuration propose",
-            configuration_propose,
-            "Propose a batch of validated settings for owner review.",
-            "configuration propose @choices.json --reason 'Settings chosen in chat'",
-        ),
-        Command("types", types, "List record types or describe one type.", "types task"),
-        Command(
-            "template",
-            template,
-            "Return a blank record template or JSON schema.",
-            "template task --format json",
-        ),
-        Command(
-            "find",
-            search,
-            "Find notes by keywords and metadata filters.",
-            "find garden --types project",
-        ),
-        Command("read", read, "Read a note at a selected depth.", 'read "Garden" --depth outline'),
-        Command("me", me, "Show the owner's profile: the seat and current portraits.", "me"),
-        Command(
-            "dashboard overview",
-            dashboard_overview,
-            "Show visible record counts and activity from recorded dates.",
-            "dashboard overview --days 10",
-        ),
-        Command(
-            "dashboard evidence",
-            dashboard_activity_evidence,
-            "List the vault fields counted by a dashboard activity cell.",
-            "dashboard evidence 2026-12-03 created",
-        ),
-        Command(
-            "route", route_request, "Recommend skills for a request.", 'route "Review my week"'
-        ),
-        Command(
-            "skills list",
-            skills_list,
-            "List the vault's skills and what each may do.",
-            "skills list",
-        ),
-        Command(
-            "skills test",
-            skills_test,
-            "Check a skill folder inside the vault.",
-            "skills test _brain/skills/ask",
-        ),
-        Command(
-            "skills sync",
-            skills_sync,
-            "Make the vault's skills visible to AI clients (owner).",
-            "skills sync",
-            owner_only=True,
-        ),
-        Command(
-            "skills draft",
-            skills_draft,
-            "Generate an inactive workflow skill draft.",
-            "skills draft @workflow.json",
-        ),
-        Command(
-            "application fit",
-            application_fit,
-            "Score application fit from cited records.",
-            "application fit @judgments.json",
-        ),
-        Command(
-            "skills install",
-            skills_install,
-            "Install a skill or skill pack (owner).",
-            "skills install ~/packs/research --trust",
-            owner_only=True,
-        ),
-        Command(
-            "garden plan",
-            garden_plan,
-            "List the gardener's work: splits, links, people, stale facts.",
-            "garden plan",
-        ),
-        Command(
-            "garden report",
-            garden_report,
-            "Leave the gardener's dated report.",
-            'garden report "Linked 12 ideas"',
-        ),
-        Command(
-            "portrait list",
-            portrait_list,
-            "List portraits with evidence and replies.",
-            "portrait list",
-        ),
-        Command(
-            "portrait propose",
-            portrait_propose,
-            "Propose a portrait with evidence.",
-            'portrait propose "Late nights" "You often work late during launch weeks" '
-            "--evidence A B C --review-by 2027-01-15 "
-            '--evidence-reason "Each log records a late shift"',
-        ),
-        Command(
-            "portrait reply",
-            portrait_reply,
-            "Answer a portrait: agree, contest, veto, retire (owner).",
-            'portrait reply "Late nights" contest --text "Only in launch weeks"',
-            owner_only=True,
-        ),
-        Command(
-            "migrate competences",
-            migrate_competences,
-            "Move skill notes to the competence type (owner).",
-            "migrate competences --apply",
-            owner_only=True,
-        ),
-        Command(
-            "gap", gap_report, "Compare aspirations with recent activity.", "gap --start 2026-11-01"
-        ),
-        Command(
-            "weekly review",
-            weekly_review,
-            "Gather evidence for a seven-day reflection.",
-            "weekly review --end 2026-11-30",
-        ),
-        Command(
-            "outreach_log",
-            outreach_log,
-            "Record a message the owner approved and the client sent.",
-            'outreach_log "Ali Raza" email "Asked about Kafka" --owner-approved',
-        ),
-        Command(
-            "similar", similar, "Find notes close in meaning to a text.", 'similar "message queues"'
-        ),
-        Command("dial show", dial_show, "Show the focus/explore and critic settings.", "dial show"),
-        Command(
-            "dial set",
-            dial_set,
-            "Change the focus/explore and critic settings (AI requests wait for owner approval).",
-            "dial set --mode explore --critic brutal",
-        ),
-        Command(
-            "resolve_people",
-            resolve_people,
-            "Match names to known people; unknown names need the owner's help.",
-            'resolve_people "Ali" "Isabel Costa"',
-        ),
-        Command(
-            "capture",
-            capture_records,
-            "Capture records and exact owner excerpts, keeping linked review records together.",
-            'capture \'[{"type": "idea", "title": "Queues", "statement": "..."}]\'',
-        ),
-        Command(
-            "context",
-            get_context,
-            "Get cited notes for a question or a current state and goal.",
-            'context garden --purpose "plan the week"',
-        ),
-        Command("why", explain, "Trace the evidence for a claim.", 'why "Water usage"'),
-        Command(
-            "help_candidates",
-            help_candidates,
-            "Find people and cite relevant evidence.",
-            'help_candidates "survey design" --purpose "find who can help"',
-        ),
-        Command(
-            "write", write, "Create or propose a note from Markdown or JSON.", "write @draft.md"
-        ),
-        Command(
-            "update_field",
-            update_field,
-            "Set a frontmatter field from a JSON value.",
-            "update_field Garden status '\"done\"'",
-        ),
-        Command(
-            "update_section",
-            update_section,
-            "Replace or create a heading section.",
-            'update_section Garden Notes "Water the seeds"',
-        ),
-        Command(
-            "append",
-            append,
-            "Append a dated entry under a heading.",
-            'append Garden Log "Watered seedlings"',
-        ),
-        Command("link", link, "Add a typed relation between notes.", "link Water part_of Garden"),
-        Command(
-            "rename", rename, "Rename a note and update links.", 'rename Garden "Kitchen Garden"'
-        ),
-        Command("check", check_vault, "Check vault health without changing files.", "check"),
-        Command(
-            "doctor",
-            run_doctor,
-            "Check that Uni-Brain can run here and the vault is set up, without changing files.",
-            "doctor",
-        ),
-        Command(
-            "fix_ids",
-            fix_ids,
-            "Assign IDs to typed notes missing them (owner).",
-            "check --fix ids",
-            True,
-        ),
-        Command(
-            "review list",
-            review_list,
-            "List proposals visible to this caller (AI sees its own client proposals).",
-            "review list --status pending",
-        ),
-        Command(
-            "review show",
-            review_show,
-            "Show a permitted proposal and its standard review table.",
-            "review show p_01EXAMPLE",
-        ),
-        Command(
-            "review approve",
-            review_approve,
-            "Apply a review proposal (owner).",
-            "review approve p_01EXAMPLE",
-            True,
-        ),
-        Command(
-            "review reject",
-            review_reject,
-            "Reject a review proposal (owner).",
-            "review reject p_01EXAMPLE",
-            True,
-        ),
-        Command("sync", sync, "Apply decisions marked in Obsidian (owner).", "sync", True),
-        Command(
-            "secret init",
-            secret_init,
-            "Set the vault master password (owner).",
-            "secret init",
-            True,
-        ),
-        Command(
-            "secret list", secret_list, "List secret metadata without values.", "secret list Garden"
-        ),
-        Command(
-            "secret request",
-            secret_request,
-            "Request local approval to reveal one secret.",
-            'secret request Garden --purpose "Sign in to the garden account"',
-        ),
-        Command(
-            "secret add", secret_add, "Store a secret value (owner).", "secret add Garden", True
-        ),
-        Command(
-            "secret rotate",
-            secret_rotate,
-            "Replace a secret value (owner).",
-            "secret rotate Garden",
-            True,
-        ),
-        Command(
-            "history", history, "Show change history for a vault note.", "history Garden --limit 10"
-        ),
-        Command("undo", undo, "Undo locally or propose an exact reversal.", "undo c_01EXAMPLE"),
-        Command(
-            "commit",
-            commit,
-            "Commit local history when permitted; initialization is owner-only.",
-            'commit --reason "Garden updates"',
-        ),
-        Command(
-            "session_start",
-            session_start,
-            "Observe owner edits and return session context.",
-            'session_start --mode normal --topic "garden"',
-        ),
-        Command(
-            "session_end",
-            session_end,
-            "End the session with a batched vault commit.",
-            "session_end",
-        ),
-        Command(
-            "request_confidential",
-            request_confidential,
-            "Ask the local owner to allow confidential reads in the MCP session.",
-            'request_confidential --purpose "Review my notes"',
-        ),
-        Command("lock", lock, "Revoke confidential access in the current session.", "lock"),
-        Command(
-            "predict",
-            predict,
-            "Record a prediction with a probability and review date.",
-            'predict Garden "The seeds will sprout" 0.7 2026-12-20 --area Garden',
-        ),
-        Command(
-            "resolve", resolve, "Record the outcome of an open prediction.", "resolve Garden true"
-        ),
-        Command(
-            "calibration",
-            calibration,
-            "Score resolved predictions overall and by area.",
-            "calibration",
-        ),
-        Command(
-            "review_due", review_due, "List predictions and decisions due for review.", "review_due"
-        ),
-        Command(
-            "constitution show",
-            constitution_show,
-            "Show the vault constitution.",
-            "constitution show",
-        ),
-        Command("roles", roles, "List available roles and permissions.", "roles"),
-        Command(
-            "discrepancy", discrepancy, "Compare stated priorities with activity.", "discrepancy"
-        ),
-        Command(
-            "self_lens",
-            self_lens,
-            "Summarise relationships and activity over a period.",
-            "self_lens --save",
-        ),
-        Command("onboarding", onboarding, "Show progress through the setup recipe.", "onboarding"),
-        Command(
-            "self report",
-            self_report,
-            "Report on recorded observations and activity.",
-            "self report meta",
-        ),
-        Command(
-            "self setup",
-            self_setup,
-            "Set an optional self-understanding feature (AI requests wait for owner approval).",
-            "self setup mirror --enable",
-        ),
-        Command(
-            "polarity history",
-            polarity_history,
-            "Show recorded polarity changes.",
-            "polarity history Balance",
-        ),
-        Command(
-            "mirror",
-            mirror,
-            "Reflect on a topic using owner-authored sections.",
-            "mirror garden --purpose reflection",
-        ),
-        Command("due", due, "List notes due for a learning revisit.", "due"),
-        Command("revisit", revisit, "Record a learning revisit.", "revisit Garden --depth L2"),
-        Command("authorship", authorship_report, "Report section authorship.", "authorship"),
-        Command(
-            "serendipity",
-            serendipity,
-            "Surface a related fading note or graph bridge.",
-            "serendipity garden --purpose study",
-        ),
-        Command(
-            "delegation show",
-            delegation_show,
-            "Show configured delegation levels.",
-            "delegation show",
-        ),
-        Command(
-            "delegation suggest",
-            delegation_suggest,
-            "Suggest delegation changes for review.",
-            "delegation suggest",
-        ),
-        Command(
-            "attention digest",
-            attention_digest,
-            "Surface the current attention digest.",
-            "attention digest",
-        ),
-        Command(
-            "alignment", alignment_report, "Report work against goals and values.", "alignment"
-        ),
-        Command(
-            "correct",
-            correct,
-            "Propose a rule from a correction.",
-            'correct "Check the source date" --title "Source dates"',
-        ),
-        Command(
-            "view export",
-            view_export,
-            "Create or preview a local sharing card (owner).",
-            'view export "Portfolio" --format json',
-            True,
-        ),
-        Command(
-            "view revoke",
-            view_revoke,
-            "Remove a generated local card (owner).",
-            "view revoke EXPORT_ID",
-            True,
-        ),
-        Command(
-            "contradictions",
-            contradictions,
-            "Find structural claim conflicts.",
-            "contradictions --limit 10",
-        ),
-        Command(
-            "snapshot", snapshot, "Capture a dated profile snapshot.", 'snapshot "Monthly review"'
-        ),
-        Command(
-            "drift", drift, "Compare two profile snapshots.", 'drift "January review" "July review"'
-        ),
-        Command(
-            "forget review",
-            forget_review,
-            "List fading notes and notes due for review.",
-            "forget review --limit 10",
-        ),
-        Command(
-            "index rebuild", index_rebuild, "Rebuild the derived search index.", "index rebuild"
-        ),
-        Command(
-            "generate instructions",
-            generate_instructions,
-            "Generate vault instructions (owner).",
-            "generate instructions",
-            True,
-        ),
-    )
-}
-
-
 def _register_operations() -> None:
-    from brain.interfaces.operation_commands import register
+    from importlib import import_module
 
-    register(COMMANDS)
+    import_module("brain.interfaces.operation_commands")
 
 
 _register_operations()

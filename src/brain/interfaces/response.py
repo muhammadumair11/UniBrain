@@ -133,7 +133,7 @@ def bounded(result: Envelope, max_bytes: int) -> Envelope:
                 message(
                     "review-too-large",
                     "The complete proposal exceeds the response limit.",
-                    "Use review show with a higher max_bytes or the owner's review window. "
+                    "Use review show with a higher max_bytes or split independent changes. "
                     "Any created proposal remains pending; do not resubmit it blindly.",
                 )
             ],

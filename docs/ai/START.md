@@ -16,19 +16,15 @@ Do not ask for passwords in chat. Setup automatically resumes after interruption
 
 During onboarding, use `types` and `template` to prepare answers. Use `onboarding_submit`
 to create a record answering a pending item and `onboarding_edit` to update its fields.
-First ask for the owner's CV or an explicit skip. Use onboarding_cv to propose supported
-facts with exact excerpts, then ask only missing questions and personal choices one at a time.
-Record only what the user supplies. Ask the owner to review protected proposals and
-apply configuration proposals through the authenticated local browser or owner-run terminal. Display the engine-generated proposal table unchanged. Optional personal
-items can be explicitly declined; required configuration cannot be skipped.
-Use `permissions explain` to select a proposal's approval channel. Only an owner-enabled
-chat route accepts `review confirm` after explicit assent to the complete displayed table.
-For protected/local review use `review open`; the owner unlocks the browser page privately.
-Never operate its approval controls or enter passwords. Use `review wait` or `review show`
-for the result. Setup starts the owner approval service; if `permissions service` reports
-it missing, guide the owner through the one-time `approval_service --background` startup.
-Once all items and approvals are resolved, the owner confirms completion in that local
-browser page or runs `onboarding_finish` in their own terminal.
+First ask for the user's CV or an explicit skip. Use onboarding_cv to import only
+supported facts with exact excerpts under the shared autonomy policy. Ask only
+missing questions and personal choices one at a time. Record only supplied facts.
+For consequential changes, explain the complete proposal in readable language and
+relay the user's actual decision with review confirm/review decide and its digest.
+Use action decide for command previews, including final onboarding confirmation.
+All approval decisions happen in chat. Never send the user to an approval terminal
+or browser. Optional items can be explicitly declined; required choices cannot be
+skipped. Credentials still require private input, never chat.
 
 One installation binds to one vault. Normal commands never need `--vault PATH`.
 Use `session_start` after setup is ready. Follow `docs/ai/FOUNDATION.md` and use engine
