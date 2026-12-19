@@ -74,6 +74,8 @@ show_missing = false
 sort = "Cover"
 
 [tool.deptry.per_rule_ignores]
+# document_extract.extract loads this optional reader with importlib for PDFs only.
+DEP002 = ["pypdf"]
 # The isolated MCP server uses the libraries the `mcp` package brings with it.
 DEP003 = ["anyio", "uvicorn", "mcp_types", "starlette"]
 
