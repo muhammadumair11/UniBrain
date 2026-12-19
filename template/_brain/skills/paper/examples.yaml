@@ -1,0 +1,3 @@
+- {message: "Break down the methods section of this study", skill: paper}
+- {message: "What are this study's claims and how strong is the evidence?", skill: paper}
+- {message: "Could we replicate this study in my lab?", skill: paper}

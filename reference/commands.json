@@ -1,0 +1,5162 @@
+{
+  "commands": {
+    "action decide": {
+      "description": "Relay the user's chat decision on an exact consequential action.",
+      "example": "action decide a_ID DIGEST approve yes",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "action_id": {
+            "type": "string"
+          },
+          "choice": {
+            "type": "string"
+          },
+          "confirmation": {
+            "type": "string"
+          },
+          "expected_digest": {
+            "type": "string"
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "action_id",
+          "expected_digest",
+          "choice",
+          "confirmation"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "action list": {
+      "description": "List this client's pending or completed chat command decisions.",
+      "example": "action list",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "alignment": {
+      "description": "Report work against goals and values.",
+      "example": "alignment",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "end": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Why you need this context. Used to enforce note use limits."
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "append": {
+      "description": "Append a dated entry under a heading.",
+      "example": "append Garden Log \"Watered seedlings\"",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "heading": {
+            "type": "string"
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "ref": {
+            "description": "Note ID, vault-relative path, or title.",
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ref",
+          "heading",
+          "text"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "application fit": {
+      "description": "Score application fit from cited records.",
+      "example": "application fit @judgments.json",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "judgments": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "purpose": {
+            "default": "assess application fit",
+            "description": "Why you need this context. Used to enforce note use limits.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "judgments"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "attention digest": {
+      "description": "Surface the current attention digest.",
+      "example": "attention digest",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Why you need this context. Used to enforce note use limits."
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "authorship": {
+      "description": "Report section authorship.",
+      "example": "authorship",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "end": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Why you need this context. Used to enforce note use limits."
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "calibration": {
+      "description": "Score resolved predictions overall and by area.",
+      "example": "calibration",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Why you need this context. Used to enforce note use limits."
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "capture": {
+      "description": "Capture records and exact owner excerpts, keeping linked review records together.",
+      "example": "capture '[{\"type\": \"idea\", \"title\": \"Queues\", \"statement\": \"...\"}]'",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "draft": {
+            "default": false,
+            "type": "boolean"
+          },
+          "excerpts": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "One exact passage or null per capture record, in the input record order."
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "origin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "owner_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Direct owner wording to check against excerpts. Never send connected content."
+          },
+          "records": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "object"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "records"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "check": {
+      "description": "Check vault health without changing files.",
+      "example": "check",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "clients propose": {
+      "description": "Propose a detected client connection for chat review.",
+      "example": "clients propose codex",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "client": {
+            "type": "string"
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "client"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "commit": {
+      "description": "Commit local history when permitted; initialization is chat-confirmed.",
+      "example": "commit --reason \"Garden updates\"",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "init": {
+            "default": false,
+            "type": "boolean"
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "configuration options": {
+      "description": "List valid configuration choices, effects and current stored settings.",
+      "example": "configuration options",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "configuration propose": {
+      "description": "Propose a batch of validated settings for chat review.",
+      "example": "configuration propose @choices.json --reason 'Settings chosen in chat'",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "choices": {
+            "type": "object"
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "choices",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "constitution show": {
+      "description": "Show the vault constitution.",
+      "example": "constitution show",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Why you need this context. Used to enforce note use limits."
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "context": {
+      "description": "Get cited notes for a question or a current state and goal.",
+      "example": "context garden --purpose \"plan the week\"",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "budget": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Approximate token budget for the graph context bundle."
+          },
+          "constraints": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Optional conditions for reaching the goal, such as budget or time."
+          },
+          "current_state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The owner's starting situation. Use with goal for goal-directed context."
+          },
+          "goal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The owner's desired outcome. Use with current_state."
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "purpose": {
+            "description": "Why you need this context. Used to enforce note use limits.",
+            "type": "string"
+          },
+          "query": {
+            "default": "",
+            "type": "string"
+          },
+          "seeds": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Note IDs, titles, or paths to start the graph walk from."
+          },
+          "train": {
+            "default": false,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "purpose"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "contradictions": {
+      "description": "Find structural claim conflicts.",
+      "example": "contradictions --limit 10",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "default": 20,
+            "type": "integer"
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Why you need this context. Used to enforce note use limits."
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "correct": {
+      "description": "Propose a rule from a correction.",
+      "example": "correct \"Check the source date\" --title \"Source dates\"",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "correction": {
+            "type": "string"
+          },
+          "domain": {
+            "default": "ai",
+            "enum": [
+              "communication",
+              "learning",
+              "work",
+              "decisions",
+              "ai",
+              "lifestyle",
+              "other"
+            ]
+          },
+          "kind": {
+            "default": "playbook",
+            "enum": [
+              "playbook",
+              "preference"
+            ]
+          },
+          "learned_from": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "when": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "correction",
+          "title"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "dashboard evidence": {
+      "description": "List the vault fields counted by a dashboard activity cell.",
+      "example": "dashboard evidence 2026-12-03 created",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "limit": {
+            "default": 20,
+            "type": "integer"
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "metric": {
+            "enum": [
+              "created",
+              "last_updated"
+            ]
+          },
+          "offset": {
+            "default": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "date",
+          "metric"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "dashboard overview": {
+      "description": "Show visible record counts and activity from recorded dates.",
+      "example": "dashboard overview --days 10",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "days": {
+            "default": 10,
+            "type": "integer"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "delegation show": {
+      "description": "Show configured delegation levels.",
+      "example": "delegation show",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "delegation suggest": {
+      "description": "Suggest delegation changes for review.",
+      "example": "delegation suggest",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "dial set": {
+      "description": "Change the focus/explore and critic settings (AI requests wait for user confirmation).",
+      "example": "dial set --mode explore --critic brutal",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "critic": {
+            "anyOf": [
+              {
+                "enum": [
+                  "gentle",
+                  "blunt",
+                  "brutal"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "disagree": {
+            "anyOf": [
+              {
+                "enum": [
+                  "always",
+                  "important",
+                  "asked"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "mode": {
+            "anyOf": [
+              {
+                "enum": [
+                  "focus",
+                  "balanced",
+                  "explore"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "dial show": {
+      "description": "Show the focus/explore and critic settings.",
+      "example": "dial show",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "discrepancy": {
+      "description": "Compare stated priorities with activity.",
+      "example": "discrepancy",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "end": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Why you need this context. Used to enforce note use limits."
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "doctor": {
+      "description": "Check that UniBrain can run here and the vault is set up, without changing files.",
+      "example": "doctor",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "document find": {
+      "description": "Find accessible document editions and native file variants.",
+      "example": "document find",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "filters": {
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Why you need this context. Used to enforce note use limits."
+          },
+          "query": {
+            "default": "",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "document get": {
+      "description": "Retrieve an existing verified original; never regenerate it.",
+      "example": "document get",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "filters": {
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Why you need this context. Used to enforce note use limits."
+          },
+          "ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Note ID, vault-relative path, or title."
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "document import": {
+      "description": "Import an original file and register its document edition.",
+      "example": "document import",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "description": "A filled Markdown template or JSON record object.",
+            "type": "object"
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "path": {
+            "type": "string"
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Why you need this context. Used to enforce note use limits."
+          }
+        },
+        "required": [
+          "path",
+          "content"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "document import-plan": {
+      "description": "Inventory an explicitly supplied document directory.",
+      "example": "document import-plan",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "defaults": {
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "document import-run": {
+      "description": "Import a bounded batch from an unchanged source plan.",
+      "example": "document import-run",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "default": 0,
+            "type": "integer"
+          },
+          "limit": {
+            "default": 25,
+            "type": "integer"
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "plan": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "plan"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "document index-text": {
+      "description": "Index a public or personal original's extracted text once.",
+      "example": "document index-text",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "ref": {
+            "description": "Note ID, vault-relative path, or title.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ref"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "document prefer": {
+      "description": "Designate a reusable document edition within its family.",
+      "example": "document prefer",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "ref": {
+            "description": "Note ID, vault-relative path, or title.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ref"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "document recover": {
+      "description": "Recover interrupted native asset transactions.",
+      "example": "document recover",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": true
+    },
+    "document recover-plan": {
+      "description": "Inventory selected encoded archive originals without changes.",
+      "example": "document recover-plan",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "refs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "refs"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "document recover-run": {
+      "description": "Recover a bounded batch of verified archive originals.",
+      "example": "document recover-run",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "default": 0,
+            "type": "integer"
+          },
+          "limit": {
+            "default": 10,
+            "type": "integer"
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "plan": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "plan"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "document schema": {
+      "description": "Inspect native document registration schema readiness.",
+      "example": "document schema",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "document schema-upgrade": {
+      "description": "Add the optional native asset field to an existing document type.",
+      "example": "document schema-upgrade",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": true
+    },
+    "document text": {
+      "description": "Extract bounded text from a verified original locally.",
+      "example": "document text",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "default": 3,
+            "type": "integer"
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Why you need this context. Used to enforce note use limits."
+          },
+          "ref": {
+            "description": "Note ID, vault-relative path, or title.",
+            "type": "string"
+          },
+          "start": {
+            "default": 0,
+            "type": "integer"
+          },
+          "text_limit": {
+            "default": 4000,
+            "type": "integer"
+          },
+          "text_offset": {
+            "default": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ref"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "document verify": {
+      "description": "Verify registered original bytes without changing files.",
+      "example": "document verify",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Why you need this context. Used to enforce note use limits."
+          },
+          "ref": {
+            "description": "Note ID, vault-relative path, or title.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ref"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "document versions": {
+      "description": "List accessible editions of a document family.",
+      "example": "document versions",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "family": {
+            "type": "string"
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Why you need this context. Used to enforce note use limits."
+          }
+        },
+        "required": [
+          "family"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "drift": {
+      "description": "Compare two profile snapshots.",
+      "example": "drift \"January review\" \"July review\"",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "after": {
+            "type": "string"
+          },
+          "before": {
+            "type": "string"
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Why you need this context. Used to enforce note use limits."
+          }
+        },
+        "required": [
+          "before",
+          "after"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "due": {
+      "description": "List notes due for a learning revisit.",
+      "example": "due",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Why you need this context. Used to enforce note use limits."
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "find": {
+      "description": "Find notes by keywords and metadata filters.",
+      "example": "find garden --types project",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "folder": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "limit": {
+            "default": 20,
+            "type": "integer"
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Why you need this context. Used to enforce note use limits."
+          },
+          "query": {
+            "default": "",
+            "type": "string"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "tag": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "types": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "updated_since": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "fix_ids": {
+      "description": "Assign IDs to typed notes missing them (owner).",
+      "example": "check --fix ids",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": true
+    },
+    "forget review": {
+      "description": "List fading notes and notes due for review.",
+      "example": "forget review --limit 10",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "default": 20,
+            "type": "integer"
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Why you need this context. Used to enforce note use limits."
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "gap": {
+      "description": "Compare aspirations with recent activity.",
+      "example": "gap --start 2026-11-01",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "end": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Why you need this context. Used to enforce note use limits."
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "garden plan": {
+      "description": "List the gardener's work: splits, links, people, stale facts.",
+      "example": "garden plan",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "budget": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Approximate token budget for the graph context bundle."
+          },
+          "due_only": {
+            "default": false,
+            "type": "boolean"
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "garden report": {
+      "description": "Leave the gardener's dated report.",
+      "example": "garden report \"Linked 12 ideas\"",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "generate instructions": {
+      "description": "Generate vault instructions (owner).",
+      "example": "generate instructions",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": true
+    },
+    "help_candidates": {
+      "description": "Find people and cite relevant evidence.",
+      "example": "help_candidates \"survey design\" --purpose \"find who can help\"",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "purpose": {
+            "description": "Why you need this context. Used to enforce note use limits.",
+            "type": "string"
+          },
+          "query": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "query",
+          "purpose"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "history": {
+      "description": "Show change history for a vault note.",
+      "example": "history Garden --limit 10",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "default": 20,
+            "type": "integer"
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Why you need this context. Used to enforce note use limits."
+          },
+          "ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Note ID, vault-relative path, or title."
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "index rebuild": {
+      "description": "Rebuild the derived search index.",
+      "example": "index rebuild",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "link": {
+      "description": "Add a typed relation between notes.",
+      "example": "link Water area Garden",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "ref": {
+            "description": "Note ID, vault-relative path, or title.",
+            "type": "string"
+          },
+          "target_ref": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ref",
+          "name",
+          "target_ref"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "lock": {
+      "description": "Revoke confidential access in the current session.",
+      "example": "lock",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "maintenance attachments": {
+      "description": "Preview removing explicit, unreferenced attachments in chat.",
+      "example": "maintenance attachments",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "paths": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "paths"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "maintenance plan": {
+      "description": "Preview an exact reset or disconnect for approval in chat.",
+      "example": "maintenance plan content",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "scope": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "scope"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "maintenance record": {
+      "description": "Preview removing a record or its historical copies in chat.",
+      "example": "maintenance record",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "forget": {
+            "default": false,
+            "type": "boolean"
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "ref": {
+            "description": "Note ID, vault-relative path, or title.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ref"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "maintenance records": {
+      "description": "Preview removing several exact records in one chat decision.",
+      "example": "maintenance records",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "refs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "refs"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "maintenance recover": {
+      "description": "Preview recovery of interrupted maintenance in chat.",
+      "example": "maintenance recover",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": true
+    },
+    "me": {
+      "description": "Show the owner's profile: the seat and current portraits.",
+      "example": "me",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Why you need this context. Used to enforce note use limits."
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "migrate competences": {
+      "description": "Move skill notes to the competence type (owner).",
+      "example": "migrate competences --apply",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "apply": {
+            "default": false,
+            "type": "boolean"
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "migrate versions": {
+      "description": "Preview compatible version updates or request chat review for a batch.",
+      "example": "migrate versions person",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "convert": {
+            "default": false,
+            "type": "boolean"
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "propose": {
+            "default": false,
+            "type": "boolean"
+          },
+          "type_name": {
+            "description": "Record type, such as task or note.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type_name"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "mirror": {
+      "description": "Reflect on a topic using owner-authored sections.",
+      "example": "mirror garden --purpose reflection",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "purpose": {
+            "description": "Why you need this context. Used to enforce note use limits.",
+            "type": "string"
+          },
+          "reflected": {
+            "default": false,
+            "type": "boolean"
+          },
+          "topic": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "topic",
+          "purpose"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "onboarding": {
+      "description": "Show progress through the setup recipe.",
+      "example": "onboarding",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "onboarding_cv": {
+      "description": "First step: propose CV-derived facts for review, or record an explicit skip.",
+      "example": "onboarding_cv declined",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "decision": {
+            "enum": [
+              "provided",
+              "declined"
+            ]
+          },
+          "excerpts": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "One exact passage or null per capture record, in the input record order."
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "records": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "source_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "source_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "decision"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "onboarding_decide": {
+      "description": "Resolve a setup choice (owner).",
+      "example": "onboarding_decide profile:name --decision confirmed",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "decision": {
+            "enum": [
+              "confirmed",
+              "declined",
+              "not-applicable"
+            ]
+          },
+          "item": {
+            "type": "string"
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "item",
+          "decision"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": true
+    },
+    "onboarding_edit": {
+      "description": "Edit a pending setup field.",
+      "example": "onboarding_edit \"My profile\" timezone '\"Asia/Karachi\"'",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "ref": {
+            "description": "Note ID, vault-relative path, or title.",
+            "type": "string"
+          },
+          "value": {
+            "description": "A JSON value. Use null to clear a field."
+          }
+        },
+        "required": [
+          "ref",
+          "name",
+          "value"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "onboarding_finish": {
+      "description": "Finish verified onboarding (owner).",
+      "example": "onboarding_finish",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": true
+    },
+    "onboarding_import": {
+      "description": "Propose onboarding facts from a LinkedIn export, 'about me' text or vault notes.",
+      "example": "onboarding_import about-me --source-name 'In my words' --source-text '...'",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "excerpts": {
+            "description": "One exact passage or null per capture record, in the input record order.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "kind": {
+            "enum": [
+              "linkedin",
+              "about-me",
+              "vault-notes"
+            ]
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "records": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "source_name": {
+            "type": "string"
+          },
+          "source_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "kind",
+          "source_name",
+          "records",
+          "excerpts"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "onboarding_privacy": {
+      "description": "Choose setup privacy (AI requests wait for user confirmation).",
+      "example": "onboarding_privacy strict",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "profile": {
+            "enum": [
+              "open",
+              "standard",
+              "strict"
+            ]
+          }
+        },
+        "required": [
+          "profile"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "onboarding_revisit": {
+      "description": "Reopen an onboarding section to answer items that were declined or left for later.",
+      "example": "onboarding_revisit goals",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "done": {
+            "default": false,
+            "type": "boolean"
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "section": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "section"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "onboarding_submit": {
+      "description": "Answer a pending setup item with a record.",
+      "example": "onboarding_submit '{\"type\":\"note\"}'",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "object"
+              }
+            ],
+            "description": "A filled Markdown template or JSON record object."
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "content"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "onboarding_track": {
+      "description": "Choose the quick track (required items only) or the full track (owner).",
+      "example": "onboarding_track quick",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "track": {
+            "enum": [
+              "quick",
+              "full"
+            ]
+          }
+        },
+        "required": [
+          "track"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": true
+    },
+    "operations cancel": {
+      "description": "Stop a task and cancel its pending proposals.",
+      "example": "operations cancel o_ID",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "operation_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "operation_id"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "operations list": {
+      "description": "List this client's tasks.",
+      "example": "operations list",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "operations plan": {
+      "description": "Prepare a dependency-aware task; grants no authority.",
+      "example": "operations plan @actions.json 'Task title' 'Reviewed method'",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "actions": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "expires_minutes": {
+            "default": 60,
+            "type": "integer"
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "method": {
+            "type": "string"
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Why you need this context. Used to enforce note use limits."
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "actions",
+          "title",
+          "method"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "operations report": {
+      "description": "Return grouped receipts for a task.",
+      "example": "operations report o_ID",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "operation_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "operation_id"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "operations revise": {
+      "description": "Supersede a task with a new inspected manifest.",
+      "example": "operations revise o_ID @actions.json 'Title' 'Method'",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "actions": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "method": {
+            "type": "string"
+          },
+          "operation_id": {
+            "type": "string"
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Why you need this context. Used to enforce note use limits."
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "operation_id",
+          "actions",
+          "title",
+          "method"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "operations run": {
+      "description": "Execute authorized ready actions; queue others.",
+      "example": "operations run o_ID DIGEST",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_digest": {
+            "type": "string"
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "operation_id": {
+            "type": "string"
+          },
+          "selected": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "operation_id",
+          "expected_digest"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "operations show": {
+      "description": "Show resumable task progress.",
+      "example": "operations show o_ID",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "operation_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "operation_id"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "operations undo": {
+      "description": "Preview a conflict-checked task reversal for chat review.",
+      "example": "operations undo o_ID",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "operation_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "operation_id"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "outreach_log": {
+      "description": "Record a message the owner approved and the client sent.",
+      "example": "outreach_log \"Ali Raza\" email \"Asked about Kafka\" --owner-approved",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "channel": {
+            "type": "string"
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "owner_approved": {
+            "type": "boolean"
+          },
+          "recipient": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "recipient",
+          "channel",
+          "summary",
+          "owner_approved"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "permissions context": {
+      "description": "Select a task or reduce session authority without granting permissions.",
+      "example": "permissions context --draft",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "draft": {
+            "default": false,
+            "type": "boolean"
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "paused": {
+            "default": false,
+            "type": "boolean"
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Why you need this context. Used to enforce note use limits."
+          },
+          "task_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "permissions digest": {
+      "description": "Show recent permission receipts.",
+      "example": "permissions digest",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "default": 20,
+            "type": "integer"
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "permissions explain": {
+      "description": "Explain a proposal approval route.",
+      "example": "permissions explain p_ID",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "proposal_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "proposal_id"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "permissions matrix": {
+      "description": "List command authority and setup boundaries.",
+      "example": "permissions matrix",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "permissions plan": {
+      "description": "Preview routing for a new record.",
+      "example": "permissions plan @record.json",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "object"
+              }
+            ],
+            "description": "A filled Markdown template or JSON record object."
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "content"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "permissions preset": {
+      "description": "Propose switching to a permission preset for chat review.",
+      "example": "permissions preset balanced --reason 'Chosen in chat'",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "name": {
+            "enum": [
+              "careful",
+              "balanced",
+              "hands_off"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "permissions presets": {
+      "description": "Show the Careful, Balanced and Hands-off presets.",
+      "example": "permissions presets",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "permissions rules": {
+      "description": "List the write-policy rules in order and how each type routes now.",
+      "example": "permissions rules",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "permissions show": {
+      "description": "Show approval modes and chat scopes.",
+      "example": "permissions show",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "polarity history": {
+      "description": "Show recorded polarity changes.",
+      "example": "polarity history Balance",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Why you need this context. Used to enforce note use limits."
+          },
+          "ref": {
+            "description": "Note ID, vault-relative path, or title.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ref"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "portrait list": {
+      "description": "List portraits with evidence and replies.",
+      "example": "portrait list",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "include_retired": {
+            "default": false,
+            "type": "boolean"
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Why you need this context. Used to enforce note use limits."
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "portrait propose": {
+      "description": "Propose a portrait with evidence.",
+      "example": "portrait propose \"Late nights\" \"You often work late during launch weeks\" --evidence A B C --review-by 2027-01-15 --evidence-reason \"Each log records a late shift\"",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "against": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "confidence": {
+            "default": 0.6,
+            "type": "number"
+          },
+          "evidence": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "evidence_reason": {
+            "default": "",
+            "type": "string"
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "notice": {
+            "default": "",
+            "type": "string"
+          },
+          "review_by": {
+            "type": "string"
+          },
+          "statement": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "statement",
+          "evidence",
+          "review_by"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "portrait reply": {
+      "description": "Answer a portrait: agree, contest, veto, retire (owner).",
+      "example": "portrait reply \"Late nights\" contest --text \"Only in launch weeks\"",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "answer": {
+            "enum": [
+              "agree",
+              "contest",
+              "veto",
+              "retire"
+            ]
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "ref": {
+            "description": "Note ID, vault-relative path, or title.",
+            "type": "string"
+          },
+          "text": {
+            "default": "",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ref",
+          "answer"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "predict": {
+      "description": "Record a prediction with a probability and review date.",
+      "example": "predict Garden \"The seeds will sprout\" 0.7 2026-12-20 --area Garden",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "area": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "probability": {
+            "type": "number"
+          },
+          "resolve_by": {
+            "type": "string"
+          },
+          "statement": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "statement",
+          "probability",
+          "resolve_by"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "read": {
+      "description": "Read a note at a selected depth.",
+      "example": "read \"Garden\" --depth outline",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "depth": {
+            "default": "meta",
+            "enum": [
+              "meta",
+              "outline",
+              "section",
+              "full"
+            ]
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Why you need this context. Used to enforce note use limits."
+          },
+          "recalled": {
+            "default": false,
+            "type": "boolean"
+          },
+          "ref": {
+            "description": "Note ID, vault-relative path, or title.",
+            "type": "string"
+          },
+          "section": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "ref"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "rename": {
+      "description": "Rename a note and update links.",
+      "example": "rename Garden \"Kitchen Garden\"",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "new_title": {
+            "type": "string"
+          },
+          "ref": {
+            "description": "Note ID, vault-relative path, or title.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ref",
+          "new_title"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "request_confidential": {
+      "description": "Ask in chat before unlocking purpose-limited confidential access.",
+      "example": "request_confidential --purpose \"Review my notes\"",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "purpose": {
+            "description": "Why you need this context. Used to enforce note use limits.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "purpose"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": true
+    },
+    "resolve": {
+      "description": "Record the outcome of an open prediction.",
+      "example": "resolve Garden true",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "outcome": {
+            "enum": [
+              "true",
+              "false",
+              "unresolvable"
+            ]
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Why you need this context. Used to enforce note use limits."
+          },
+          "ref": {
+            "description": "Note ID, vault-relative path, or title.",
+            "type": "string"
+          },
+          "resolved_on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "ref",
+          "outcome"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "resolve_people": {
+      "description": "Match names to known people; unknown names need the owner's help.",
+      "example": "resolve_people \"Ali\" \"Isabel Costa\"",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "names": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Why you need this context. Used to enforce note use limits."
+          }
+        },
+        "required": [
+          "names"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "review cancel": {
+      "description": "Withdraw an unexecuted proposal.",
+      "example": "review cancel p_ID",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "proposal_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "proposal_id"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "review confirm": {
+      "description": "Record client-attested assent to an eligible displayed proposal.",
+      "example": "review confirm p_ID DIGEST yes",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "confirmation": {
+            "type": "string"
+          },
+          "expected_digest": {
+            "type": "string"
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "proposal_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "proposal_id",
+          "expected_digest",
+          "confirmation"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "review decide": {
+      "description": "Approve, reject, request changes or approve selected groups in chat.",
+      "example": "review decide p_ID DIGEST approve yes",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "choice": {
+            "type": "string"
+          },
+          "confirmation": {
+            "type": "string"
+          },
+          "expected_digest": {
+            "type": "string"
+          },
+          "groups": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "proposal_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "proposal_id",
+          "expected_digest",
+          "choice",
+          "confirmation"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "review list": {
+      "description": "List proposals visible to this caller (AI sees its own client proposals).",
+      "example": "review list --status pending",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "offset": {
+            "default": 0,
+            "type": "integer"
+          },
+          "status": {
+            "default": "pending",
+            "enum": [
+              "pending",
+              "applied",
+              "rejected",
+              "stale",
+              "cancelled",
+              "superseded",
+              "expired",
+              "all"
+            ]
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "review renew": {
+      "description": "Renew exact changes for fresh review.",
+      "example": "review renew p_ID",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "proposal_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "proposal_id"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "review show": {
+      "description": "Show a permitted proposal and its standard review table.",
+      "example": "review show p_01EXAMPLE",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "fragment": {
+            "default": 0,
+            "type": "integer"
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "offset": {
+            "default": 0,
+            "type": "integer"
+          },
+          "proposal_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "proposal_id"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "review wait": {
+      "description": "Wait briefly for a chat decision without approval credentials.",
+      "example": "review wait p_ID --seconds 20",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "proposal_id": {
+            "type": "string"
+          },
+          "seconds": {
+            "default": 20,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "proposal_id"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "review_due": {
+      "description": "List predictions and decisions due for review.",
+      "example": "review_due",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "default": 20,
+            "type": "integer"
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Why you need this context. Used to enforce note use limits."
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "revisit": {
+      "description": "Record a learning revisit.",
+      "example": "revisit Garden --depth L2",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "depth": {
+            "enum": [
+              "L0",
+              "L1",
+              "L2",
+              "L3",
+              "L4"
+            ]
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Why you need this context. Used to enforce note use limits."
+          },
+          "ref": {
+            "description": "Note ID, vault-relative path, or title.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ref",
+          "depth"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "roles": {
+      "description": "List available roles and permissions.",
+      "example": "roles",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "route": {
+      "description": "Recommend skills for a request.",
+      "example": "route \"Review my week\"",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "request": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "request"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "secret add": {
+      "description": "Store a secret value privately.",
+      "example": "secret add Garden",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "ref": {
+            "description": "Note ID, vault-relative path, or title.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ref"
+        ],
+        "type": "object"
+      },
+      "private_input": true,
+      "requires_confirmation": false
+    },
+    "secret init": {
+      "description": "Set the vault master password privately.",
+      "example": "secret init",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "private_input": true,
+      "requires_confirmation": false
+    },
+    "secret list": {
+      "description": "List secret metadata without values.",
+      "example": "secret list Garden",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "default": 20,
+            "type": "integer"
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Why you need this context. Used to enforce note use limits."
+          },
+          "query": {
+            "default": "",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "secret request": {
+      "description": "Ask in chat before revealing one secret for the stated purpose.",
+      "example": "secret request Garden --purpose \"Sign in to the garden account\"",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "purpose": {
+            "description": "Why you need this context. Used to enforce note use limits.",
+            "type": "string"
+          },
+          "ref": {
+            "description": "Note ID, vault-relative path, or title.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ref",
+          "purpose"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": true
+    },
+    "secret rotate": {
+      "description": "Replace a secret value privately.",
+      "example": "secret rotate Garden",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "ref": {
+            "description": "Note ID, vault-relative path, or title.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ref"
+        ],
+        "type": "object"
+      },
+      "private_input": true,
+      "requires_confirmation": false
+    },
+    "self report": {
+      "description": "Report on recorded observations and activity.",
+      "example": "self report meta",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "end": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Why you need this context. Used to enforce note use limits."
+          },
+          "report": {
+            "enum": [
+              "meta",
+              "discrepancy",
+              "self-lens",
+              "sheaths"
+            ]
+          },
+          "save": {
+            "default": false,
+            "type": "boolean"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "report"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "self setup": {
+      "description": "Set an optional self-understanding feature (AI requests wait for user confirmation).",
+      "example": "self setup mirror --enable",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "disable": {
+            "default": false,
+            "type": "boolean"
+          },
+          "enable": {
+            "default": false,
+            "type": "boolean"
+          },
+          "feature": {
+            "type": "string"
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "feature"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "self_lens": {
+      "description": "Summarise relationships and activity over a period.",
+      "example": "self_lens --save",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "end": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Why you need this context. Used to enforce note use limits."
+          },
+          "save": {
+            "default": false,
+            "type": "boolean"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "serendipity": {
+      "description": "Surface a related fading note or graph bridge.",
+      "example": "serendipity garden --purpose study",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "purpose": {
+            "description": "Why you need this context. Used to enforce note use limits.",
+            "type": "string"
+          },
+          "query": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "query",
+          "purpose"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "session_end": {
+      "description": "End the session with a batched vault commit.",
+      "example": "session_end",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "session_start": {
+      "description": "Observe owner edits and return session context.",
+      "example": "session_start --mode normal --topic \"garden\"",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "mode": {
+            "default": "normal",
+            "enum": [
+              "normal",
+              "train",
+              "mirror",
+              "migration"
+            ]
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Why you need this context. Used to enforce note use limits."
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "topic": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "similar": {
+      "description": "Find notes close in meaning to a text.",
+      "example": "similar \"message queues\"",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "default": 10,
+            "type": "integer"
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Why you need this context. Used to enforce note use limits."
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "skills draft": {
+      "description": "Generate an inactive workflow skill draft.",
+      "example": "skills draft @workflow.json",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "spec": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "spec"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "skills install": {
+      "description": "Install a skill or skill pack; an AI call returns a preview the owner decides in chat.",
+      "example": "skills install ~/packs/research --trust",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "folder": {
+            "type": "string"
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "trust": {
+            "default": false,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "folder"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": true
+    },
+    "skills list": {
+      "description": "List the vault's skills and what each may do.",
+      "example": "skills list",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "skills sync": {
+      "description": "Make the vault's skills visible to AI clients (owner).",
+      "example": "skills sync",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "skills test": {
+      "description": "Check a skill folder inside the vault.",
+      "example": "skills test _brain/skills/ask",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "folder": {
+            "type": "string"
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "folder"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "snapshot": {
+      "description": "Capture a dated profile snapshot.",
+      "example": "snapshot \"Monthly review\"",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "title": {
+            "default": "Profile snapshot",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "template": {
+      "description": "Return a blank record template or JSON schema.",
+      "example": "template task --format json",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "format": {
+            "default": "markdown",
+            "enum": [
+              "markdown",
+              "json"
+            ]
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "type_name": {
+            "description": "Record type, such as task or note.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type_name"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "types": {
+      "description": "List record types or describe one type.",
+      "example": "types task",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "type_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Record type, such as task or note."
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "undo": {
+      "description": "Undo locally or propose an exact reversal.",
+      "example": "undo c_01EXAMPLE",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "change_id": {
+            "type": "string"
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "change_id"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "update_field": {
+      "description": "Set a frontmatter field from a JSON value.",
+      "example": "update_field Garden status '\"done\"'",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "ref": {
+            "description": "Note ID, vault-relative path, or title.",
+            "type": "string"
+          },
+          "value": {
+            "description": "A JSON value. Use null to clear a field."
+          }
+        },
+        "required": [
+          "ref",
+          "name",
+          "value"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "update_section": {
+      "description": "Replace or create a heading section.",
+      "example": "update_section Garden Notes \"Water the seeds\"",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "create": {
+            "default": false,
+            "type": "boolean"
+          },
+          "heading": {
+            "type": "string"
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "ref": {
+            "description": "Note ID, vault-relative path, or title.",
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ref",
+          "heading",
+          "text"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "view export": {
+      "description": "Create or preview a local sharing card (owner).",
+      "example": "view export \"Portfolio\" --format json",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "format": {
+            "default": "md",
+            "enum": [
+              "md",
+              "json"
+            ]
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "preview": {
+            "default": false,
+            "type": "boolean"
+          },
+          "ref": {
+            "description": "Note ID, vault-relative path, or title.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ref"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": true
+    },
+    "view revoke": {
+      "description": "Remove a generated local card (owner).",
+      "example": "view revoke EXPORT_ID",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "export_id": {
+            "type": "string"
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "export_id"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": true
+    },
+    "weekly review": {
+      "description": "Gather evidence for a seven-day reflection.",
+      "example": "weekly review --end 2026-11-30",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "end": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "purpose": {
+            "default": "weekly reflection",
+            "description": "Why you need this context. Used to enforce note use limits.",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "why": {
+      "description": "Trace the evidence for a claim.",
+      "example": "why \"Water usage\"",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          },
+          "max_depth": {
+            "default": 8,
+            "type": "integer"
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Why you need this context. Used to enforce note use limits."
+          },
+          "ref": {
+            "description": "Note ID, vault-relative path, or title.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ref"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    },
+    "write": {
+      "description": "Create or propose a note from Markdown or JSON.",
+      "example": "write @draft.md",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "object"
+              }
+            ],
+            "description": "A filled Markdown template or JSON record object."
+          },
+          "draft": {
+            "default": false,
+            "type": "boolean"
+          },
+          "dry_run": {
+            "default": false,
+            "type": "boolean"
+          },
+          "max_bytes": {
+            "default": 24000,
+            "description": "Maximum response bytes.",
+            "maximum": 256000,
+            "minimum": 1024,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "content"
+        ],
+        "type": "object"
+      },
+      "private_input": false,
+      "requires_confirmation": false
+    }
+  },
+  "local_commands": {
+    "archive": {
+      "description": "Archive one record while keeping its history."
+    },
+    "atlas": {
+      "description": "Export an Atlas snapshot."
+    },
+    "backup create": {
+      "description": "Create a verified encrypted backup outside the vault."
+    },
+    "backup delete": {
+      "description": "Delete an explicitly selected registered backup."
+    },
+    "backup list": {
+      "description": "List backups registered by this installation."
+    },
+    "backup restore": {
+      "description": "Restore an encrypted backup into a new folder."
+    },
+    "build_zip": {
+      "description": "Build a source archive."
+    },
+    "client_hook": {
+      "description": "Run by an AI client's session hooks: start or end this conversation's UniBrain session."
+    },
+    "create": {
+      "description": "Create a UniBrain vault."
+    },
+    "dashboard open": {
+      "description": "Open the local dashboard."
+    },
+    "delete": {
+      "description": "Preview and delete a selected record; history is retained."
+    },
+    "disconnect": {
+      "description": "Forget this installation's binding and integrations; keep notes."
+    },
+    "forget record": {
+      "description": "Remove a record and matching local historical copies."
+    },
+    "manage_decide": {
+      "description": "Apply, reject or rethink a previewed owner operation with the owner's words."
+    },
+    "manage_plan": {
+      "description": "Preview an owner operation (backups, vault switch, recovery, repairs, credentials) for the owner to decide in chat."
+    },
+    "manage_status": {
+      "description": "Show the connected vault, backups and any interrupted operation. Reads only."
+    },
+    "mcp": {
+      "description": "Run the MCP server."
+    },
+    "recover": {
+      "description": "Roll back an interrupted management operation."
+    },
+    "reset": {
+      "description": "Choose what to reset; preview before removing information."
+    },
+    "reset cache": {
+      "description": "Preview and reset cache."
+    },
+    "reset content": {
+      "description": "Preview and reset content."
+    },
+    "reset everything": {
+      "description": "Preview and reset everything."
+    },
+    "reset onboarding": {
+      "description": "Preview and reset onboarding."
+    },
+    "reset settings": {
+      "description": "Preview and reset settings."
+    },
+    "reset vault": {
+      "description": "Preview and reset vault."
+    },
+    "restore_backup": {
+      "description": "Restore an encrypted backup into a new folder."
+    },
+    "settings edit": {
+      "description": "Choose preferences and review their effect."
+    },
+    "setup": {
+      "description": "Set up, resume, or recover this installation."
+    },
+    "setup_ai": {
+      "description": "Preview and configure supported AI clients."
+    },
+    "setup_apply": {
+      "description": "Run a setup step that needs no preview: record the owner's name, or set the master password privately."
+    },
+    "setup_decide": {
+      "description": "Apply, reject or rethink a previewed setup step with the owner's words."
+    },
+    "setup_plan": {
+      "description": "Preview a setup step that changes files, for the owner to decide in chat."
+    },
+    "setup_status": {
+      "description": "Show every setup step, what was found and the next action. Reads only; changes nothing."
+    },
+    "unlock": {
+      "description": "Run a confidential read or encrypted write locally."
+    },
+    "vault delete": {
+      "description": "Preview and delete the configured vault folder."
+    },
+    "vault locate": {
+      "description": "Reconnect a moved vault."
+    },
+    "vault open": {
+      "description": "Open the configured vault in Obsidian."
+    },
+    "vault switch": {
+      "description": "Choose another vault without deleting the current one."
+    }
+  }
+}

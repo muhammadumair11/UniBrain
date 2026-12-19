@@ -1,0 +1,13 @@
+id: "SK24"
+tools: ["resolve_people", "read", "outreach_log", "update_field"]
+writes: ["action", "person"]
+outbound: true
+risk: "high"
+wave: 3
+
+# Routing: a message matching a trigger suggests this skill; the lower rank comes first.
+triggers:
+- rank: 150
+  pattern: '^(?:(?:please|could you|can you|draft|write)\s+)*(?:a\s+|an\s+)?(?:message|email|send|text|reach out|follow up with)\b'
+# Give way when every match sits inside a match of one of these skills.
+yields_to: [ask]

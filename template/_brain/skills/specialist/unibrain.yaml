@@ -1,0 +1,11 @@
+id: "SK23"
+tools: ["context", "similar", "resolve_people"]
+writes: []
+outbound: false
+risk: "low"
+wave: 3
+
+# Routing: a message matching a trigger suggests this skill; the lower rank comes first.
+triggers:
+- rank: 40
+  pattern: '\b(?:hire|outsource|specialist|professional|expert help|delegate)\b|\b(?:myself|our own)\b.*\?|\bor ask someone\b'

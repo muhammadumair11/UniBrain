@@ -1,0 +1,14 @@
+type: constitution
+version: 1
+layer: agency
+description: The rules every AI acting for you must follow - red lines, priorities, what to do when unsure.
+folder: "12 Agency"
+filename: "{title}"
+singleton: true
+seat: true
+fields:
+  red_lines: {kind: text, list: true, description: "Never do these"}
+  policy_rules: {kind: map, description: "Enforceable red lines keyed by clause ID"}
+  priorities: {kind: text, list: true}
+  when_unsure: {kind: text}
+sections: [Principles]

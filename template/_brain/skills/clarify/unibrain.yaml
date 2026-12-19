@@ -1,0 +1,11 @@
+id: "SK20"
+tools: ["context", "similar"]
+writes: []
+outbound: false
+risk: "low"
+wave: 3
+
+# Routing: a message matching a trigger suggests this skill; the lower rank comes first.
+triggers:
+- rank: 280
+  pattern: '\b(?:all over the place|untangle|brain dump|sort out my thoughts|organize my thoughts|make sense of my thoughts|jumbled thoughts)\b'

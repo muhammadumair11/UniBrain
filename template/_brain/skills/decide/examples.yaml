@@ -1,0 +1,3 @@
+- {message: "Should I take the job or keep the startup?", skill: decide}
+- {message: "Help me decide between Kafka and a managed queue", skill: decide}
+- {message: "Should I visit my mother this weekend or finish the chapter?", skill: decide}

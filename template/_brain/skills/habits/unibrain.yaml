@@ -1,0 +1,11 @@
+id: "SK52"
+family: "life"
+tools: ["session_start", "find", "read", "append", "write"]
+writes: ["playbook"]
+outbound: false
+risk: "low"
+
+# Routing: a message matching a trigger suggests this skill; the lower rank comes first.
+triggers:
+- rank: 620
+  pattern: '\b(?:my habits|reading habit|new habit|habit tracker|stick to my \w+ habit)\b'

@@ -1,0 +1,11 @@
+id: "SK12"
+tools: ["weekly review", "read", "write"]
+writes: ["intent"]
+outbound: false
+risk: "low"
+wave: 2
+
+# Routing: a message matching a trigger suggests this skill; the lower rank comes first.
+triggers:
+- rank: 80
+  pattern: '\b(?:weekly review|weekly recap|week in review|review my week|how did (?:this|my) week go|review the past week|week wrap[- ]up|sum up my week)\b'

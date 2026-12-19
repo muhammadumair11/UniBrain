@@ -1,0 +1,4 @@
+tools: ["session_start", "template", "find", "context", "write"]
+writes: ["goal", "project", "action"]
+outbound: false
+risk: "medium"

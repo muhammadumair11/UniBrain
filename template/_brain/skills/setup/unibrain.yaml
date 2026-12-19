@@ -1,0 +1,25 @@
+id: SK25
+tools:
+- "onboarding"
+- "onboarding_cv"
+- "onboarding_submit"
+- "onboarding_edit"
+- "configuration propose"
+- "template"
+- "types"
+- "permissions explain"
+- "review confirm"
+- "review show"
+- "review wait"
+- "review renew"
+- "review decide"
+- "action decide"
+writes: [value, aspiration, area, goal]
+outbound: false
+risk: medium
+wave: 3
+
+# Routing: a message matching a trigger suggests this skill; the lower rank comes first.
+triggers:
+- rank: 60
+  pattern: '\b(?:onboarding|onboard|get started|first[- ]run|set up (?:my|this|the) (?:uni-?brain|brain|vault))\b'

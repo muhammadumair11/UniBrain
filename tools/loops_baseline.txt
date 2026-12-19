@@ -1,0 +1,2 @@
+# Known import loops (tools/check_loops.py). Empty: UniBrain has none. Keep it that way;
+# a line here (one loop: its modules, sorted) is only for a loop being fixed right now.

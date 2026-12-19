@@ -1,0 +1,7 @@
+# When the gardener (skill `garden`) should run, and how much it may do per run.
+# Schedule it in your AI client (for example a weekly scheduled task that says "run the garden
+# skill"); `unibrain garden plan` reports whether a run is due. The gardener acts as the built-in
+# `gardener` role: it may create, update fields, append and link, never delete.
+every_days: 7
+budget: 200
+role: gardener

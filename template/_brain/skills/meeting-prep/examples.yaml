@@ -1,0 +1,3 @@
+- {message: "Prep me for my meeting with the dean", skill: meeting-prep}
+- {message: "Get me ready for tomorrow's board meeting", skill: meeting-prep}
+- {message: "Meeting prep for the project review", skill: meeting-prep}

@@ -1,0 +1,13 @@
+type: conversation
+version: 1
+layer: memory
+description: A conversation with one or more people, and what you learned from it.
+folder: "08 Journal/Conversations"
+filename: "{date} {title}"
+fields:
+  date: {kind: date, required: true}
+  with: {kind: relation, relation: with_person, targets: [person], list: true}
+  medium: {kind: enum, values: [in person, call, video, chat, email, other], default: in person}
+  project: {kind: relation, relation: part_of, targets: [project]}
+  summary: {kind: text, max_length: 600}
+sections: [What was said, Follow-ups]

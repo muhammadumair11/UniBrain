@@ -1,0 +1,3 @@
+- {message: "Write a short bio for the conference", skill: statement}
+- {message: "Draft my statement of purpose", skill: statement}
+- {message: "Rewrite my career summary", skill: statement}

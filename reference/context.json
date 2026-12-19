@@ -1,0 +1,1722 @@
+{
+  "confirmations": [
+    {
+      "errors": [
+        [
+          "policy",
+          "Resume chat review in the original client session."
+        ]
+      ],
+      "label": "confirm from another session",
+      "ok": false,
+      "stamps": {},
+      "summary": {}
+    },
+    {
+      "errors": [
+        [
+          "policy",
+          "The active role changed; renew and confirm a fresh proposal in chat."
+        ]
+      ],
+      "label": "confirm after role change",
+      "ok": false,
+      "stamps": {},
+      "summary": {}
+    },
+    {
+      "errors": [],
+      "label": "confirm in original session",
+      "ok": true,
+      "stamps": {
+        "change": {
+          "by": "ai:test",
+          "details": {
+            "approval_channel": "chat-client-attested",
+            "approval_route": {
+              "digest": "<sha>",
+              "expires_at": "<time>",
+              "mode": "chat",
+              "reason": "Ask for the user's decision in chat on these exact changes.",
+              "session_id": "<hex>",
+              "version": 1
+            },
+            "approved_by": "ai:test",
+            "areas": [],
+            "confirmation": "yes",
+            "operation": "create",
+            "proposal": "<proposal>",
+            "type": "value"
+          },
+          "op": "create"
+        },
+        "proposal": {
+          "details": {
+            "approval_route": {
+              "digest": "<sha>",
+              "expires_at": "<time>",
+              "mode": "chat",
+              "reason": "Ask for the user's decision in chat on these exact changes.",
+              "session_id": "<hex>",
+              "version": 1
+            },
+            "areas": [],
+            "operation": "create",
+            "type": "value"
+          },
+          "op": "create"
+        }
+      },
+      "summary": {
+        "applied": true,
+        "status": "applied"
+      }
+    },
+    {
+      "errors": [],
+      "label": "renew",
+      "ok": true,
+      "stamps": {},
+      "summary": {
+        "status": "pending"
+      }
+    }
+  ],
+  "consent": [
+    {
+      "errors": [],
+      "label": "fix_ids preview",
+      "ok": true,
+      "stamps": {},
+      "summary": {
+        "applied": false,
+        "mode": "chat",
+        "status": "pending"
+      }
+    },
+    {
+      "errors": [],
+      "label": "fix_ids approved in chat",
+      "ok": true,
+      "stamps": {
+        "change": {
+          "by": "ai:test",
+          "details": {
+            "approval_channel": "chat-client-attested",
+            "chat_action": "<action>",
+            "confirmation": "Yes, go ahead.",
+            "notes": 1
+          },
+          "op": "fix_ids"
+        }
+      },
+      "summary": {}
+    },
+    {
+      "errors": [],
+      "label": "grouped capture",
+      "ok": true,
+      "stamps": {
+        "proposal": {
+          "details": {
+            "approval_route": {
+              "digest": "<sha>",
+              "expires_at": "<time>",
+              "mode": "chat",
+              "reason": "Ask for the user's decision in chat on these exact changes.",
+              "session_id": "<hex>",
+              "version": 1
+            },
+            "areas": [],
+            "capture": "<capture>",
+            "operation": "create",
+            "origin": null,
+            "records": [
+              "Grouped 1",
+              "Grouped 2"
+            ]
+          },
+          "op": "capture"
+        }
+      },
+      "summary": {}
+    },
+    {
+      "errors": [],
+      "label": "approve one group in chat",
+      "ok": true,
+      "stamps": {
+        "change": {
+          "by": "ai:test",
+          "details": {
+            "approval_channel": "chat-client-attested",
+            "approval_route": {
+              "digest": "<sha>",
+              "expires_at": "<time>",
+              "mode": "chat",
+              "reason": "Ask for the user's decision in chat on these exact changes.",
+              "session_id": "<hex>",
+              "version": 1
+            },
+            "approved_by": "ai:test",
+            "areas": [],
+            "capture": "<capture>",
+            "chat_action": "<proposal>",
+            "confirmation": "Yes, the first one.",
+            "operation": "create",
+            "origin": null,
+            "parent_proposal": "<proposal>",
+            "proposal": "<proposal>",
+            "records": [
+              "Grouped 1",
+              "Grouped 2"
+            ]
+          },
+          "op": "capture"
+        }
+      },
+      "summary": {}
+    },
+    {
+      "errors": [],
+      "label": "group child",
+      "ok": true,
+      "stamps": {
+        "change": {
+          "by": "ai:test",
+          "details": {
+            "approval_channel": "chat-client-attested",
+            "approval_route": {
+              "digest": "<sha>",
+              "expires_at": "<time>",
+              "mode": "chat",
+              "reason": "Ask for the user's decision in chat on these exact changes.",
+              "session_id": "<hex>",
+              "version": 1
+            },
+            "approved_by": "ai:test",
+            "areas": [],
+            "capture": "<capture>",
+            "chat_action": "<proposal>",
+            "confirmation": "Yes, the first one.",
+            "operation": "create",
+            "origin": null,
+            "parent_proposal": "<proposal>",
+            "proposal": "<proposal>",
+            "records": [
+              "Grouped 1",
+              "Grouped 2"
+            ]
+          },
+          "op": "capture"
+        }
+      },
+      "summary": {}
+    }
+  ],
+  "grid": [
+    {
+      "errors": [],
+      "label": "plain write idea",
+      "ok": true,
+      "stamps": {
+        "change": {
+          "by": "ai:test",
+          "details": {
+            "areas": [],
+            "operation": "create",
+            "type": "idea"
+          },
+          "op": "create"
+        }
+      },
+      "summary": {
+        "changed": true
+      }
+    },
+    {
+      "errors": [],
+      "label": "plain write value",
+      "ok": true,
+      "stamps": {
+        "proposal": {
+          "details": {
+            "approval_route": {
+              "digest": "<sha>",
+              "expires_at": "<time>",
+              "mode": "chat",
+              "reason": "Ask for the user's decision in chat on these exact changes.",
+              "session_id": null,
+              "version": 1
+            },
+            "areas": [],
+            "operation": "create",
+            "type": "value"
+          },
+          "op": "create"
+        }
+      },
+      "summary": {
+        "changed": false
+      }
+    },
+    {
+      "errors": [],
+      "label": "plain append ",
+      "ok": true,
+      "stamps": {
+        "change": {
+          "by": "ai:test",
+          "details": {
+            "areas": [],
+            "entry": "2026-12-10",
+            "heading": "Notes",
+            "operation": "append"
+          },
+          "op": "append"
+        }
+      },
+      "summary": {
+        "changed": true
+      }
+    },
+    {
+      "errors": [],
+      "label": "plain update_field ",
+      "ok": true,
+      "stamps": {
+        "change": {
+          "by": "ai:test",
+          "details": {
+            "after": [
+              "t0"
+            ],
+            "areas": [],
+            "before": null,
+            "field": "tags",
+            "operation": "update_field"
+          },
+          "op": "update_field"
+        }
+      },
+      "summary": {
+        "changed": true
+      }
+    },
+    {
+      "errors": [],
+      "label": "plain update_section ",
+      "ok": true,
+      "stamps": {
+        "change": {
+          "by": "ai:test",
+          "details": {
+            "areas": [],
+            "heading": "Notes",
+            "operation": "update_section"
+          },
+          "op": "update_section"
+        }
+      },
+      "summary": {
+        "changed": true
+      }
+    },
+    {
+      "errors": [],
+      "label": "plain capture ",
+      "ok": true,
+      "stamps": {
+        "change": {
+          "by": "ai:test",
+          "details": {
+            "areas": [],
+            "capture": "<capture>",
+            "operation": "create",
+            "origin": null,
+            "records": [
+              "Captured 0"
+            ]
+          },
+          "op": "capture"
+        }
+      },
+      "summary": {}
+    },
+    {
+      "errors": [],
+      "label": "plain rename ",
+      "ok": true,
+      "stamps": {
+        "change": {
+          "by": "ai:test",
+          "details": {
+            "areas": [],
+            "from": "06 Notes/Ideas/Context idea 0.md",
+            "links_updated": 0,
+            "operation": "update_field",
+            "to": "06 Notes/Ideas/Renamed idea 0.md"
+          },
+          "op": "rename"
+        }
+      },
+      "summary": {
+        "changed": true
+      }
+    },
+    {
+      "errors": [],
+      "label": "persistent write idea",
+      "ok": true,
+      "stamps": {
+        "change": {
+          "by": "ai:test",
+          "details": {
+            "areas": [],
+            "operation": "create",
+            "type": "idea"
+          },
+          "op": "create"
+        }
+      },
+      "summary": {
+        "changed": true
+      }
+    },
+    {
+      "errors": [],
+      "label": "persistent write value",
+      "ok": true,
+      "stamps": {
+        "proposal": {
+          "details": {
+            "approval_route": {
+              "digest": "<sha>",
+              "expires_at": "<time>",
+              "mode": "chat",
+              "reason": "Ask for the user's decision in chat on these exact changes.",
+              "session_id": "<hex>",
+              "version": 1
+            },
+            "areas": [],
+            "operation": "create",
+            "type": "value"
+          },
+          "op": "create"
+        }
+      },
+      "summary": {
+        "changed": false
+      }
+    },
+    {
+      "errors": [],
+      "label": "persistent append ",
+      "ok": true,
+      "stamps": {
+        "change": {
+          "by": "ai:test",
+          "details": {
+            "areas": [],
+            "entry": "2026-12-10",
+            "heading": "Notes",
+            "operation": "append"
+          },
+          "op": "append"
+        }
+      },
+      "summary": {
+        "changed": true
+      }
+    },
+    {
+      "errors": [],
+      "label": "persistent update_field ",
+      "ok": true,
+      "stamps": {
+        "change": {
+          "by": "ai:test",
+          "details": {
+            "after": [
+              "t1"
+            ],
+            "areas": [],
+            "before": [
+              "t0"
+            ],
+            "field": "tags",
+            "operation": "update_field"
+          },
+          "op": "update_field"
+        }
+      },
+      "summary": {
+        "changed": true
+      }
+    },
+    {
+      "errors": [],
+      "label": "persistent update_section ",
+      "ok": true,
+      "stamps": {
+        "change": {
+          "by": "ai:test",
+          "details": {
+            "areas": [],
+            "heading": "Notes",
+            "operation": "update_section"
+          },
+          "op": "update_section"
+        }
+      },
+      "summary": {
+        "changed": true
+      }
+    },
+    {
+      "errors": [],
+      "label": "persistent capture ",
+      "ok": true,
+      "stamps": {
+        "change": {
+          "by": "ai:test",
+          "details": {
+            "areas": [],
+            "capture": "<capture>",
+            "operation": "create",
+            "origin": null,
+            "records": [
+              "Captured 1"
+            ]
+          },
+          "op": "capture"
+        }
+      },
+      "summary": {}
+    },
+    {
+      "errors": [],
+      "label": "persistent rename ",
+      "ok": true,
+      "stamps": {
+        "change": {
+          "by": "ai:test",
+          "details": {
+            "areas": [],
+            "from": "06 Notes/Ideas/Context idea 1.md",
+            "links_updated": 0,
+            "operation": "update_field",
+            "to": "06 Notes/Ideas/Renamed idea 1.md"
+          },
+          "op": "rename"
+        }
+      },
+      "summary": {
+        "changed": true
+      }
+    },
+    {
+      "errors": [],
+      "label": "archivist write idea",
+      "ok": true,
+      "stamps": {
+        "change": {
+          "by": "ai:test",
+          "details": {
+            "areas": [],
+            "operation": "create",
+            "role": "archivist",
+            "type": "idea"
+          },
+          "op": "create"
+        }
+      },
+      "summary": {
+        "changed": true
+      }
+    },
+    {
+      "errors": [],
+      "label": "archivist write value",
+      "ok": true,
+      "stamps": {
+        "proposal": {
+          "details": {
+            "approval_route": {
+              "digest": "<sha>",
+              "expires_at": "<time>",
+              "mode": "chat",
+              "reason": "Ask for the user's decision in chat on these exact changes.",
+              "session_id": "<hex>",
+              "version": 1
+            },
+            "areas": [],
+            "operation": "create",
+            "role": "archivist",
+            "type": "value"
+          },
+          "op": "create"
+        }
+      },
+      "summary": {
+        "changed": false
+      }
+    },
+    {
+      "errors": [],
+      "label": "archivist append ",
+      "ok": true,
+      "stamps": {
+        "change": {
+          "by": "ai:test",
+          "details": {
+            "areas": [],
+            "entry": "2026-12-10",
+            "heading": "Notes",
+            "operation": "append",
+            "role": "archivist"
+          },
+          "op": "append"
+        }
+      },
+      "summary": {
+        "changed": true
+      }
+    },
+    {
+      "errors": [],
+      "label": "archivist update_field ",
+      "ok": true,
+      "stamps": {
+        "change": {
+          "by": "ai:test",
+          "details": {
+            "after": [
+              "t2"
+            ],
+            "areas": [],
+            "before": [
+              "t1"
+            ],
+            "field": "tags",
+            "operation": "update_field",
+            "role": "archivist"
+          },
+          "op": "update_field"
+        }
+      },
+      "summary": {
+        "changed": true
+      }
+    },
+    {
+      "errors": [],
+      "label": "archivist update_section ",
+      "ok": true,
+      "stamps": {
+        "change": {
+          "by": "ai:test",
+          "details": {
+            "areas": [],
+            "heading": "Notes",
+            "operation": "update_section",
+            "role": "archivist"
+          },
+          "op": "update_section"
+        }
+      },
+      "summary": {
+        "changed": true
+      }
+    },
+    {
+      "errors": [],
+      "label": "archivist capture ",
+      "ok": true,
+      "stamps": {
+        "change": {
+          "by": "ai:test",
+          "details": {
+            "areas": [],
+            "capture": "<capture>",
+            "operation": "create",
+            "origin": null,
+            "records": [
+              "Captured 2"
+            ],
+            "role": "archivist"
+          },
+          "op": "capture"
+        }
+      },
+      "summary": {}
+    },
+    {
+      "errors": [],
+      "label": "archivist rename ",
+      "ok": true,
+      "stamps": {
+        "change": {
+          "by": "ai:test",
+          "details": {
+            "areas": [],
+            "from": "06 Notes/Ideas/Context idea 2.md",
+            "links_updated": 0,
+            "operation": "update_field",
+            "role": "archivist",
+            "to": "06 Notes/Ideas/Renamed idea 2.md"
+          },
+          "op": "rename"
+        }
+      },
+      "summary": {
+        "changed": true
+      }
+    },
+    {
+      "errors": [
+        [
+          "restricted",
+          "Role 'guardian' does not allow create."
+        ]
+      ],
+      "label": "guardian write idea",
+      "ok": false,
+      "stamps": {},
+      "summary": {
+        "changed": false
+      }
+    },
+    {
+      "errors": [
+        [
+          "restricted",
+          "Role 'guardian' does not allow create."
+        ]
+      ],
+      "label": "guardian write value",
+      "ok": false,
+      "stamps": {},
+      "summary": {
+        "changed": false
+      }
+    },
+    {
+      "errors": [
+        [
+          "restricted",
+          "Role 'guardian' does not allow append."
+        ]
+      ],
+      "label": "guardian append ",
+      "ok": false,
+      "stamps": {},
+      "summary": {
+        "changed": false
+      }
+    },
+    {
+      "errors": [
+        [
+          "restricted",
+          "Role 'guardian' does not allow update_field."
+        ]
+      ],
+      "label": "guardian update_field ",
+      "ok": false,
+      "stamps": {},
+      "summary": {
+        "changed": false
+      }
+    },
+    {
+      "errors": [
+        [
+          "restricted",
+          "Role 'guardian' does not allow update_section."
+        ]
+      ],
+      "label": "guardian update_section ",
+      "ok": false,
+      "stamps": {},
+      "summary": {
+        "changed": false
+      }
+    },
+    {
+      "errors": [
+        [
+          "restricted",
+          "Captured 3: Role 'guardian' does not allow create."
+        ]
+      ],
+      "label": "guardian capture ",
+      "ok": false,
+      "stamps": {},
+      "summary": {}
+    },
+    {
+      "errors": [
+        [
+          "unavailable-note",
+          "The note is unavailable for editing in this session."
+        ]
+      ],
+      "label": "guardian rename ",
+      "ok": false,
+      "stamps": {},
+      "summary": {}
+    },
+    {
+      "errors": [],
+      "label": "draft write idea",
+      "ok": true,
+      "stamps": {
+        "proposal": {
+          "details": {
+            "approval_route": {
+              "digest": "<sha>",
+              "expires_at": "<time>",
+              "mode": "chat",
+              "reason": "Ask for the user's decision in chat on these exact changes.",
+              "session_id": "<hex>",
+              "version": 1
+            },
+            "areas": [],
+            "operation": "create",
+            "type": "idea"
+          },
+          "op": "create"
+        }
+      },
+      "summary": {
+        "changed": false
+      }
+    },
+    {
+      "errors": [],
+      "label": "draft write value",
+      "ok": true,
+      "stamps": {
+        "proposal": {
+          "details": {
+            "approval_route": {
+              "digest": "<sha>",
+              "expires_at": "<time>",
+              "mode": "chat",
+              "reason": "Ask for the user's decision in chat on these exact changes.",
+              "session_id": "<hex>",
+              "version": 1
+            },
+            "areas": [],
+            "operation": "create",
+            "type": "value"
+          },
+          "op": "create"
+        }
+      },
+      "summary": {
+        "changed": false
+      }
+    },
+    {
+      "errors": [],
+      "label": "draft append ",
+      "ok": true,
+      "stamps": {
+        "proposal": {
+          "details": {
+            "approval_route": {
+              "digest": "<sha>",
+              "expires_at": "<time>",
+              "mode": "chat",
+              "reason": "Ask for the user's decision in chat on these exact changes.",
+              "session_id": "<hex>",
+              "version": 1
+            },
+            "areas": [],
+            "entry": "2026-12-10",
+            "heading": "Notes",
+            "operation": "append"
+          },
+          "op": "append"
+        }
+      },
+      "summary": {
+        "changed": false
+      }
+    },
+    {
+      "errors": [],
+      "label": "draft update_field ",
+      "ok": true,
+      "stamps": {
+        "proposal": {
+          "details": {
+            "after": [
+              "t4"
+            ],
+            "approval_route": {
+              "digest": "<sha>",
+              "expires_at": "<time>",
+              "mode": "chat",
+              "reason": "Ask for the user's decision in chat on these exact changes.",
+              "session_id": "<hex>",
+              "version": 1
+            },
+            "areas": [],
+            "before": [
+              "t2"
+            ],
+            "field": "tags",
+            "operation": "update_field"
+          },
+          "op": "update_field"
+        }
+      },
+      "summary": {
+        "changed": false
+      }
+    },
+    {
+      "errors": [],
+      "label": "draft update_section ",
+      "ok": true,
+      "stamps": {
+        "proposal": {
+          "details": {
+            "approval_route": {
+              "digest": "<sha>",
+              "expires_at": "<time>",
+              "mode": "chat",
+              "reason": "Ask for the user's decision in chat on these exact changes.",
+              "session_id": "<hex>",
+              "version": 1
+            },
+            "areas": [],
+            "heading": "Notes",
+            "operation": "update_section"
+          },
+          "op": "update_section"
+        }
+      },
+      "summary": {
+        "changed": false
+      }
+    },
+    {
+      "errors": [],
+      "label": "draft capture ",
+      "ok": true,
+      "stamps": {
+        "proposal": {
+          "details": {
+            "approval_route": {
+              "digest": "<sha>",
+              "expires_at": "<time>",
+              "mode": "chat",
+              "reason": "Ask for the user's decision in chat on these exact changes.",
+              "session_id": "<hex>",
+              "version": 1
+            },
+            "areas": [],
+            "capture": "<capture>",
+            "operation": "create",
+            "origin": null,
+            "records": [
+              "Captured 4"
+            ]
+          },
+          "op": "capture"
+        }
+      },
+      "summary": {}
+    },
+    {
+      "errors": [
+        [
+          "unavailable-note",
+          "The note is unavailable for editing in this session."
+        ]
+      ],
+      "label": "draft rename ",
+      "ok": false,
+      "stamps": {},
+      "summary": {}
+    },
+    {
+      "errors": [],
+      "label": "paused write idea",
+      "ok": true,
+      "stamps": {
+        "proposal": {
+          "details": {
+            "approval_route": {
+              "digest": "<sha>",
+              "expires_at": "<time>",
+              "mode": "chat",
+              "reason": "Ask for the user's decision in chat on these exact changes.",
+              "session_id": "<hex>",
+              "version": 1
+            },
+            "areas": [],
+            "operation": "create",
+            "type": "idea"
+          },
+          "op": "create"
+        }
+      },
+      "summary": {
+        "changed": false
+      }
+    },
+    {
+      "errors": [],
+      "label": "paused write value",
+      "ok": true,
+      "stamps": {
+        "proposal": {
+          "details": {
+            "approval_route": {
+              "digest": "<sha>",
+              "expires_at": "<time>",
+              "mode": "chat",
+              "reason": "Ask for the user's decision in chat on these exact changes.",
+              "session_id": "<hex>",
+              "version": 1
+            },
+            "areas": [],
+            "operation": "create",
+            "type": "value"
+          },
+          "op": "create"
+        }
+      },
+      "summary": {
+        "changed": false
+      }
+    },
+    {
+      "errors": [],
+      "label": "paused append ",
+      "ok": true,
+      "stamps": {
+        "proposal": {
+          "details": {
+            "approval_route": {
+              "digest": "<sha>",
+              "expires_at": "<time>",
+              "mode": "chat",
+              "reason": "Ask for the user's decision in chat on these exact changes.",
+              "session_id": "<hex>",
+              "version": 1
+            },
+            "areas": [],
+            "entry": "2026-12-10",
+            "heading": "Notes",
+            "operation": "append"
+          },
+          "op": "append"
+        }
+      },
+      "summary": {
+        "changed": false
+      }
+    },
+    {
+      "errors": [],
+      "label": "paused update_field ",
+      "ok": true,
+      "stamps": {
+        "proposal": {
+          "details": {
+            "after": [
+              "t5"
+            ],
+            "approval_route": {
+              "digest": "<sha>",
+              "expires_at": "<time>",
+              "mode": "chat",
+              "reason": "Ask for the user's decision in chat on these exact changes.",
+              "session_id": "<hex>",
+              "version": 1
+            },
+            "areas": [],
+            "before": [
+              "t2"
+            ],
+            "field": "tags",
+            "operation": "update_field"
+          },
+          "op": "update_field"
+        }
+      },
+      "summary": {
+        "changed": false
+      }
+    },
+    {
+      "errors": [],
+      "label": "paused update_section ",
+      "ok": true,
+      "stamps": {
+        "proposal": {
+          "details": {
+            "approval_route": {
+              "digest": "<sha>",
+              "expires_at": "<time>",
+              "mode": "chat",
+              "reason": "Ask for the user's decision in chat on these exact changes.",
+              "session_id": "<hex>",
+              "version": 1
+            },
+            "areas": [],
+            "heading": "Notes",
+            "operation": "update_section"
+          },
+          "op": "update_section"
+        }
+      },
+      "summary": {
+        "changed": false
+      }
+    },
+    {
+      "errors": [],
+      "label": "paused capture ",
+      "ok": true,
+      "stamps": {
+        "proposal": {
+          "details": {
+            "approval_route": {
+              "digest": "<sha>",
+              "expires_at": "<time>",
+              "mode": "chat",
+              "reason": "Ask for the user's decision in chat on these exact changes.",
+              "session_id": "<hex>",
+              "version": 1
+            },
+            "areas": [],
+            "capture": "<capture>",
+            "operation": "create",
+            "origin": null,
+            "records": [
+              "Captured 5"
+            ]
+          },
+          "op": "capture"
+        }
+      },
+      "summary": {}
+    },
+    {
+      "errors": [
+        [
+          "unavailable-note",
+          "The note is unavailable for editing in this session."
+        ]
+      ],
+      "label": "paused rename ",
+      "ok": false,
+      "stamps": {},
+      "summary": {}
+    },
+    {
+      "errors": [],
+      "label": "task write idea",
+      "ok": true,
+      "stamps": {
+        "change": {
+          "by": "ai:test",
+          "details": {
+            "areas": [],
+            "operation": "create",
+            "purpose": "planning",
+            "type": "idea"
+          },
+          "op": "create"
+        }
+      },
+      "summary": {
+        "changed": true
+      }
+    },
+    {
+      "errors": [],
+      "label": "task write value",
+      "ok": true,
+      "stamps": {
+        "proposal": {
+          "details": {
+            "approval_route": {
+              "digest": "<sha>",
+              "expires_at": "<time>",
+              "mode": "chat",
+              "reason": "Ask for the user's decision in chat on these exact changes.",
+              "session_id": "<hex>",
+              "version": 1
+            },
+            "areas": [],
+            "operation": "create",
+            "purpose": "planning",
+            "type": "value"
+          },
+          "op": "create"
+        }
+      },
+      "summary": {
+        "changed": false
+      }
+    },
+    {
+      "errors": [],
+      "label": "task append ",
+      "ok": true,
+      "stamps": {
+        "change": {
+          "by": "ai:test",
+          "details": {
+            "areas": [],
+            "entry": "2026-12-10",
+            "heading": "Notes",
+            "operation": "append",
+            "purpose": "planning"
+          },
+          "op": "append"
+        }
+      },
+      "summary": {
+        "changed": true
+      }
+    },
+    {
+      "errors": [],
+      "label": "task update_field ",
+      "ok": true,
+      "stamps": {
+        "change": {
+          "by": "ai:test",
+          "details": {
+            "after": [
+              "t6"
+            ],
+            "areas": [],
+            "before": [
+              "t2"
+            ],
+            "field": "tags",
+            "operation": "update_field",
+            "purpose": "planning"
+          },
+          "op": "update_field"
+        }
+      },
+      "summary": {
+        "changed": true
+      }
+    },
+    {
+      "errors": [],
+      "label": "task update_section ",
+      "ok": true,
+      "stamps": {
+        "change": {
+          "by": "ai:test",
+          "details": {
+            "areas": [],
+            "heading": "Notes",
+            "operation": "update_section",
+            "purpose": "planning"
+          },
+          "op": "update_section"
+        }
+      },
+      "summary": {
+        "changed": true
+      }
+    },
+    {
+      "errors": [],
+      "label": "task capture ",
+      "ok": true,
+      "stamps": {
+        "change": {
+          "by": "ai:test",
+          "details": {
+            "areas": [],
+            "capture": "<capture>",
+            "operation": "create",
+            "origin": null,
+            "purpose": "planning",
+            "records": [
+              "Captured 6"
+            ]
+          },
+          "op": "capture"
+        }
+      },
+      "summary": {}
+    },
+    {
+      "errors": [],
+      "label": "task rename ",
+      "ok": true,
+      "stamps": {
+        "change": {
+          "by": "ai:test",
+          "details": {
+            "areas": [],
+            "from": "06 Notes/Ideas/Context idea 6.md",
+            "links_updated": 0,
+            "operation": "update_field",
+            "purpose": "planning",
+            "to": "06 Notes/Ideas/Renamed idea 6.md"
+          },
+          "op": "rename"
+        }
+      },
+      "summary": {
+        "changed": true
+      }
+    },
+    {
+      "errors": [],
+      "label": "owner write idea",
+      "ok": true,
+      "stamps": {
+        "change": {
+          "by": "owner",
+          "details": {
+            "type": "idea"
+          },
+          "op": "create"
+        }
+      },
+      "summary": {
+        "changed": true
+      }
+    },
+    {
+      "errors": [],
+      "label": "owner write value",
+      "ok": true,
+      "stamps": {
+        "change": {
+          "by": "owner",
+          "details": {
+            "type": "value"
+          },
+          "op": "create"
+        }
+      },
+      "summary": {
+        "changed": true
+      }
+    },
+    {
+      "errors": [],
+      "label": "owner append ",
+      "ok": true,
+      "stamps": {
+        "change": {
+          "by": "owner",
+          "details": {
+            "entry": "2026-12-10",
+            "heading": "Notes"
+          },
+          "op": "append"
+        }
+      },
+      "summary": {
+        "changed": true
+      }
+    },
+    {
+      "errors": [],
+      "label": "owner update_field ",
+      "ok": true,
+      "stamps": {
+        "change": {
+          "by": "owner",
+          "details": {
+            "after": [
+              "t7"
+            ],
+            "before": [
+              "t6"
+            ],
+            "field": "tags"
+          },
+          "op": "update_field"
+        }
+      },
+      "summary": {
+        "changed": true
+      }
+    },
+    {
+      "errors": [],
+      "label": "owner update_section ",
+      "ok": true,
+      "stamps": {
+        "change": {
+          "by": "owner",
+          "details": {
+            "heading": "Notes"
+          },
+          "op": "update_section"
+        }
+      },
+      "summary": {
+        "changed": true
+      }
+    },
+    {
+      "errors": [],
+      "label": "owner capture ",
+      "ok": true,
+      "stamps": {
+        "change": {
+          "by": "owner",
+          "details": {
+            "capture": "<capture>",
+            "origin": null,
+            "records": [
+              "Captured 7"
+            ]
+          },
+          "op": "capture"
+        }
+      },
+      "summary": {}
+    },
+    {
+      "errors": [],
+      "label": "owner rename ",
+      "ok": true,
+      "stamps": {
+        "change": {
+          "by": "owner",
+          "details": {
+            "from": "06 Notes/Ideas/Context idea 7.md",
+            "links_updated": 0,
+            "to": "06 Notes/Ideas/Renamed idea 7.md"
+          },
+          "op": "rename"
+        }
+      },
+      "summary": {
+        "changed": true
+      }
+    }
+  ],
+  "operations": [
+    {
+      "errors": [],
+      "label": "operations plan",
+      "ok": true,
+      "stamps": {},
+      "summary": {
+        "status": "active"
+      }
+    },
+    {
+      "plan": {
+        "actions": [
+          {
+            "arguments": {
+              "content": {
+                "statement": "s",
+                "title": "Planned idea",
+                "type": "idea"
+              }
+            },
+            "command": "write",
+            "depends_on": [],
+            "id": "first",
+            "parts": [
+              {
+                "details": {
+                  "action_id": "first",
+                  "areas": [],
+                  "method_digest": "<sha>",
+                  "operation": "create",
+                  "operation_id": "<operation>",
+                  "type": "idea"
+                },
+                "digest": "<sha>",
+                "files": [
+                  {
+                    "after": "---\nid: <ulid>\ntype: idea\ntitle: Planned idea\ncreated: <time>\ntype_version: 1\nsource: ai:test\nstatement: s\nkind: insight\n---\n\n## Notes\n",
+                    "before": null,
+                    "path": "06 Notes/Ideas/Planned idea.md"
+                  }
+                ],
+                "force_review": false,
+                "id": "0",
+                "mode": "automatic",
+                "note_id": "<ulid>",
+                "op": "create",
+                "status": "prepared",
+                "summary": "create idea '06 Notes/Ideas/Planned idea.md'",
+                "type": "idea"
+              }
+            ],
+            "status": "prepared"
+          },
+          {
+            "arguments": {
+              "content": {
+                "statement": "s",
+                "title": "Planned value",
+                "type": "value"
+              }
+            },
+            "command": "write",
+            "depends_on": [],
+            "id": "third",
+            "parts": [
+              {
+                "details": {
+                  "action_id": "third",
+                  "areas": [],
+                  "method_digest": "<sha>",
+                  "operation": "create",
+                  "operation_id": "<operation>",
+                  "type": "value"
+                },
+                "digest": "<sha>",
+                "files": [
+                  {
+                    "after": "---\nid: <ulid>\ntype: value\ntitle: Planned value\ncreated: <time>\ntype_version: 1\nsource: ai:test\nstatement: s\n---\n\n## What it means to me\n",
+                    "before": null,
+                    "path": "01 Me/Values/Planned value.md"
+                  }
+                ],
+                "force_review": false,
+                "id": "0",
+                "mode": "chat",
+                "note_id": "<ulid>",
+                "op": "create",
+                "status": "prepared",
+                "summary": "create value '01 Me/Values/Planned value.md'",
+                "type": "value"
+              }
+            ],
+            "status": "prepared"
+          },
+          {
+            "arguments": {
+              "heading": "Notes",
+              "ref": "Planned idea",
+              "text": "Planned note."
+            },
+            "command": "append",
+            "depends_on": [
+              "first"
+            ],
+            "id": "second",
+            "status": "blocked"
+          }
+        ],
+        "actor": "ai:test",
+        "expires_at": "<time>",
+        "id": "<operation>",
+        "manifest_digest": "<sha>",
+        "method": "Write, then note.",
+        "method_digest": "<sha>",
+        "purpose": null,
+        "role": null,
+        "session_id": "<hex>",
+        "status": "active",
+        "title": "Context task",
+        "version": 1
+      }
+    },
+    {
+      "errors": [],
+      "label": "operations run",
+      "ok": true,
+      "stamps": {},
+      "summary": {
+        "status": "active"
+      }
+    },
+    {
+      "run": {
+        "actions": [
+          {
+            "arguments": {
+              "content": {
+                "statement": "s",
+                "title": "Planned idea",
+                "type": "idea"
+              }
+            },
+            "command": "write",
+            "depends_on": [],
+            "id": "first",
+            "parts": [
+              {
+                "change_id": "<change>",
+                "details": {
+                  "action_id": "first",
+                  "areas": [],
+                  "method_digest": "<sha>",
+                  "operation": "create",
+                  "operation_id": "<operation>",
+                  "type": "idea"
+                },
+                "digest": "<sha>",
+                "files": [
+                  {
+                    "after": "---\nid: <ulid>\ntype: idea\ntitle: Planned idea\ncreated: <time>\ntype_version: 1\nsource: ai:test\nstatement: s\nkind: insight\n---\n\n## Notes\n",
+                    "before": null,
+                    "path": "06 Notes/Ideas/Planned idea.md"
+                  }
+                ],
+                "force_review": false,
+                "id": "0",
+                "mode": "automatic",
+                "note_id": "<ulid>",
+                "op": "create",
+                "status": "applied",
+                "summary": "create idea '06 Notes/Ideas/Planned idea.md'",
+                "type": "idea"
+              }
+            ],
+            "status": "applied"
+          },
+          {
+            "arguments": {
+              "content": {
+                "statement": "s",
+                "title": "Planned value",
+                "type": "value"
+              }
+            },
+            "command": "write",
+            "depends_on": [],
+            "id": "third",
+            "parts": [
+              {
+                "details": {
+                  "action_id": "third",
+                  "areas": [],
+                  "method_digest": "<sha>",
+                  "operation": "create",
+                  "operation_id": "<operation>",
+                  "type": "value"
+                },
+                "digest": "<sha>",
+                "files": [
+                  {
+                    "after": "---\nid: <ulid>\ntype: value\ntitle: Planned value\ncreated: <time>\ntype_version: 1\nsource: ai:test\nstatement: s\n---\n\n## What it means to me\n",
+                    "before": null,
+                    "path": "01 Me/Values/Planned value.md"
+                  }
+                ],
+                "force_review": false,
+                "id": "0",
+                "mode": "chat",
+                "note_id": "<ulid>",
+                "op": "create",
+                "proposal_id": "<proposal>",
+                "status": "pending",
+                "summary": "create value '01 Me/Values/Planned value.md'",
+                "type": "value"
+              }
+            ],
+            "status": "queued"
+          },
+          {
+            "arguments": {
+              "heading": "Notes",
+              "ref": "Planned idea",
+              "text": "Planned note."
+            },
+            "command": "append",
+            "depends_on": [
+              "first"
+            ],
+            "id": "second",
+            "parts": [
+              {
+                "change_id": "<change>",
+                "details": {
+                  "action_id": "second",
+                  "areas": [],
+                  "entry": "2026-12-10",
+                  "heading": "Notes",
+                  "method_digest": "<sha>",
+                  "operation": "append",
+                  "operation_id": "<operation>"
+                },
+                "digest": "<sha>",
+                "files": [
+                  {
+                    "after": "---\nid: <ulid>\ntype: idea\ntitle: Planned idea\ncreated: <time>\ntype_version: 1\nsource: ai:test\nstatement: s\nkind: insight\nupdated: <time>\n---\n\n## Notes\n\n### 2026-12-10\n\nPlanned note.\n",
+                    "before": "---\nid: <ulid>\ntype: idea\ntitle: Planned idea\ncreated: <time>\ntype_version: 1\nsource: ai:test\nstatement: s\nkind: insight\n---\n\n## Notes\n",
+                    "path": "06 Notes/Ideas/Planned idea.md"
+                  }
+                ],
+                "force_review": false,
+                "id": "0",
+                "mode": "automatic",
+                "note_id": "<ulid>",
+                "op": "append",
+                "status": "applied",
+                "summary": "append on '06 Notes/Ideas/Planned idea.md'",
+                "type": "idea"
+              }
+            ],
+            "status": "applied"
+          }
+        ],
+        "actor": "ai:test",
+        "expires_at": "<time>",
+        "id": "<operation>",
+        "manifest_digest": "<sha>",
+        "method": "Write, then note.",
+        "method_digest": "<sha>",
+        "purpose": null,
+        "role": null,
+        "session_id": "<hex>",
+        "status": "active",
+        "title": "Context task",
+        "version": 1
+      }
+    },
+    {
+      "operation changes": [
+        {
+          "details": {
+            "action_id": "first",
+            "areas": [],
+            "method_digest": "<sha>",
+            "operation": "create",
+            "operation_id": "<operation>",
+            "part_id": "0",
+            "purpose": null,
+            "type": "idea"
+          },
+          "op": "create"
+        },
+        {
+          "details": {
+            "action_id": "second",
+            "areas": [],
+            "entry": "2026-12-10",
+            "heading": "Notes",
+            "method_digest": "<sha>",
+            "operation": "append",
+            "operation_id": "<operation>",
+            "part_id": "0",
+            "purpose": null
+          },
+          "op": "append"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+- {message: "Three things I'm grateful for today", skill: gratitude}
+- {message: "Start a gratitude note", skill: gratitude}
+- {message: "Show my gratitude notes from last month", skill: gratitude}

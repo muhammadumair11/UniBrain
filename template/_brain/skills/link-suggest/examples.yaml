@@ -1,0 +1,3 @@
+- {message: "Suggest links for my notes on focus", skill: link-suggest}
+- {message: "What should this note link to?", skill: link-suggest}
+- {message: "Find unlinked notes about my thesis", skill: link-suggest}

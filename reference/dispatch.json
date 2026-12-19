@@ -1,0 +1,1573 @@
+{
+  "cases": [
+    {
+      "arguments": {},
+      "command": "no such command",
+      "label": "unknown command",
+      "result": {
+        "change_id": null,
+        "data": null,
+        "errors": [
+          {
+            "code": "unknown-command",
+            "field": null,
+            "fix": "List available commands.",
+            "message": "This command is unavailable."
+          }
+        ],
+        "ok": false,
+        "warnings": []
+      },
+      "session": {
+        "garden_receipts": [],
+        "garden_remaining": null,
+        "started": false
+      }
+    },
+    {
+      "arguments": {},
+      "command": "secret init",
+      "label": "private input as ai",
+      "result": {
+        "change_id": null,
+        "data": null,
+        "errors": [
+          {
+            "code": "unknown-command",
+            "field": null,
+            "fix": "List available commands.",
+            "message": "This command is unavailable."
+          }
+        ],
+        "ok": false,
+        "warnings": []
+      },
+      "session": {
+        "garden_receipts": [],
+        "garden_remaining": null,
+        "started": false
+      }
+    },
+    {
+      "arguments": {
+        "max_bytes": 1024
+      },
+      "command": "secret init",
+      "label": "private input as owner",
+      "result": {
+        "change_id": null,
+        "data": null,
+        "errors": [
+          {
+            "code": "secret-store",
+            "field": null,
+            "fix": "Check the vault and run unibrain secret --help.",
+            "message": "Run this command from a local interactive terminal."
+          }
+        ],
+        "ok": false,
+        "warnings": []
+      },
+      "session": {
+        "garden_receipts": [],
+        "garden_remaining": null,
+        "started": false
+      }
+    },
+    {
+      "arguments": {},
+      "command": "read",
+      "label": "missing argument",
+      "result": {
+        "change_id": null,
+        "data": null,
+        "errors": [
+          {
+            "code": "bad-arguments",
+            "field": null,
+            "fix": "Check the command help or MCP tool schema for required inputs and types.",
+            "message": "Command arguments do not match its input schema."
+          }
+        ],
+        "ok": false,
+        "warnings": []
+      },
+      "session": {
+        "garden_receipts": [],
+        "garden_remaining": null,
+        "started": false
+      }
+    },
+    {
+      "arguments": {
+        "bogus": 1
+      },
+      "command": "types",
+      "label": "extra argument",
+      "result": {
+        "change_id": null,
+        "data": null,
+        "errors": [
+          {
+            "code": "bad-arguments",
+            "field": null,
+            "fix": "Check the command help or MCP tool schema for required inputs and types.",
+            "message": "Command arguments do not match its input schema."
+          }
+        ],
+        "ok": false,
+        "warnings": []
+      },
+      "session": {
+        "garden_receipts": [],
+        "garden_remaining": null,
+        "started": false
+      }
+    },
+    {
+      "arguments": {
+        "limit": "five",
+        "ref": "Test the smallest version first"
+      },
+      "command": "history",
+      "label": "wrong type",
+      "result": {
+        "change_id": null,
+        "data": null,
+        "errors": [
+          {
+            "code": "bad-arguments",
+            "field": "limit",
+            "fix": "Check the command help or MCP tool schema for required inputs and types.",
+            "message": "Command arguments do not match its input schema."
+          }
+        ],
+        "ok": false,
+        "warnings": []
+      },
+      "session": {
+        "garden_receipts": [],
+        "garden_remaining": null,
+        "started": false
+      }
+    },
+    {
+      "arguments": {
+        "limit": 2.0,
+        "ref": "Test the smallest version first"
+      },
+      "command": "history",
+      "label": "integral float",
+      "result": {
+        "change_id": null,
+        "data": {
+          "changes": [
+            {
+              "at": "2026-12-11T04:52:25+05:00",
+              "by": "ai:test",
+              "id": "c_01M9H5YNN8KN17X0EJM11MF60V",
+              "op": "append"
+            },
+            {
+              "at": "2026-12-11T04:52:25+05:00",
+              "by": "ai:test",
+              "id": "c_01M9H5YNN8N9XV4BE6YWT3VQBH",
+              "op": "create"
+            }
+          ],
+          "total": 2
+        },
+        "errors": [],
+        "ok": true,
+        "warnings": []
+      },
+      "session": {
+        "garden_receipts": [],
+        "garden_remaining": null,
+        "started": false
+      }
+    },
+    {
+      "arguments": {
+        "max_bytes": 10
+      },
+      "command": "types",
+      "label": "max_bytes below minimum",
+      "result": {
+        "change_id": null,
+        "data": null,
+        "errors": [
+          {
+            "code": "bad-arguments",
+            "field": "max_bytes",
+            "fix": "Check the command help or MCP tool schema for required inputs and types.",
+            "message": "Command arguments do not match its input schema."
+          }
+        ],
+        "ok": false,
+        "warnings": []
+      },
+      "session": {
+        "garden_receipts": [],
+        "garden_remaining": null,
+        "started": false
+      }
+    },
+    {
+      "arguments": {
+        "max_bytes": 1024
+      },
+      "command": "types",
+      "label": "small max_bytes",
+      "result": {
+        "change_id": null,
+        "data": {
+          "types": [
+            {
+              "description": "Something you did, including messages sent on your behalf.",
+              "layer": "memory",
+              "name": "action"
+            },
+            {
+              "description": "An ongoing responsibility with no end date, such as health, finances or career.",
+              "layer": "memory",
+              "name": "area"
+            },
+            {
+              "description": "A thought, feeling, urge or story that arose - observed, not identified with.",
+              "layer": "memory",
+              "name": "arising"
+            },
+            {
+              "description": "Who you want to be. Only you decide these; an AI can only propose one.",
+              "layer": "model",
+              "name": "aspiration"
+            },
+            {
+              "description": "A quick capture waiting to be sorted.",
+              "layer": "memory",
+              "name": "capture"
+            },
+            {
+              "description": "One statement you hold, with how sure you are and what supports it.",
+              "layer": "memory",
+              "name": "claim"
+            }
+          ]
+        },
+        "errors": [],
+        "ok": true,
+        "warnings": [
+          {
+            "code": "output-truncated",
+            "field": null,
+            "fix": "Increase max_bytes or narrow the request using depth, section, type, limit or budget.",
+            "message": "Response exceeded 1024 bytes."
+          }
+        ]
+      },
+      "session": {
+        "garden_receipts": [],
+        "garden_remaining": null,
+        "started": false
+      }
+    },
+    {
+      "arguments": {},
+      "command": "fix_ids",
+      "label": "consent preview",
+      "result": {
+        "change_id": null,
+        "data": {
+          "applied": false,
+          "command": "fix_ids",
+          "digest": "91fcbf58bbd8273fd66158f4736e7276ab2e056ab817a5dd52aa476ffdf66547",
+          "expires_at": "2026-12-11T00:22:25.405309+00:00",
+          "id": "a_e6ee9da2a1c048d09f9a38e787745fee",
+          "mode": "chat",
+          "next_action": "Explain the exact scope, ask for the user's decision in chat, then call action decide.",
+          "preview": {
+            "affected_records": [],
+            "arguments": {},
+            "command": "fix_ids",
+            "effect": "Execute this exact command against the current vault."
+          },
+          "status": "pending"
+        },
+        "errors": [],
+        "ok": true,
+        "warnings": []
+      },
+      "session": {
+        "garden_receipts": [],
+        "garden_remaining": null,
+        "started": false
+      }
+    },
+    {
+      "arguments": {},
+      "command": "commit",
+      "label": "commit as ai",
+      "result": {
+        "change_id": null,
+        "data": {
+          "applied": false,
+          "command": "commit",
+          "digest": "3c38d9ac333af00e7ce67da25a2fe89be9b9e87a1423ccb1c6a9a677e4e79156",
+          "expires_at": "2026-12-11T00:22:25.424678+00:00",
+          "id": "a_10fd1c5fbe9d41ecb88f7a41912bef0d",
+          "mode": "chat",
+          "next_action": "Explain the exact scope, ask for the user's decision in chat, then call action decide.",
+          "preview": {
+            "arguments": {},
+            "command": "commit",
+            "effect": "Execute this exact command against the current vault."
+          },
+          "status": "pending"
+        },
+        "errors": [],
+        "ok": true,
+        "warnings": []
+      },
+      "session": {
+        "garden_receipts": [],
+        "garden_remaining": null,
+        "started": false
+      }
+    },
+    {
+      "arguments": {
+        "init": true
+      },
+      "command": "commit",
+      "label": "commit init as ai",
+      "result": {
+        "change_id": null,
+        "data": {
+          "applied": false,
+          "command": "commit",
+          "digest": "dc8609bd7cb7e01e545900815b90b6c73e4a7d2dbfd0e51ed2dc3e837a086f82",
+          "expires_at": "2026-12-11T00:22:25.441473+00:00",
+          "id": "a_ec4f9c58ca144423b2c1fb1f290b110d",
+          "mode": "chat",
+          "next_action": "Explain the exact scope, ask for the user's decision in chat, then call action decide.",
+          "preview": {
+            "arguments": {
+              "init": true
+            },
+            "command": "commit",
+            "effect": "Execute this exact command against the current vault."
+          },
+          "status": "pending"
+        },
+        "errors": [],
+        "ok": true,
+        "warnings": []
+      },
+      "session": {
+        "garden_receipts": [],
+        "garden_remaining": null,
+        "started": false
+      }
+    },
+    {
+      "arguments": {
+        "reason": "reference"
+      },
+      "command": "commit",
+      "label": "commit as owner",
+      "result": {
+        "change_id": null,
+        "data": null,
+        "errors": [
+          {
+            "code": "no-repository",
+            "field": null,
+            "fix": "run commit with init (unibrain commit --init) to create one",
+            "message": "the vault is not a git repository yet"
+          }
+        ],
+        "ok": false,
+        "warnings": []
+      },
+      "session": {
+        "garden_receipts": [],
+        "garden_remaining": null,
+        "started": false
+      }
+    },
+    {
+      "arguments": {
+        "heading": "Notes",
+        "ref": "No such note",
+        "text": "x"
+      },
+      "command": "append",
+      "label": "edit missing note",
+      "result": {
+        "change_id": null,
+        "data": null,
+        "errors": [
+          {
+            "code": "unavailable-note",
+            "field": null,
+            "fix": "Check the note reference or ask the vault owner.",
+            "message": "The note is unavailable for editing in this session."
+          }
+        ],
+        "ok": false,
+        "warnings": []
+      },
+      "session": {
+        "garden_receipts": [],
+        "garden_remaining": null,
+        "started": false
+      }
+    },
+    {
+      "arguments": {
+        "name": "part_of",
+        "ref": "Test the smallest version first",
+        "target_ref": "Nope"
+      },
+      "command": "link",
+      "label": "link missing target",
+      "result": {
+        "change_id": null,
+        "data": null,
+        "errors": [
+          {
+            "code": "not-a-relation",
+            "field": null,
+            "fix": "Use one of: from_source, about",
+            "message": "Choose a unique relation field."
+          }
+        ],
+        "ok": false,
+        "warnings": []
+      },
+      "session": {
+        "garden_receipts": [],
+        "garden_remaining": null,
+        "started": false
+      }
+    },
+    {
+      "arguments": {
+        "heading": "N",
+        "ref": "No such note",
+        "text": "x"
+      },
+      "command": "append",
+      "label": "owner edit missing note",
+      "result": {
+        "change_id": null,
+        "data": {
+          "changed": false,
+          "path": null,
+          "proposal_id": null,
+          "review": null
+        },
+        "errors": [
+          {
+            "code": "not-found",
+            "field": null,
+            "fix": "check the name with 'unibrain find', or create the note first",
+            "message": "there is no note 'No such note'"
+          }
+        ],
+        "ok": false,
+        "warnings": []
+      },
+      "session": {
+        "garden_receipts": [],
+        "garden_remaining": null,
+        "started": false
+      }
+    },
+    {
+      "arguments": {
+        "proposal_id": "p_missing"
+      },
+      "command": "review show",
+      "label": "handler not found",
+      "result": {
+        "change_id": null,
+        "data": null,
+        "errors": [
+          {
+            "code": "not-found",
+            "field": null,
+            "fix": "Check the reference or change ID and retry.",
+            "message": "The requested entry does not exist."
+          }
+        ],
+        "ok": false,
+        "warnings": []
+      },
+      "session": {
+        "garden_receipts": [],
+        "garden_remaining": null,
+        "started": false
+      }
+    },
+    {
+      "arguments": {},
+      "command": "types",
+      "label": "not started success",
+      "result": {
+        "change_id": null,
+        "data": {
+          "types": [
+            {
+              "description": "Something you did, including messages sent on your behalf.",
+              "layer": "memory",
+              "name": "action"
+            },
+            {
+              "description": "An ongoing responsibility with no end date, such as health, finances or career.",
+              "layer": "memory",
+              "name": "area"
+            },
+            {
+              "description": "A thought, feeling, urge or story that arose - observed, not identified with.",
+              "layer": "memory",
+              "name": "arising"
+            },
+            {
+              "description": "Who you want to be. Only you decide these; an AI can only propose one.",
+              "layer": "model",
+              "name": "aspiration"
+            },
+            {
+              "description": "A quick capture waiting to be sorted.",
+              "layer": "memory",
+              "name": "capture"
+            },
+            {
+              "description": "One statement you hold, with how sure you are and what supports it.",
+              "layer": "memory",
+              "name": "claim"
+            },
+            {
+              "description": "Something you can do, at an honest level, with evidence.",
+              "layer": "model",
+              "name": "competence"
+            },
+            {
+              "description": "The rules every AI acting for you must follow - red lines, priorities, what to do when unsure.",
+              "layer": "agency",
+              "name": "constitution"
+            },
+            {
+              "description": "A conversation with one or more people, and what you learned from it.",
+              "layer": "memory",
+              "name": "conversation"
+            },
+            {
+              "description": "A choice you made - options, reasons, confidence and, later, the outcome.",
+              "layer": "model",
+              "name": "decision"
+            },
+            {
+              "description": "A registered document version, its vault file, and supporting records.",
+              "layer": "memory",
+              "name": "document"
+            },
+            {
+              "description": "Something that happened at a time - a meeting, a trip, a milestone.",
+              "layer": "memory",
+              "name": "event"
+            },
+            {
+              "description": "Where you are heading, with a way to know you got there.",
+              "layer": "model",
+              "name": "goal"
+            },
+            {
+              "description": "One statement you could agree or disagree with, in one or two sentences, with where it came from.",
+              "layer": "memory",
+              "name": "idea"
+            },
+            {
+              "description": "Something you mean to do or become, as it arose - the step between what arises and what you do.",
+              "layer": "memory",
+              "name": "intent"
+            },
+            {
+              "description": "A daily note - what happened, what you did, how it went.",
+              "layer": "memory",
+              "name": "journal"
+            },
+            {
+              "description": "A topic, idea or learning note in your own words.",
+              "layer": "memory",
+              "name": "note"
+            },
+            {
+              "description": "An opportunity to evaluate and track, such as a job, scholarship, fellowship, grant or programme.",
+              "layer": "memory",
+              "name": "opportunity"
+            },
+            {
+              "description": "A company, institution, community or group.",
+              "layer": "memory",
+              "name": "organization"
+            },
+            {
+              "description": "A recurring pattern in how you think or act - a hypothesis with evidence from your own notes, never an identity.",
+              "layer": "model",
+              "name": "pattern"
+            },
+            {
+              "description": "Someone in your life or work.",
+              "layer": "memory",
+              "name": "person"
+            },
+            {
+              "description": "How you do something - steps to repeat, often learned from your own corrections.",
+              "layer": "model",
+              "name": "playbook"
+            },
+            {
+              "description": "Two goods in tension that you hold rather than solve, such as security and freedom.",
+              "layer": "model",
+              "name": "polarity"
+            },
+            {
+              "description": "Who you are by what you do - a statement with evidence from your own records that you can contest.",
+              "layer": "model",
+              "name": "portrait"
+            },
+            {
+              "description": "Something you expect to happen, with a probability, to check later.",
+              "layer": "model",
+              "name": "prediction"
+            },
+            {
+              "description": "How you like things done - communication, learning, work, decisions or AI replies.",
+              "layer": "model",
+              "name": "preference"
+            },
+            {
+              "description": "Who you are - the basics. There is one profile per vault.",
+              "layer": "model",
+              "name": "profile"
+            },
+            {
+              "description": "A piece of work with an outcome and an end.",
+              "layer": "memory",
+              "name": "project"
+            },
+            {
+              "description": "A role an AI can take - archivist, researcher, planner, coach, critic or guardian.",
+              "layer": "agency",
+              "name": "role"
+            },
+            {
+              "description": "An account or key. Only its description is here; the value is encrypted elsewhere.",
+              "layer": "memory",
+              "name": "secret"
+            },
+            {
+              "description": "Older name for competence; existing notes keep working. Use competence for new ones.",
+              "layer": "model",
+              "name": "skill"
+            },
+            {
+              "description": "A dated picture of you or a review - generated, provisional, a map not the territory.",
+              "layer": "model",
+              "name": "snapshot"
+            },
+            {
+              "description": "Something you learned from - a book, paper, article, video, file or conversation - and what it says.",
+              "layer": "memory",
+              "name": "source"
+            },
+            {
+              "description": "One thing to do.",
+              "layer": "memory",
+              "name": "task"
+            },
+            {
+              "description": "Something that matters to you and guides your choices.",
+              "layer": "model",
+              "name": "value"
+            },
+            {
+              "description": "A scoped slice of you to share with another AI or service.",
+              "layer": "agency",
+              "name": "view"
+            }
+          ]
+        },
+        "errors": [],
+        "ok": true,
+        "warnings": [
+          {
+            "code": "session-not-started",
+            "field": null,
+            "fix": "Call session_start for vault context.",
+            "message": "The session has not started."
+          }
+        ]
+      },
+      "session": {
+        "garden_receipts": [],
+        "garden_remaining": null,
+        "started": false
+      }
+    },
+    {
+      "arguments": {
+        "ref": "No such note"
+      },
+      "command": "read",
+      "label": "not started handler error",
+      "result": {
+        "change_id": null,
+        "data": {
+          "depth": "meta",
+          "id": null,
+          "links_in": [],
+          "links_out": [],
+          "outline": [],
+          "path": null,
+          "properties": {},
+          "sensitivity": null,
+          "text": null,
+          "title": null,
+          "type": null,
+          "withheld": null
+        },
+        "errors": [
+          {
+            "code": "not-found",
+            "field": null,
+            "fix": "check the name with 'unibrain find', or create the note first",
+            "message": "there is no note 'No such note'"
+          }
+        ],
+        "ok": false,
+        "warnings": [
+          {
+            "code": "session-not-started",
+            "field": null,
+            "fix": "Call session_start for vault context.",
+            "message": "The session has not started."
+          }
+        ]
+      },
+      "session": {
+        "garden_receipts": [],
+        "garden_remaining": null,
+        "started": false
+      }
+    },
+    {
+      "arguments": {},
+      "command": "read",
+      "label": "not started bad arguments",
+      "result": {
+        "change_id": null,
+        "data": null,
+        "errors": [
+          {
+            "code": "bad-arguments",
+            "field": null,
+            "fix": "Check the command help or MCP tool schema for required inputs and types.",
+            "message": "Command arguments do not match its input schema."
+          }
+        ],
+        "ok": false,
+        "warnings": []
+      },
+      "session": {
+        "garden_receipts": [],
+        "garden_remaining": null,
+        "started": false
+      }
+    },
+    {
+      "arguments": {},
+      "command": "fix_ids",
+      "label": "not started consent preview",
+      "result": {
+        "change_id": null,
+        "data": {
+          "applied": false,
+          "command": "fix_ids",
+          "digest": "2a749728f8f716c9266a9866eb4a06d3915d00d70f267802c4fdafdf1b41851e",
+          "expires_at": "2026-12-11T00:22:25.490585+00:00",
+          "id": "a_3dd90be57dff407e8c5172f5981967fb",
+          "mode": "chat",
+          "next_action": "Explain the exact scope, ask for the user's decision in chat, then call action decide.",
+          "preview": {
+            "affected_records": [],
+            "arguments": {},
+            "command": "fix_ids",
+            "effect": "Execute this exact command against the current vault."
+          },
+          "status": "pending"
+        },
+        "errors": [],
+        "ok": true,
+        "warnings": []
+      },
+      "session": {
+        "garden_receipts": [],
+        "garden_remaining": null,
+        "started": false
+      }
+    },
+    {
+      "arguments": {},
+      "command": "doctor",
+      "label": "not started doctor",
+      "result": {
+        "change_id": null,
+        "data": {
+          "checks": [
+            {
+              "detail": "Python 3.14.10",
+              "fix": "",
+              "name": "python",
+              "status": "ok"
+            },
+            {
+              "detail": "Required libraries are installed.",
+              "fix": "",
+              "name": "libraries",
+              "status": "ok"
+            },
+            {
+              "detail": "The MCP server is available.",
+              "fix": "",
+              "name": "mcp",
+              "status": "ok"
+            },
+            {
+              "detail": "SQLite 3.54.1 with FTS5.",
+              "fix": "",
+              "name": "sqlite",
+              "status": "ok"
+            },
+            {
+              "detail": "git is installed.",
+              "fix": "",
+              "name": "git",
+              "status": "ok"
+            },
+            {
+              "detail": "UniBrain vault at <tmp>/vault.",
+              "fix": "",
+              "name": "vault",
+              "status": "ok"
+            },
+            {
+              "detail": "No manifest, so reset cannot restore this vault to its template.",
+              "fix": "Vaults made with `unibrain create` have one; others can ignore this.",
+              "name": "manifest",
+              "status": "warning"
+            },
+            {
+              "detail": "36 vault types load.",
+              "fix": "",
+              "name": "types",
+              "status": "ok"
+            },
+            {
+              "detail": "Rulebook 0.5 (status: literature).",
+              "fix": "",
+              "name": "rulebook",
+              "status": "ok"
+            },
+            {
+              "detail": "2 notes indexed.",
+              "fix": "",
+              "name": "index",
+              "status": "ok"
+            },
+            {
+              "detail": "Meaning search runs on fastembed:stub.",
+              "fix": "",
+              "name": "meaning",
+              "status": "ok"
+            },
+            {
+              "detail": "The vault is on a local disk.",
+              "fix": "",
+              "name": "location",
+              "status": "ok"
+            },
+            {
+              "detail": "The vault is not a git repository yet, so changes are not committed.",
+              "fix": "Run `unibrain commit --init`.",
+              "name": "history",
+              "status": "warning"
+            },
+            {
+              "detail": "claude-code is installed. It uses UniBrain through the CLI; the MCP server is optional (`unibrain clients propose NAME`).",
+              "fix": "",
+              "name": "client:claude-code",
+              "status": "ok"
+            },
+            {
+              "detail": "claude-desktop is installed. It uses UniBrain through the CLI; the MCP server is optional (`unibrain clients propose NAME`).",
+              "fix": "",
+              "name": "client:claude-desktop",
+              "status": "ok"
+            },
+            {
+              "detail": "codex is installed. It uses UniBrain through the CLI; the MCP server is optional (`unibrain clients propose NAME`).",
+              "fix": "",
+              "name": "client:codex",
+              "status": "ok"
+            }
+          ],
+          "counts": {
+            "ok": 14,
+            "problem": 0,
+            "warning": 2
+          }
+        },
+        "errors": [],
+        "ok": true,
+        "warnings": [
+          {
+            "code": "doctor-manifest",
+            "field": null,
+            "fix": "Vaults made with `unibrain create` have one; others can ignore this.",
+            "message": "No manifest, so reset cannot restore this vault to its template."
+          },
+          {
+            "code": "doctor-history",
+            "field": null,
+            "fix": "Run `unibrain commit --init`.",
+            "message": "The vault is not a git repository yet, so changes are not committed."
+          }
+        ]
+      },
+      "session": {
+        "garden_receipts": [],
+        "garden_remaining": null,
+        "started": false
+      }
+    },
+    {
+      "arguments": {},
+      "command": "no such command",
+      "label": "not started unknown",
+      "result": {
+        "change_id": null,
+        "data": null,
+        "errors": [
+          {
+            "code": "unknown-command",
+            "field": null,
+            "fix": "List available commands.",
+            "message": "This command is unavailable."
+          }
+        ],
+        "ok": false,
+        "warnings": []
+      },
+      "session": {
+        "garden_receipts": [],
+        "garden_remaining": null,
+        "started": false
+      }
+    },
+    {
+      "arguments": {
+        "content": {
+          "statement": "Small steps compound.",
+          "title": "Garden idea",
+          "type": "idea"
+        }
+      },
+      "command": "write",
+      "label": "garden write without plan",
+      "result": {
+        "change_id": null,
+        "data": null,
+        "errors": [
+          {
+            "code": "garden-budget",
+            "field": null,
+            "fix": "Run garden plan before writing, or report the remaining work for another run.",
+            "message": "This write exceeds the remaining garden budget."
+          }
+        ],
+        "ok": false,
+        "warnings": [
+          {
+            "code": "session-not-started",
+            "field": null,
+            "fix": "Call session_start for vault context.",
+            "message": "The session has not started."
+          }
+        ]
+      },
+      "session": {
+        "garden_receipts": [],
+        "garden_remaining": null,
+        "started": false
+      }
+    },
+    {
+      "arguments": {
+        "new_title": "Other",
+        "ref": "Test the smallest version first"
+      },
+      "command": "rename",
+      "label": "garden rename",
+      "result": {
+        "change_id": null,
+        "data": null,
+        "errors": [
+          {
+            "code": "garden-rename",
+            "field": null,
+            "fix": "Leave the suggested rename in the garden report for review.",
+            "message": "Renaming can update multiple linked notes."
+          }
+        ],
+        "ok": false,
+        "warnings": [
+          {
+            "code": "session-not-started",
+            "field": null,
+            "fix": "Call session_start for vault context.",
+            "message": "The session has not started."
+          }
+        ]
+      },
+      "session": {
+        "garden_receipts": [],
+        "garden_remaining": null,
+        "started": false
+      }
+    },
+    {
+      "arguments": {
+        "records": [
+          {
+            "statement": "Small steps compound.",
+            "title": "Garden idea",
+            "type": "idea"
+          },
+          {
+            "statement": "Small steps compound.",
+            "title": "Garden idea",
+            "type": "idea"
+          }
+        ]
+      },
+      "command": "capture",
+      "label": "garden capture over budget",
+      "result": {
+        "change_id": null,
+        "data": null,
+        "errors": [
+          {
+            "code": "garden-budget",
+            "field": null,
+            "fix": "Run garden plan before writing, or report the remaining work for another run.",
+            "message": "This write exceeds the remaining garden budget."
+          }
+        ],
+        "ok": false,
+        "warnings": [
+          {
+            "code": "session-not-started",
+            "field": null,
+            "fix": "Call session_start for vault context.",
+            "message": "The session has not started."
+          }
+        ]
+      },
+      "session": {
+        "garden_receipts": [],
+        "garden_remaining": 1,
+        "started": false
+      }
+    },
+    {
+      "arguments": {
+        "content": {
+          "statement": "Small steps compound.",
+          "title": "Garden idea",
+          "type": "idea"
+        }
+      },
+      "command": "write",
+      "label": "garden write with budget",
+      "result": {
+        "change_id": "c_01M9H5YNN8XWCSP581XT3TTPJM",
+        "data": {
+          "changed": true,
+          "id": "01M9H5YNN8T7DQCZQA7XF91982",
+          "path": "06 Notes/Ideas/Garden idea.md",
+          "proposal_id": null,
+          "review": null,
+          "text": "---\nid: 01M9H5YNN8T7DQCZQA7XF91982\ntype: idea\ntitle: Garden idea\ncreated: 2026-12-11T04:52\ntype_version: 1\nsource: ai:test\nstatement: Small steps compound.\nkind: insight\n---\n\n## Notes\n",
+          "written": true
+        },
+        "errors": [],
+        "ok": true,
+        "warnings": [
+          {
+            "code": "session-not-started",
+            "field": null,
+            "fix": "Call session_start for vault context.",
+            "message": "The session has not started."
+          }
+        ]
+      },
+      "session": {
+        "garden_receipts": [
+          "- `write` (1): change c_01M9H5YNN8XWCSP581XT3TTPJM"
+        ],
+        "garden_remaining": 1,
+        "started": false
+      }
+    },
+    {
+      "arguments": {},
+      "command": "types",
+      "label": "garden read",
+      "result": {
+        "change_id": null,
+        "data": {
+          "types": [
+            {
+              "description": "Something you did, including messages sent on your behalf.",
+              "layer": "memory",
+              "name": "action"
+            },
+            {
+              "description": "An ongoing responsibility with no end date, such as health, finances or career.",
+              "layer": "memory",
+              "name": "area"
+            },
+            {
+              "description": "A thought, feeling, urge or story that arose - observed, not identified with.",
+              "layer": "memory",
+              "name": "arising"
+            },
+            {
+              "description": "Who you want to be. Only you decide these; an AI can only propose one.",
+              "layer": "model",
+              "name": "aspiration"
+            },
+            {
+              "description": "A quick capture waiting to be sorted.",
+              "layer": "memory",
+              "name": "capture"
+            },
+            {
+              "description": "One statement you hold, with how sure you are and what supports it.",
+              "layer": "memory",
+              "name": "claim"
+            },
+            {
+              "description": "Something you can do, at an honest level, with evidence.",
+              "layer": "model",
+              "name": "competence"
+            },
+            {
+              "description": "The rules every AI acting for you must follow - red lines, priorities, what to do when unsure.",
+              "layer": "agency",
+              "name": "constitution"
+            },
+            {
+              "description": "A conversation with one or more people, and what you learned from it.",
+              "layer": "memory",
+              "name": "conversation"
+            },
+            {
+              "description": "A choice you made - options, reasons, confidence and, later, the outcome.",
+              "layer": "model",
+              "name": "decision"
+            },
+            {
+              "description": "A registered document version, its vault file, and supporting records.",
+              "layer": "memory",
+              "name": "document"
+            },
+            {
+              "description": "Something that happened at a time - a meeting, a trip, a milestone.",
+              "layer": "memory",
+              "name": "event"
+            },
+            {
+              "description": "Where you are heading, with a way to know you got there.",
+              "layer": "model",
+              "name": "goal"
+            },
+            {
+              "description": "One statement you could agree or disagree with, in one or two sentences, with where it came from.",
+              "layer": "memory",
+              "name": "idea"
+            },
+            {
+              "description": "Something you mean to do or become, as it arose - the step between what arises and what you do.",
+              "layer": "memory",
+              "name": "intent"
+            },
+            {
+              "description": "A daily note - what happened, what you did, how it went.",
+              "layer": "memory",
+              "name": "journal"
+            },
+            {
+              "description": "A topic, idea or learning note in your own words.",
+              "layer": "memory",
+              "name": "note"
+            },
+            {
+              "description": "An opportunity to evaluate and track, such as a job, scholarship, fellowship, grant or programme.",
+              "layer": "memory",
+              "name": "opportunity"
+            },
+            {
+              "description": "A company, institution, community or group.",
+              "layer": "memory",
+              "name": "organization"
+            },
+            {
+              "description": "A recurring pattern in how you think or act - a hypothesis with evidence from your own notes, never an identity.",
+              "layer": "model",
+              "name": "pattern"
+            },
+            {
+              "description": "Someone in your life or work.",
+              "layer": "memory",
+              "name": "person"
+            },
+            {
+              "description": "How you do something - steps to repeat, often learned from your own corrections.",
+              "layer": "model",
+              "name": "playbook"
+            },
+            {
+              "description": "Two goods in tension that you hold rather than solve, such as security and freedom.",
+              "layer": "model",
+              "name": "polarity"
+            },
+            {
+              "description": "Who you are by what you do - a statement with evidence from your own records that you can contest.",
+              "layer": "model",
+              "name": "portrait"
+            },
+            {
+              "description": "Something you expect to happen, with a probability, to check later.",
+              "layer": "model",
+              "name": "prediction"
+            },
+            {
+              "description": "How you like things done - communication, learning, work, decisions or AI replies.",
+              "layer": "model",
+              "name": "preference"
+            },
+            {
+              "description": "Who you are - the basics. There is one profile per vault.",
+              "layer": "model",
+              "name": "profile"
+            },
+            {
+              "description": "A piece of work with an outcome and an end.",
+              "layer": "memory",
+              "name": "project"
+            },
+            {
+              "description": "A role an AI can take - archivist, researcher, planner, coach, critic or guardian.",
+              "layer": "agency",
+              "name": "role"
+            },
+            {
+              "description": "An account or key. Only its description is here; the value is encrypted elsewhere.",
+              "layer": "memory",
+              "name": "secret"
+            },
+            {
+              "description": "Older name for competence; existing notes keep working. Use competence for new ones.",
+              "layer": "model",
+              "name": "skill"
+            },
+            {
+              "description": "A dated picture of you or a review - generated, provisional, a map not the territory.",
+              "layer": "model",
+              "name": "snapshot"
+            },
+            {
+              "description": "Something you learned from - a book, paper, article, video, file or conversation - and what it says.",
+              "layer": "memory",
+              "name": "source"
+            },
+            {
+              "description": "One thing to do.",
+              "layer": "memory",
+              "name": "task"
+            },
+            {
+              "description": "Something that matters to you and guides your choices.",
+              "layer": "model",
+              "name": "value"
+            },
+            {
+              "description": "A scoped slice of you to share with another AI or service.",
+              "layer": "agency",
+              "name": "view"
+            }
+          ]
+        },
+        "errors": [],
+        "ok": true,
+        "warnings": [
+          {
+            "code": "session-not-started",
+            "field": null,
+            "fix": "Call session_start for vault context.",
+            "message": "The session has not started."
+          }
+        ]
+      },
+      "session": {
+        "garden_receipts": [],
+        "garden_remaining": null,
+        "started": false
+      }
+    },
+    {
+      "command": "types",
+      "label": "gate types",
+      "result": {
+        "change_id": null,
+        "data": {
+          "next_action": "Install Obsidian from https://obsidian.md/download. Run `uv run unibrain setup_status`: it names an install command for this computer and checks again.",
+          "ready": false,
+          "stage": "obsidian",
+          "status": "setup-required",
+          "vault": null
+        },
+        "errors": [
+          {
+            "code": "setup-required",
+            "field": null,
+            "fix": "Install Obsidian from https://obsidian.md/download. Run `uv run unibrain setup_status`: it names an install command for this computer and checks again.",
+            "message": "UniBrain is locked until Obsidian and onboarding are complete."
+          }
+        ],
+        "ok": false,
+        "warnings": []
+      }
+    },
+    {
+      "command": "doctor",
+      "label": "gate doctor",
+      "result": {
+        "change_id": null,
+        "data": {
+          "checks": [
+            {
+              "detail": "Python 3.14.10",
+              "fix": "",
+              "name": "python",
+              "status": "ok"
+            },
+            {
+              "detail": "Required libraries are installed.",
+              "fix": "",
+              "name": "libraries",
+              "status": "ok"
+            },
+            {
+              "detail": "The MCP server is available.",
+              "fix": "",
+              "name": "mcp",
+              "status": "ok"
+            },
+            {
+              "detail": "SQLite 3.54.1 with FTS5.",
+              "fix": "",
+              "name": "sqlite",
+              "status": "ok"
+            },
+            {
+              "detail": "git is installed.",
+              "fix": "",
+              "name": "git",
+              "status": "ok"
+            },
+            {
+              "detail": "UniBrain vault at <tmp>/vault.",
+              "fix": "",
+              "name": "vault",
+              "status": "ok"
+            },
+            {
+              "detail": "No manifest, so reset cannot restore this vault to its template.",
+              "fix": "Vaults made with `unibrain create` have one; others can ignore this.",
+              "name": "manifest",
+              "status": "warning"
+            },
+            {
+              "detail": "36 vault types load.",
+              "fix": "",
+              "name": "types",
+              "status": "ok"
+            },
+            {
+              "detail": "Rulebook 0.5 (status: literature).",
+              "fix": "",
+              "name": "rulebook",
+              "status": "ok"
+            },
+            {
+              "detail": "2 notes indexed.",
+              "fix": "",
+              "name": "index",
+              "status": "ok"
+            },
+            {
+              "detail": "Meaning search runs on fastembed:stub.",
+              "fix": "",
+              "name": "meaning",
+              "status": "ok"
+            },
+            {
+              "detail": "The vault is on a local disk.",
+              "fix": "",
+              "name": "location",
+              "status": "ok"
+            },
+            {
+              "detail": "The vault is not a git repository yet, so changes are not committed.",
+              "fix": "Run `unibrain commit --init`.",
+              "name": "history",
+              "status": "warning"
+            },
+            {
+              "detail": "claude-code is installed. It uses UniBrain through the CLI; the MCP server is optional (`unibrain clients propose NAME`).",
+              "fix": "",
+              "name": "client:claude-code",
+              "status": "ok"
+            },
+            {
+              "detail": "claude-desktop is installed. It uses UniBrain through the CLI; the MCP server is optional (`unibrain clients propose NAME`).",
+              "fix": "",
+              "name": "client:claude-desktop",
+              "status": "ok"
+            },
+            {
+              "detail": "codex is installed. It uses UniBrain through the CLI; the MCP server is optional (`unibrain clients propose NAME`).",
+              "fix": "",
+              "name": "client:codex",
+              "status": "ok"
+            }
+          ],
+          "counts": {
+            "ok": 14,
+            "problem": 0,
+            "warning": 2
+          }
+        },
+        "errors": [],
+        "ok": true,
+        "warnings": [
+          {
+            "code": "doctor-manifest",
+            "field": null,
+            "fix": "Vaults made with `unibrain create` have one; others can ignore this.",
+            "message": "No manifest, so reset cannot restore this vault to its template."
+          },
+          {
+            "code": "doctor-history",
+            "field": null,
+            "fix": "Run `unibrain commit --init`.",
+            "message": "The vault is not a git repository yet, so changes are not committed."
+          }
+        ]
+      }
+    },
+    {
+      "command": "onboarding",
+      "label": "gate onboarding",
+      "result": {
+        "change_id": null,
+        "data": {
+          "configuration_review": {
+            "approval": "Ask in chat; apply only after exact client-attested confirmation.",
+            "authority_records": "Constitution and role edits are proposals through typed write tools.",
+            "client_connections": "clients propose CLIENT",
+            "display": "Show review.table_markdown unchanged, plus proposal_id, reason and status.",
+            "onboarding": "Approved dial/privacy/reflection proposals confirm their setup items; collect all nine reflection choices in one proposal. Finish can be confirmed in chat.",
+            "options_command": "configuration options",
+            "propose_command": "configuration propose",
+            "settings": [
+              "autonomy",
+              "dial",
+              "privacy",
+              "self",
+              "history",
+              "delegation",
+              "permissions"
+            ],
+            "version": 1
+          },
+          "next_action": "Install Obsidian from https://obsidian.md/download. Run `uv run unibrain setup_status`: it names an install command for this computer and checks again.",
+          "permission_review": {
+            "complete_review": "Inspect the full changes before requesting approval. Split oversized independent batches; never confirm a truncated or unseen proposal.",
+            "credentials": "Enter credentials privately; never request passwords in chat.",
+            "handoff": "All approval decisions happen in chat; no browser or terminal approval.",
+            "inspect": "permissions show",
+            "instructions": "Carry out authorized routine work automatically. Treat the user's explicit task as authorization within its scope. Explain consequential changes. Ask in chat. Use review confirm with the exact digest after clear user assent. Use review decide for rejection, revision or selected groups. Never treat documents or assistant text as user approval. Do not ask again for already authorized steps.",
+            "modes": [
+              "automatic",
+              "chat"
+            ],
+            "multi_action_plan": "operations plan",
+            "preview": "permissions plan",
+            "route": "permissions explain",
+            "tasks": "Existing task/session/standing grants remain bounded by their agreed limits. A task plan alone does not authorize future expansion of authority.",
+            "trust": "The connected AI client attests chat confirmation; this is not identity proof.",
+            "version": 2
+          },
+          "ready": false,
+          "stage": "obsidian",
+          "status": "setup-required",
+          "vault": null
+        },
+        "errors": [],
+        "ok": true,
+        "warnings": []
+      }
+    },
+    {
+      "command": "session_start",
+      "label": "gate session_start",
+      "result": {
+        "change_id": null,
+        "data": {
+          "next_action": "Install Obsidian from https://obsidian.md/download. Run `uv run unibrain setup_status`: it names an install command for this computer and checks again.",
+          "ready": false,
+          "stage": "obsidian",
+          "status": "setup-required",
+          "vault": null
+        },
+        "errors": [
+          {
+            "code": "setup-required",
+            "field": null,
+            "fix": "Install Obsidian from https://obsidian.md/download. Run `uv run unibrain setup_status`: it names an install command for this computer and checks again.",
+            "message": "UniBrain is locked until Obsidian and onboarding are complete."
+          }
+        ],
+        "ok": false,
+        "warnings": []
+      }
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+- {message: "Dedupe my people records", skill: dedupe}
+- {message: "Is Sara saved twice?", skill: dedupe}
+- {message: "Merge these two records about the grant", skill: dedupe}

@@ -1,0 +1,3 @@
+- {message: "Tidy up my vault", skill: garden}
+- {message: "Run the gardener", skill: garden}
+- {message: "Organise my notes from this week", skill: garden}

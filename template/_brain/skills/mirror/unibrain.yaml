@@ -1,0 +1,11 @@
+id: "SK11"
+tools: ["session_start", "mirror"]
+writes: []
+outbound: false
+risk: "low"
+wave: 2
+
+# Routing: a message matching a trigger suggests this skill; the lower rank comes first.
+triggers:
+- rank: 100
+  pattern: '\b(?:reflect .* back|think out loud|mirror mode|mirror my|just listen|let me vent|hear myself think|play back what i)\b'

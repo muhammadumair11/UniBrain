@@ -1,0 +1,4 @@
+tools: ["session_start", "template", "find", "read", "resolve_people", "capture"]
+writes: ["idea", "note", "source"]
+outbound: false
+risk: "low"

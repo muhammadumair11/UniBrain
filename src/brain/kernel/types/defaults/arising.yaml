@@ -1,0 +1,13 @@
+type: arising
+version: 1
+layer: memory
+description: A thought, feeling, urge or story that arose - observed, not identified with.
+folder: "08 Journal/Arisings"
+filename: "{date} {time} {title}"
+fields:
+  kind: {kind: enum, required: true, values: [thought, feeling, urge, judgment, story, sensation]}
+  intensity: {kind: integer, min: 1, max: 5}
+  context: {kind: text, description: "What was happening"}
+  layer: {kind: enum, values: [body, energy, mind, discernment, ease], description: "Optional five-sheaths lens"}
+  occurred: {kind: datetime}
+sections: [What arose]

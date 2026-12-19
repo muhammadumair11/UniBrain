@@ -1,0 +1,13 @@
+type: preference
+version: 1
+layer: model
+description: How you like things done - communication, learning, work, decisions or AI replies.
+folder: "01 Me/Preferences"
+filename: "{title}"
+fields:
+  domain: {kind: enum, required: true, values: [communication, learning, work, decisions, ai, lifestyle, other]}
+  statement: {kind: text, required: true}
+  inferred: {kind: boolean, default: false, description: "True if inferred by an AI"}
+  evidence: {kind: relation, relation: evidenced_by, targets: ["*"], list: true}
+  expires: {kind: date, description: "When an inferred preference must be re-checked"}
+sections: [Notes]

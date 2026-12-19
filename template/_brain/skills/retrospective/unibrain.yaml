@@ -1,0 +1,11 @@
+id: "SK40"
+family: "work"
+tools: ["session_start", "find", "context", "read", "write", "link"]
+writes: ["playbook", "preference", "task"]
+outbound: false
+risk: "low"
+
+# Routing: a message matching a trigger suggests this skill; the lower rank comes first.
+triggers:
+- rank: 500
+  pattern: '\b(?:retrospective|post[- ]mortem|lessons learned from)\b'

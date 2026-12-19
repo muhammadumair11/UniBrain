@@ -1,0 +1,3 @@
+- {message: "Give me my daily brief", skill: daily-brief}
+- {message: "What needs my attention today?", skill: daily-brief}
+- {message: "Morning briefing please", skill: daily-brief}

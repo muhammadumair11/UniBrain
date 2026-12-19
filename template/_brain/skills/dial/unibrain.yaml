@@ -1,0 +1,11 @@
+id: "SK26"
+tools: ["dial show", "dial set"]
+writes: []
+outbound: false
+risk: "low"
+wave: 3
+
+# Routing: a message matching a trigger suggests this skill; the lower rank comes first.
+triggers:
+- rank: 70
+  pattern: '\b(?:be more creative|be stricter|stop disagreeing|critic dial|criticism level|turn down the critic|creative mode|less blunt|more direct)\b'

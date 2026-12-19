@@ -1,0 +1,37 @@
+name: UniBrain behavioral evaluation
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: Inspect model identifier
+        default: openai/gpt-4.1-mini
+        type: string
+        required: true
+permissions:
+  contents: read
+jobs:
+  behavioral:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked --group evals
+      - name: Run isolated conversations
+        env:
+          MODEL: ${{ inputs.model }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          uv run --group evals inspect eval tests/evals/task.py --model "$MODEL" --max-samples 2 --log-dir eval-logs
+      - name: Require every conversation to pass
+        if: always()
+        env:
+          MODEL: ${{ inputs.model }}
+        run: |
+          set -o pipefail
+          uv run --group evals python tests/evals/gate.py --model "$MODEL" eval-logs/*.eval | tee behavior-report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: behavioral-summary
+          path: behavior-report.json

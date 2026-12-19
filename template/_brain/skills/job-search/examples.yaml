@@ -1,0 +1,3 @@
+- {message: "Show my job search pipeline", skill: job-search}
+- {message: "Update my job hunt tracker", skill: job-search}
+- {message: "Which roles in my job search need a follow-up?", skill: job-search}

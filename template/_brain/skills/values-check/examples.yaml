@@ -1,0 +1,3 @@
+- {message: "Does this offer fit my values?", skill: values-check}
+- {message: "Is moving abroad in line with my values?", skill: values-check}
+- {message: "Values check on taking the second job", skill: values-check}

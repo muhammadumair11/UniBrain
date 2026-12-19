@@ -1,0 +1,3 @@
+- {message: "Outline my essay on habits", skill: essay-outline}
+- {message: "Help me structure my argument about remote work", skill: essay-outline}
+- {message: "Essay outline for my talk on AI", skill: essay-outline}

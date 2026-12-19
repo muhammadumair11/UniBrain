@@ -1,0 +1,3 @@
+- {message: "Let's wrap up the day", skill: end-of-day}
+- {message: "Run my shutdown routine", skill: end-of-day}
+- {message: "What should I carry over to tomorrow?", skill: end-of-day}

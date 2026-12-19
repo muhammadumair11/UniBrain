@@ -1,0 +1,23 @@
+id: SK27
+tools:
+- "session_start"
+- "review list"
+- "review show"
+- "permissions explain"
+- "review confirm"
+- "review cancel"
+- "review wait"
+- "review renew"
+- "operations show"
+- "operations report"
+- "review decide"
+- "action decide"
+writes: []
+outbound: false
+risk: medium
+wave: 3
+
+# Routing: a message matching a trigger suggests this skill; the lower rank comes first.
+triggers:
+- rank: 50
+  pattern: '\b(?:review queue|pending proposals?|awaiting|waiting for me)\b|\bneeds? my approval\b|\b(?:needs?|pending)\b.*\b(?:sign-off|approval)\b'

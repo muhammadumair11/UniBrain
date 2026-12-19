@@ -1,0 +1,4 @@
+# open | standard | strict. Choose strict if you hold other people's data under a duty
+# of care (health, law, government): AI clients then never see confidential notes, AI changes
+# to people wait for you, and sharing views is off.
+profile: open

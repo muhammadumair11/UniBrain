@@ -1,0 +1,3 @@
+- {message: "Should I do my taxes myself?", skill: specialist}
+- {message: "Should I build the front end or ask someone?", skill: specialist}
+- {message: "Is this something I should hire for?", skill: specialist}

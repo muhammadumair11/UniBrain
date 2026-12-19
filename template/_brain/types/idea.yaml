@@ -1,0 +1,13 @@
+type: idea
+version: 1
+layer: memory
+description: One statement you could agree or disagree with, in one or two sentences, with where it came from.
+folder: "06 Notes/Ideas"
+filename: "{title}"
+fields:
+  statement: {kind: text, required: true, max_length: 400, description: "The idea itself, in one or two sentences"}
+  kind: {kind: enum, values: [fact, belief, insight, question, plan], default: insight}
+  from_source: {kind: relation, relation: from_source, targets: ["*"], description: "Where it came from: a source, conversation, note or event"}
+  confidence: {kind: number, min: 0, max: 1}
+  about: {kind: relation, relation: about, targets: ["*"], list: true}
+sections: [Notes]

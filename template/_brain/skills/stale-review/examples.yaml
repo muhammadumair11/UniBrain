@@ -1,0 +1,3 @@
+- {message: "Which of my notes have gone stale?", skill: stale-review}
+- {message: "Which projects have gone quiet?", skill: stale-review}
+- {message: "Show outdated notes I should review", skill: stale-review}

@@ -1,0 +1,11 @@
+id: "SK53"
+family: "reflection"
+tools: ["session_start", "find", "read", "context", "write", "link"]
+writes: ["note", "decision"]
+outbound: false
+risk: "low"
+
+# Routing: a message matching a trigger suggests this skill; the lower rank comes first.
+triggers:
+- rank: 630
+  pattern: '\b(?:fit my values|in line with my values|values check)\b'

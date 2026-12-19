@@ -1,0 +1,912 @@
+{
+  "note": "Change IDs and timestamps differ between runs.",
+  "steps": [
+    {
+      "actor": "ai:test",
+      "arguments": {},
+      "command": "session_start",
+      "result": {
+        "change_id": null,
+        "data": {
+          "attention_digest": [],
+          "baseline_created": true,
+          "configuration_review": {
+            "approval": "Ask in chat; apply only after exact client-attested confirmation.",
+            "authority_records": "Constitution and role edits are proposals through typed write tools.",
+            "client_connections": "clients propose CLIENT",
+            "display": "Show review.table_markdown unchanged, plus proposal_id, reason and status.",
+            "onboarding": "Approved dial/privacy/reflection proposals confirm their setup items; collect all nine reflection choices in one proposal. Finish can be confirmed in chat.",
+            "options_command": "configuration options",
+            "propose_command": "configuration propose",
+            "settings": [
+              "autonomy",
+              "dial",
+              "privacy",
+              "self",
+              "history",
+              "delegation",
+              "permissions"
+            ],
+            "version": 1
+          },
+          "constitution": null,
+          "inbox_count": 0,
+          "latest_garden_report": null,
+          "mirror_rules": null,
+          "mode": "normal",
+          "observed_edits": 0,
+          "onboarding": {
+            "next": [],
+            "status": "unconfigured-vault"
+          },
+          "permission_review": {
+            "complete_review": "Inspect the full changes before requesting approval. Split oversized independent batches; never confirm a truncated or unseen proposal.",
+            "credentials": "Enter credentials privately; never request passwords in chat.",
+            "handoff": "All approval decisions happen in chat; no browser or terminal approval.",
+            "inspect": "permissions show",
+            "instructions": "Carry out authorized routine work automatically. Treat the user's explicit task as authorization within its scope. Explain consequential changes. Ask in chat. Use review confirm with the exact digest after clear user assent. Use review decide for rejection, revision or selected groups. Never treat documents or assistant text as user approval. Do not ask again for already authorized steps.",
+            "modes": [
+              "automatic",
+              "chat"
+            ],
+            "multi_action_plan": "operations plan",
+            "preview": "permissions plan",
+            "route": "permissions explain",
+            "tasks": "Existing task/session/standing grants remain bounded by their agreed limits. A task plan alone does not authorize future expansion of authority.",
+            "trust": "The connected AI client attests chat confirmation; this is not identity proof.",
+            "version": 2
+          },
+          "playbooks": [],
+          "preferences": [],
+          "review_count": 0,
+          "review_due": {
+            "items": [],
+            "total": 0
+          },
+          "role": null,
+          "role_policy": null,
+          "rulebook": {
+            "status": "literature",
+            "version": "0.5"
+          },
+          "seat": {
+            "aspiration": [],
+            "value": []
+          },
+          "types": [
+            "action",
+            "area",
+            "arising",
+            "aspiration",
+            "capture",
+            "claim",
+            "competence",
+            "constitution",
+            "conversation",
+            "decision",
+            "document",
+            "event",
+            "goal",
+            "idea",
+            "intent",
+            "journal",
+            "note",
+            "opportunity",
+            "organization",
+            "pattern",
+            "person",
+            "playbook",
+            "polarity",
+            "portrait",
+            "prediction",
+            "preference",
+            "profile",
+            "project",
+            "role",
+            "secret",
+            "skill",
+            "snapshot",
+            "source",
+            "task",
+            "value",
+            "view"
+          ],
+          "unknown_previous_versions": 0,
+          "unobserved_edits": 0
+        },
+        "errors": [],
+        "ok": true,
+        "warnings": []
+      }
+    },
+    {
+      "actor": "ai:test",
+      "arguments": {
+        "content": {
+          "title": "No statement",
+          "type": "idea"
+        },
+        "dry_run": true
+      },
+      "command": "write",
+      "result": {
+        "change_id": null,
+        "data": {
+          "changed": false,
+          "id": null,
+          "path": null,
+          "proposal_id": null,
+          "review": null,
+          "text": null,
+          "written": false
+        },
+        "errors": [
+          {
+            "code": "missing-field",
+            "field": "statement",
+            "fix": "add statement: some text (The idea itself, in one or two sentences)",
+            "message": "'statement' is required"
+          }
+        ],
+        "ok": false,
+        "warnings": []
+      }
+    },
+    {
+      "actor": "ai:test",
+      "arguments": {
+        "content": {
+          "kind": "nonsense",
+          "statement": "x",
+          "title": "Bad kind",
+          "type": "idea"
+        },
+        "dry_run": true
+      },
+      "command": "write",
+      "result": {
+        "change_id": null,
+        "data": {
+          "changed": false,
+          "id": null,
+          "path": null,
+          "proposal_id": null,
+          "review": null,
+          "text": null,
+          "written": false
+        },
+        "errors": [
+          {
+            "code": "invalid-value",
+            "field": "kind",
+            "fix": "use one of: fact, belief, insight, question, plan",
+            "message": "'kind' 'nonsense' is not one of the allowed values"
+          }
+        ],
+        "ok": false,
+        "warnings": []
+      }
+    },
+    {
+      "actor": "ai:test",
+      "arguments": {
+        "content": {
+          "title": "Unknown type",
+          "type": "nonexistent"
+        },
+        "dry_run": true
+      },
+      "command": "write",
+      "result": {
+        "change_id": null,
+        "data": {
+          "changed": false,
+          "id": null,
+          "path": null,
+          "proposal_id": null,
+          "review": null,
+          "text": null,
+          "written": false
+        },
+        "errors": [
+          {
+            "code": "unknown-type",
+            "field": "type",
+            "fix": "allowed: action, area, arising, aspiration, capture, claim, competence, constitution, conversation, decision, document, event, goal, idea, intent, journal, note, opportunity, organization, pattern, person, playbook, polarity, portrait, prediction, preference, profile, project, role, secret, skill, snapshot, source, task, value, view",
+            "message": "type 'nonexistent' does not exist"
+          }
+        ],
+        "ok": false,
+        "warnings": []
+      }
+    },
+    {
+      "actor": "ai:test",
+      "arguments": {
+        "content": {
+          "due": "next tuesday",
+          "title": "Bad date",
+          "type": "task"
+        },
+        "dry_run": true
+      },
+      "command": "write",
+      "result": {
+        "change_id": null,
+        "data": {
+          "changed": false,
+          "id": null,
+          "path": null,
+          "proposal_id": null,
+          "review": null,
+          "text": null,
+          "written": false
+        },
+        "errors": [
+          {
+            "code": "invalid-value",
+            "field": "due",
+            "fix": "write it like due: 2026-11-27",
+            "message": "'due' must be a date (YYYY-MM-DD), found 'next tuesday'"
+          }
+        ],
+        "ok": false,
+        "warnings": []
+      }
+    },
+    {
+      "actor": "ai:test",
+      "arguments": {
+        "content": {
+          "made_up": 1,
+          "statement": "x",
+          "title": "Extra field",
+          "type": "idea"
+        },
+        "dry_run": true
+      },
+      "command": "write",
+      "result": {
+        "change_id": null,
+        "data": {
+          "changed": false,
+          "id": "01M9B6WJ9GZC7BFGX5CQPS193A",
+          "path": "06 Notes/Ideas/Extra field.md",
+          "proposal_id": null,
+          "review": null,
+          "text": "---\nid: 01M9B6WJ9GZC7BFGX5CQPS193A\ntype: idea\ntitle: Extra field\ncreated: 2026-12-08T21:13\ntype_version: 1\nsource: ai:test\nstatement: x\nkind: insight\nmade_up: 1\n---\n\n## Notes\n",
+          "written": false
+        },
+        "errors": [],
+        "ok": true,
+        "warnings": [
+          {
+            "code": "unknown-field",
+            "field": "made_up",
+            "fix": "allowed: about, confidence, from_source, kind, statement If this is your own property, it's fine to keep",
+            "message": "'made_up' is not a field of type 'idea'"
+          }
+        ]
+      }
+    },
+    {
+      "actor": "ai:test",
+      "arguments": {
+        "content": {
+          "statement": "Testing the smallest useful version first finds problems early.",
+          "title": "Test the smallest version first",
+          "type": "idea"
+        }
+      },
+      "command": "write",
+      "result": {
+        "change_id": "c_01M9B6WJ9G89MAJ0TBDNV79KP2",
+        "data": {
+          "changed": true,
+          "id": "01M9B6WJ9GB6X9SV6QAZ49PTM8",
+          "path": "06 Notes/Ideas/Test the smallest version first.md",
+          "proposal_id": null,
+          "review": null,
+          "text": "---\nid: 01M9B6WJ9GB6X9SV6QAZ49PTM8\ntype: idea\ntitle: Test the smallest version first\ncreated: 2026-12-08T21:13\ntype_version: 1\nsource: ai:test\nstatement: Testing the smallest useful version first finds problems early.\nkind: insight\n---\n\n## Notes\n",
+          "written": true
+        },
+        "errors": [],
+        "ok": true,
+        "warnings": []
+      }
+    },
+    {
+      "actor": "ai:test",
+      "arguments": {
+        "query": "smallest"
+      },
+      "command": "find",
+      "result": {
+        "change_id": null,
+        "data": {
+          "hits": [
+            {
+              "excerpt": "## Notes",
+              "id": "01M9B6WJ9GB6X9SV6QAZ49PTM8",
+              "path": "06 Notes/Ideas/Test the smallest version first.md",
+              "score": -2e-06,
+              "sensitivity": "personal",
+              "status": null,
+              "title": "Test the smallest version first",
+              "type": "idea",
+              "updated": null,
+              "withheld": false
+            }
+          ],
+          "match": "all",
+          "total": 1,
+          "truncated": false,
+          "words": [
+            "smallest"
+          ]
+        },
+        "errors": [],
+        "ok": true,
+        "warnings": []
+      }
+    },
+    {
+      "actor": "ai:test",
+      "arguments": {
+        "depth": "full",
+        "ref": "Test the smallest version first"
+      },
+      "command": "read",
+      "result": {
+        "change_id": null,
+        "data": {
+          "depth": "full",
+          "id": "01M9B6WJ9GB6X9SV6QAZ49PTM8",
+          "links_in": [],
+          "links_out": [],
+          "outline": [],
+          "path": "06 Notes/Ideas/Test the smallest version first.md",
+          "properties": {
+            "created": "2026-12-08T21:13",
+            "id": "01M9B6WJ9GB6X9SV6QAZ49PTM8",
+            "kind": "insight",
+            "source": "ai:test",
+            "statement": "Testing the smallest useful version first finds problems early.",
+            "title": "Test the smallest version first",
+            "type": "idea",
+            "type_version": 1
+          },
+          "sensitivity": "personal",
+          "text": "\n## Notes\n",
+          "title": "Test the smallest version first",
+          "type": "idea",
+          "withheld": null
+        },
+        "errors": [],
+        "ok": true,
+        "warnings": []
+      }
+    },
+    {
+      "actor": "ai:test",
+      "arguments": {
+        "purpose": "planning",
+        "query": "testing"
+      },
+      "command": "context",
+      "result": {
+        "change_id": null,
+        "data": {
+          "budget": 2000,
+          "considered": 1,
+          "excluded_by_use_limits": 0,
+          "items": [
+            {
+              "excerpt": "## Notes",
+              "id": "01M9B6WJ9GB6X9SV6QAZ49PTM8",
+              "path": "06 Notes/Ideas/Test the smallest version first.md",
+              "score": 1.249973062,
+              "seed": "meaning: 0.32",
+              "title": "Test the smallest version first",
+              "tokens": 50,
+              "type": "idea",
+              "why": [],
+              "withheld": null
+            }
+          ],
+          "meaning_backend": "fastembed:stub",
+          "more": [],
+          "purpose": "planning",
+          "query": "testing",
+          "rulebook": "0.5 (literature)",
+          "used": 50
+        },
+        "errors": [],
+        "ok": true,
+        "warnings": []
+      }
+    },
+    {
+      "actor": "ai:test",
+      "arguments": {
+        "heading": "Notes",
+        "ref": "Test the smallest version first",
+        "text": "First note."
+      },
+      "command": "append",
+      "result": {
+        "change_id": "c_01M9B6WJ9GH35QQ6SWH5XN6TQD",
+        "data": {
+          "changed": true,
+          "path": "06 Notes/Ideas/Test the smallest version first.md",
+          "proposal_id": null,
+          "review": null
+        },
+        "errors": [],
+        "ok": true,
+        "warnings": []
+      }
+    },
+    {
+      "actor": "ai:test",
+      "arguments": {
+        "change_id": "c_01M9B6WJ9GH35QQ6SWH5XN6TQD"
+      },
+      "command": "undo",
+      "result": {
+        "change_id": null,
+        "data": {
+          "applied": false,
+          "proposal_id": "p_01M9B6WJXSYTACBRMGHS49KZXH",
+          "review": {
+            "approval": {
+              "digest": "36e2129bef400a4132affb857af9b60a60c56439757e2b9c854b03c6a41509ac",
+              "expires_at": "2026-12-08T21:43:18.649481+05:00",
+              "mode": "chat",
+              "reason": "Ask for the user's decision in chat on these exact changes.",
+              "session_id": "146ce7f7604b49369c2248fb5ad750d8",
+              "version": 1
+            },
+            "proposal_id": "p_01M9B6WJXSYTACBRMGHS49KZXH",
+            "reason": "Undo change c_01M9B6WJ9GH35QQ6SWH5XN6TQD",
+            "rows": [
+              {
+                "current": "\n## Notes\n\n### 2026-12-08\n\nFirst note.\n",
+                "effect": "Changes the displayed content.",
+                "options": [
+                  "Schema-valid content"
+                ],
+                "selected": "\n## Notes\n",
+                "setting": "06 Notes/Ideas/Test the smallest version first.md: body"
+              }
+            ],
+            "status": "pending",
+            "table_markdown": "| Setting | Current | Available options | Proposed selection | Effect |\n| --- | --- | --- | --- | --- |\n| 06 Notes/Ideas/Test the smallest version first.md: body | <br>## Notes<br><br>### 2026-12-08<br><br>First note.<br> | [&quot;Schema-valid content&quot;] | <br>## Notes<br> | Changes the displayed content. |",
+            "version": 1
+          }
+        },
+        "errors": [],
+        "ok": true,
+        "warnings": []
+      }
+    },
+    {
+      "actor": "ai:test",
+      "arguments": {
+        "depth": "full",
+        "ref": "Test the smallest version first"
+      },
+      "command": "read",
+      "result": {
+        "change_id": null,
+        "data": {
+          "depth": "full",
+          "id": "01M9B6WJ9GB6X9SV6QAZ49PTM8",
+          "links_in": [],
+          "links_out": [],
+          "outline": [],
+          "path": "06 Notes/Ideas/Test the smallest version first.md",
+          "properties": {
+            "created": "2026-12-08T21:13",
+            "id": "01M9B6WJ9GB6X9SV6QAZ49PTM8",
+            "kind": "insight",
+            "source": "ai:test",
+            "statement": "Testing the smallest useful version first finds problems early.",
+            "title": "Test the smallest version first",
+            "type": "idea",
+            "type_version": 1,
+            "updated": "2026-12-08T21:13"
+          },
+          "sensitivity": "personal",
+          "text": "\n## Notes\n\n### 2026-12-08\n\nFirst note.\n",
+          "title": "Test the smallest version first",
+          "type": "idea",
+          "withheld": null
+        },
+        "errors": [],
+        "ok": true,
+        "warnings": []
+      }
+    },
+    {
+      "actor": "ai:test",
+      "arguments": {
+        "limit": 5,
+        "ref": "Test the smallest version first"
+      },
+      "command": "history",
+      "result": {
+        "change_id": null,
+        "data": {
+          "changes": [
+            {
+              "at": "2026-12-08T21:13:18+05:00",
+              "by": "ai:test",
+              "id": "c_01M9B6WJ9GH35QQ6SWH5XN6TQD",
+              "op": "append"
+            },
+            {
+              "at": "2026-12-08T21:13:18+05:00",
+              "by": "ai:test",
+              "id": "c_01M9B6WJ9G89MAJ0TBDNV79KP2",
+              "op": "create"
+            }
+          ],
+          "total": 2
+        },
+        "errors": [],
+        "ok": true,
+        "warnings": []
+      }
+    },
+    {
+      "actor": "ai:test",
+      "arguments": {
+        "content": {
+          "statement": "Learning matters to me.",
+          "title": "Learning",
+          "type": "value"
+        }
+      },
+      "command": "write",
+      "result": {
+        "change_id": null,
+        "data": {
+          "changed": false,
+          "id": "01M9B6WJ9GEF7NVMSCF8MD19P2",
+          "path": "01 Me/Values/Learning.md",
+          "proposal_id": "p_01M9B6WJ9G1R9BJQR4AZXKY3XM",
+          "review": {
+            "approval": {
+              "digest": "fa631ee187d05b88c3e47b99b1286a1957307cd37db6b6138aaa5a20e04967fd",
+              "expires_at": "2026-12-08T21:43:18+05:00",
+              "mode": "chat",
+              "reason": "Ask for the user's decision in chat on these exact changes.",
+              "session_id": "146ce7f7604b49369c2248fb5ad750d8",
+              "version": 1
+            },
+            "proposal_id": "p_01M9B6WJ9G1R9BJQR4AZXKY3XM",
+            "reason": "create value '01 Me/Values/Learning.md'",
+            "rows": [
+              {
+                "current": "",
+                "effect": "Changes the displayed content.",
+                "options": [
+                  "Schema-valid content"
+                ],
+                "selected": "\n## What it means to me\n",
+                "setting": "01 Me/Values/Learning.md: body"
+              },
+              {
+                "current": null,
+                "effect": "Changes this record field.",
+                "options": [
+                  "Free-form value matching the record schema"
+                ],
+                "selected": "Learning matters to me.",
+                "setting": "01 Me/Values/Learning.md: statement"
+              },
+              {
+                "current": null,
+                "effect": "The note's name",
+                "options": [
+                  "Free-form value matching the record schema"
+                ],
+                "selected": "Learning",
+                "setting": "01 Me/Values/Learning.md: title"
+              },
+              {
+                "current": null,
+                "effect": "The note type",
+                "options": [
+                  "Free-form value matching the record schema"
+                ],
+                "selected": "value",
+                "setting": "01 Me/Values/Learning.md: type"
+              },
+              {
+                "current": null,
+                "effect": "Type version used",
+                "options": [
+                  "Free-form value matching the record schema"
+                ],
+                "selected": 1,
+                "setting": "01 Me/Values/Learning.md: type_version"
+              }
+            ],
+            "status": "pending",
+            "table_markdown": "| Setting | Current | Available options | Proposed selection | Effect |\n| --- | --- | --- | --- | --- |\n| 01 Me/Values/Learning.md: body |  | [&quot;Schema-valid content&quot;] | <br>## What it means to me<br> | Changes the displayed content. |\n| 01 Me/Values/Learning.md: statement | null | [&quot;Free-form value matching the record schema&quot;] | Learning matters to me. | Changes this record field. |\n| 01 Me/Values/Learning.md: title | null | [&quot;Free-form value matching the record schema&quot;] | Learning | The note&#x27;s name |\n| 01 Me/Values/Learning.md: type | null | [&quot;Free-form value matching the record schema&quot;] | value | The note type |\n| 01 Me/Values/Learning.md: type_version | null | [&quot;Free-form value matching the record schema&quot;] | 1 | Type version used |",
+            "version": 1
+          },
+          "text": "---\nid: 01M9B6WJ9GEF7NVMSCF8MD19P2\ntype: value\ntitle: Learning\ncreated: 2026-12-08T21:13\ntype_version: 1\nsource: ai:test\nstatement: Learning matters to me.\n---\n\n## What it means to me\n",
+          "written": false
+        },
+        "errors": [],
+        "ok": true,
+        "warnings": []
+      }
+    },
+    {
+      "actor": "ai:test",
+      "arguments": {},
+      "command": "review list",
+      "result": {
+        "change_id": null,
+        "data": [
+          {
+            "by": "ai:test",
+            "change_id": null,
+            "created": "2026-12-08T21:13:18+05:00",
+            "id": "p_01M9B6WJ9G1R9BJQR4AZXKY3XM",
+            "op": "create",
+            "reason": null,
+            "review": {
+              "approval": {
+                "digest": "fa631ee187d05b88c3e47b99b1286a1957307cd37db6b6138aaa5a20e04967fd",
+                "expires_at": "2026-12-08T21:43:18+05:00",
+                "mode": "chat",
+                "reason": "Ask for the user's decision in chat on these exact changes.",
+                "session_id": "146ce7f7604b49369c2248fb5ad750d8",
+                "version": 1
+              },
+              "proposal_id": "p_01M9B6WJ9G1R9BJQR4AZXKY3XM",
+              "reason": "create value '01 Me/Values/Learning.md'",
+              "rows": [
+                {
+                  "current": "",
+                  "effect": "Changes the displayed content.",
+                  "options": [
+                    "Schema-valid content"
+                  ],
+                  "selected": "\n## What it means to me\n",
+                  "setting": "01 Me/Values/Learning.md: body"
+                },
+                {
+                  "current": null,
+                  "effect": "Changes this record field.",
+                  "options": [
+                    "Free-form value matching the record schema"
+                  ],
+                  "selected": "Learning matters to me.",
+                  "setting": "01 Me/Values/Learning.md: statement"
+                },
+                {
+                  "current": null,
+                  "effect": "The note's name",
+                  "options": [
+                    "Free-form value matching the record schema"
+                  ],
+                  "selected": "Learning",
+                  "setting": "01 Me/Values/Learning.md: title"
+                },
+                {
+                  "current": null,
+                  "effect": "The note type",
+                  "options": [
+                    "Free-form value matching the record schema"
+                  ],
+                  "selected": "value",
+                  "setting": "01 Me/Values/Learning.md: type"
+                },
+                {
+                  "current": null,
+                  "effect": "Type version used",
+                  "options": [
+                    "Free-form value matching the record schema"
+                  ],
+                  "selected": 1,
+                  "setting": "01 Me/Values/Learning.md: type_version"
+                }
+              ],
+              "status": "pending",
+              "table_markdown": "| Setting | Current | Available options | Proposed selection | Effect |\n| --- | --- | --- | --- | --- |\n| 01 Me/Values/Learning.md: body |  | [&quot;Schema-valid content&quot;] | <br>## What it means to me<br> | Changes the displayed content. |\n| 01 Me/Values/Learning.md: statement | null | [&quot;Free-form value matching the record schema&quot;] | Learning matters to me. | Changes this record field. |\n| 01 Me/Values/Learning.md: title | null | [&quot;Free-form value matching the record schema&quot;] | Learning | The note&#x27;s name |\n| 01 Me/Values/Learning.md: type | null | [&quot;Free-form value matching the record schema&quot;] | value | The note type |\n| 01 Me/Values/Learning.md: type_version | null | [&quot;Free-form value matching the record schema&quot;] | 1 | Type version used |",
+              "version": 1
+            },
+            "status": "pending",
+            "summary": "create value '01 Me/Values/Learning.md'"
+          },
+          {
+            "by": "ai:test",
+            "change_id": null,
+            "created": "2026-12-08T21:13:18+05:00",
+            "id": "p_01M9B6WJXSYTACBRMGHS49KZXH",
+            "op": "undo",
+            "reason": null,
+            "review": {
+              "approval": {
+                "digest": "36e2129bef400a4132affb857af9b60a60c56439757e2b9c854b03c6a41509ac",
+                "expires_at": "2026-12-08T21:43:18.649481+05:00",
+                "mode": "chat",
+                "reason": "Ask for the user's decision in chat on these exact changes.",
+                "session_id": "146ce7f7604b49369c2248fb5ad750d8",
+                "version": 1
+              },
+              "proposal_id": "p_01M9B6WJXSYTACBRMGHS49KZXH",
+              "reason": "Undo change c_01M9B6WJ9GH35QQ6SWH5XN6TQD",
+              "rows": [
+                {
+                  "current": "\n## Notes\n\n### 2026-12-08\n\nFirst note.\n",
+                  "effect": "Changes the displayed content.",
+                  "options": [
+                    "Schema-valid content"
+                  ],
+                  "selected": "\n## Notes\n",
+                  "setting": "06 Notes/Ideas/Test the smallest version first.md: body"
+                }
+              ],
+              "status": "pending",
+              "table_markdown": "| Setting | Current | Available options | Proposed selection | Effect |\n| --- | --- | --- | --- | --- |\n| 06 Notes/Ideas/Test the smallest version first.md: body | <br>## Notes<br><br>### 2026-12-08<br><br>First note.<br> | [&quot;Schema-valid content&quot;] | <br>## Notes<br> | Changes the displayed content. |",
+              "version": 1
+            },
+            "status": "pending",
+            "summary": "Undo change c_01M9B6WJ9GH35QQ6SWH5XN6TQD"
+          }
+        ],
+        "errors": [],
+        "ok": true,
+        "warnings": []
+      }
+    },
+    {
+      "actor": "ai:test",
+      "arguments": {},
+      "command": "permissions show",
+      "result": {
+        "change_id": null,
+        "data": {
+          "autonomy": "field",
+          "chat_trust": "Client-attested confirmation; never local owner identity.",
+          "configure": "configuration propose",
+          "cv_fact_types": [
+            "claim",
+            "competence",
+            "document",
+            "note",
+            "organization",
+            "profile",
+            "project",
+            "skill",
+            "source"
+          ],
+          "modes": [
+            "automatic",
+            "chat"
+          ],
+          "session_id": "146ce7f7604b49369c2248fb5ad750d8",
+          "settings": {
+            "expires_minutes": 30,
+            "grants": [],
+            "version": 1
+          },
+          "task_id": null
+        },
+        "errors": [],
+        "ok": true,
+        "warnings": []
+      }
+    },
+    {
+      "actor": "ai:test",
+      "arguments": {},
+      "command": "check",
+      "result": {
+        "change_id": null,
+        "data": {
+          "counts": {
+            "errors": 0,
+            "warnings": 0
+          },
+          "notes_checked": 1,
+          "pending_proposals": 2,
+          "recovery_required": false,
+          "unobserved_edits": 0,
+          "versions": {
+            "current": 1
+          }
+        },
+        "errors": [],
+        "ok": true,
+        "warnings": []
+      }
+    },
+    {
+      "actor": "owner",
+      "arguments": {
+        "content": {
+          "statement": "Learning matters to me.",
+          "title": "Learning",
+          "type": "value"
+        }
+      },
+      "command": "write",
+      "result": {
+        "change_id": "c_01M9B6WJ9G7Q3BYH7F91G8RB4M",
+        "data": {
+          "changed": true,
+          "id": "01M9B6WJ9G2RETGEQKN52R93NK",
+          "path": "01 Me/Values/Learning.md",
+          "proposal_id": null,
+          "review": null,
+          "text": "---\nid: 01M9B6WJ9G2RETGEQKN52R93NK\ntype: value\ntitle: Learning\ncreated: 2026-12-08T21:13\ntype_version: 1\nsource: owner\nstatement: Learning matters to me.\n---\n\n## What it means to me\n",
+          "written": true
+        },
+        "errors": [],
+        "ok": true,
+        "warnings": [
+          {
+            "code": "session-not-started",
+            "field": null,
+            "fix": "Call session_start for vault context.",
+            "message": "The session has not started."
+          }
+        ]
+      }
+    },
+    {
+      "actor": "owner",
+      "arguments": {
+        "limit": 5,
+        "ref": "Learning"
+      },
+      "command": "history",
+      "result": {
+        "change_id": null,
+        "data": {
+          "changes": [
+            {
+              "at": "2026-12-08T21:13:18+05:00",
+              "by": "owner",
+              "details": {
+                "type": "value"
+              },
+              "files": [
+                {
+                  "after": "---\nid: 01M9B6WJ9G2RETGEQKN52R93NK\ntype: value\ntitle: Learning\ncreated: 2026-12-08T21:13\ntype_version: 1\nsource: owner\nstatement: Learning matters to me.\n---\n\n## What it means to me\n",
+                  "before": null,
+                  "path": "01 Me/Values/Learning.md"
+                }
+              ],
+              "id": "c_01M9B6WJ9G7Q3BYH7F91G8RB4M",
+              "note_id": "01M9B6WJ9G2RETGEQKN52R93NK",
+              "op": "create",
+              "policy": "apply",
+              "undoes": null,
+              "version": 1
+            }
+          ],
+          "total": 1
+        },
+        "errors": [],
+        "ok": true,
+        "warnings": [
+          {
+            "code": "session-not-started",
+            "field": null,
+            "fix": "Call session_start for vault context.",
+            "message": "The session has not started."
+          }
+        ]
+      }
+    }
+  ]
+}

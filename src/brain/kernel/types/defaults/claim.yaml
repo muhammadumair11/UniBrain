@@ -1,0 +1,21 @@
+type: claim
+version: 1
+layer: memory
+description: One statement you hold, with how sure you are and what supports it.
+folder: "07 Sources/Claims"
+filename: "{title}"
+fields:
+  statement: {kind: text, required: true, description: "The claim in one sentence"}
+  subject: {kind: text, description: "The entity this claim describes, as a label or wikilink"}
+  field: {kind: text, description: "The attribute being asserted, such as location"}
+  value: {kind: text, description: "The asserted value for the subject and field"}
+  epistemic_status: {kind: enum, required: true, values: [fact, belief, hypothesis, preference, value]}
+  confidence: {kind: number, min: 0, max: 1, description: "How sure, from 0 to 1"}
+  basis: {kind: relation, relation: supported_by, targets: ["*"], list: true, description: "What supports it"}
+  from_source: {kind: relation, relation: from_source, targets: [source]}
+  supersedes: {kind: relation, relation: supersedes, targets: [claim], list: true}
+  contradicts: {kind: relation, relation: contradicts, targets: [claim], list: true}
+  challenges: {kind: relation, relation: challenges, targets: [claim], description: "Claim this counterargument challenges"}
+  stance: {kind: enum, values: [for, against, neutral], description: "Used by the critic role"}
+  about: {kind: relation, relation: about, targets: ["*"], list: true}
+sections: [Reasoning]

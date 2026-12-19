@@ -1,0 +1,11 @@
+id: "SK30"
+family: "daily"
+tools: ["session_start", "attention digest", "due", "review list", "find", "read"]
+writes: []
+outbound: false
+risk: "low"
+
+# Routing: a message matching a trigger suggests this skill; the lower rank comes first.
+triggers:
+- rank: 400
+  pattern: '\b(?:daily brief|morning brief(?:ing)?|what needs my attention today|brief me on today)\b'

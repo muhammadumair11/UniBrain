@@ -1,0 +1,11 @@
+id: "SK18"
+tools: ["me", "context", "write", "predict"]
+writes: ["decision", "prediction"]
+outbound: false
+risk: "low"
+wave: 3
+
+# Routing: a message matching a trigger suggests this skill; the lower rank comes first.
+triggers:
+- rank: 170
+  pattern: '\b(?:decide between|choose between|help me decide|weigh .* against|compare .* against|torn between)\b|\bshould (?:i|we)\b.*\bor\b'

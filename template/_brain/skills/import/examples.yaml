@@ -1,0 +1,5 @@
+- {message: "Import my Notion export", skill: import}
+- {message: "Bring over my Evernote notes", skill: import}
+- {message: "Migrate my notes from Roam", skill: import}
+- {message: "Migrate my old Obsidian vault", skill: import}
+- {message: "Transfer everything from Digital Profile", skill: import}

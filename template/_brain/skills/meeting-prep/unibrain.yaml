@@ -1,0 +1,11 @@
+id: "SK37"
+family: "work"
+tools: ["session_start", "resolve_people", "find", "context", "read", "write", "link"]
+writes: ["note"]
+outbound: false
+risk: "low"
+
+# Routing: a message matching a trigger suggests this skill; the lower rank comes first.
+triggers:
+- rank: 470
+  pattern: '\b(?:prep me for my meeting|meeting prep|get me ready for (?:tomorrow''s |today''s |the |my )?\w* ?meeting)\b'

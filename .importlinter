@@ -1,0 +1,93 @@
+; Import contracts for UniBrain (checked with `uv run lint-imports`; plan/05, D17).
+; Every contract checks indirect imports too. `python tools/check_loops.py --strict` adds the
+; file-level check: no two modules may import each other, even inside one package.
+
+[importlinter]
+root_package = brain
+
+[importlinter:contract:stack]
+; Highest first. A layer imports only from layers below it. Packages joined by | share a layer
+; and never import each other. The domain order comes from the import graph: when a package
+; moves, regenerate it with `python tools/check_loops.py --layers` instead of guessing.
+name = UniBrain forms strict layers, from entry points down to the kernel
+type = layers
+layers =
+    brain.entrypoints
+    brain.interfaces
+    brain.features
+    brain.app
+    brain.orchestration
+    brain.onboarding | brain.reason | brain.self
+    brain.read
+    brain.attention | brain.loop | brain.write
+    brain.agency
+    brain.history | brain.meaning | brain.people
+    brain.index
+    brain.secrets | brain.skills | brain.telemetry
+    brain.kernel
+
+[importlinter:contract:features-are-independent]
+name = Feature slices do not import each other (features.common is shared)
+type = independence
+modules =
+    brain.features.retrieval
+    brain.features.records
+    brain.features.history
+    brain.features.governance
+    brain.features.reflection
+    brain.features.skills
+    brain.features.onboarding
+    brain.features.secrets
+    brain.features.health
+    brain.features.session
+    brain.features.documents
+
+[importlinter:contract:common-imports-no-feature]
+name = brain.features.common imports no feature slice
+type = forbidden
+source_modules =
+    brain.features.common
+forbidden_modules =
+    brain.features.retrieval
+    brain.features.records
+    brain.features.history
+    brain.features.governance
+    brain.features.reflection
+    brain.features.skills
+    brain.features.onboarding
+    brain.features.secrets
+    brain.features.health
+    brain.features.session
+    brain.features.documents
+
+[importlinter:contract:mcp-server-is-isolated]
+; MCP is deferred (D3): only the `unibrain mcp` command loads the server, so it can be removed
+; or kept without touching anything else.
+name = Only the mcp command loads the MCP server
+type = forbidden
+source_modules =
+    brain.entrypoints
+    brain.features
+    brain.app
+    brain.orchestration
+    brain.onboarding
+    brain.reason
+    brain.self
+    brain.read
+    brain.attention
+    brain.loop
+    brain.write
+    brain.agency
+    brain.history
+    brain.meaning
+    brain.people
+    brain.index
+    brain.secrets
+    brain.skills
+    brain.telemetry
+    brain.kernel
+    brain.scripts
+forbidden_modules =
+    brain.interfaces.mcp_server
+ignore_imports =
+    brain.entrypoints.cli.with_vault -> brain.interfaces.mcp_server

@@ -1,0 +1,3 @@
+- {message: "Whose birthday is coming up?", skill: dates}
+- {message: "List upcoming anniversaries", skill: dates}
+- {message: "Add Ali's birthday on 4 June", skill: dates}

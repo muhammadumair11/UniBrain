@@ -1,0 +1,15 @@
+id: "SK13"
+tools: ["session_start", "template", "find", "read", "resolve_people", "similar", "capture", "history"]
+writes: ["source", "idea", "person", "intent", "decision", "action", "event", "arising", "journal", "conversation"]
+outbound: false
+risk: "low"
+wave: 3
+
+# Routing: a message matching a trigger suggests this skill; the lower rank comes first.
+triggers:
+- rank: 230
+  pattern: '\b(?:chapter|book|reading notes|finished .* here are my notes)\b'
+- rank: 250
+  pattern: '\bhighlights\b'
+# Give way when every match sits inside a match of one of these skills.
+yields_to: [travel]

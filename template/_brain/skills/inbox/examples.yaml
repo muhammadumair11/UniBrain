@@ -1,0 +1,3 @@
+- {message: "Process my inbox", skill: inbox}
+- {message: "Triage my quick captures", skill: inbox}
+- {message: "Help me clear my capture inbox", skill: inbox}

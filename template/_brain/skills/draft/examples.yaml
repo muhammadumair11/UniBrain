@@ -1,0 +1,3 @@
+- {message: "Draft a blog piece from my notes on focus", skill: draft}
+- {message: "Turn my notes into a short essay", skill: draft}
+- {message: "Write a post from my notes about remote teams", skill: draft}

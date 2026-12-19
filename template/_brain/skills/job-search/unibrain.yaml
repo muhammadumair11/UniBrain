@@ -1,0 +1,11 @@
+id: "SK42"
+family: "work"
+tools: ["session_start", "find", "read", "write", "update_field", "resolve_people"]
+writes: ["opportunity", "task"]
+outbound: false
+risk: "low"
+
+# Routing: a message matching a trigger suggests this skill; the lower rank comes first.
+triggers:
+- rank: 520
+  pattern: '\b(?:job search|job hunt|interview pipeline|job pipeline)\b'

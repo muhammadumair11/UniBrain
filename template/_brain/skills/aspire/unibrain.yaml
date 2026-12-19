@@ -1,0 +1,11 @@
+id: "SK10"
+tools: ["me", "write", "review show", "review decide"]
+writes: ["aspiration"]
+outbound: false
+risk: "low"
+wave: 2
+
+# Routing: a message matching a trigger suggests this skill; the lower rank comes first.
+triggers:
+- rank: 120
+  pattern: '\b(?:aspiration|who i want to become|i want to be someone|i want to become someone|person i want to be|person i hope to become|future self)\b'

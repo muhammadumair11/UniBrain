@@ -1,0 +1,11 @@
+id: "SK60"
+family: "vault"
+tools: ["session_start", "types", "template", "find", "read", "resolve_people", "capture", "update_field", "update_section", "append", "link", "session_end"]
+writes: ["profile", "idea", "project", "person", "organization", "task", "decision", "event", "action", "goal", "area", "intent", "preference", "value", "aspiration"]
+outbound: false
+risk: "medium"
+
+# Routing: a message matching a trigger suggests this skill; the lower rank comes first.
+triggers:
+- rank: 700
+  pattern: '\b(?:notion export|evernote notes|migrate my notes from|logseq|apple notes export|(?:migrate|import|transfer|bring over|move)\b.{0,100}\b(?:vaults?|digital profile|previous system|old notes|obsidian))\b'

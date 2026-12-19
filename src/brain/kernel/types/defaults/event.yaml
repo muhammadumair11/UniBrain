@@ -1,0 +1,17 @@
+type: event
+version: 1
+layer: memory
+description: Something that happened at a time - a meeting, a trip, a milestone.
+folder: "08 Journal/Events"
+filename: "{date} {title}"
+fields:
+  supports_aspirations: {kind: relation, relation: supports, targets: [aspiration], list: true, description: "Aspirations this dated record documents carrying out"}
+  missed_aspirations: {kind: relation, relation: contradicts, targets: [aspiration], list: true, description: "Aspirations this dated record documents missing"}
+  date: {kind: date, required: true}
+  end_date: {kind: date}
+  duration_minutes: {kind: integer, min: 1, description: "Recorded time spent for alignment reporting"}
+  goal: {kind: relation, relation: serves, targets: [goal]}
+  people: {kind: relation, relation: with_person, targets: [person], list: true}
+  place: {kind: text}
+  project: {kind: relation, relation: part_of, targets: [project]}
+sections: [What happened, Follow-ups]

@@ -1,0 +1,11 @@
+id: "SK47"
+family: "writing"
+tools: ["session_start", "context", "find", "read", "contradictions", "write", "link"]
+writes: ["note"]
+outbound: false
+risk: "low"
+
+# Routing: a message matching a trigger suggests this skill; the lower rank comes first.
+triggers:
+- rank: 570
+  pattern: '\b(?:outline my essay|essay outline|structure my argument)\b'

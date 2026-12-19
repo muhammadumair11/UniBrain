@@ -1,0 +1,16 @@
+type: profile
+version: 1
+layer: model
+description: Who you are - the basics. There is one profile per vault.
+folder: "01 Me"
+filename: "{title}"
+singleton: true
+fields:
+  name: {kind: text, required: true}
+  preferred_name: {kind: text}
+  pronouns: {kind: text}
+  location: {kind: text}
+  timezone: {kind: text}
+  languages: {kind: text, list: true}
+  observations: {kind: relation, relation: about, targets: [arising], list: true, description: "Owner-approved observations"}
+sections: [About me]

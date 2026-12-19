@@ -1,0 +1,24 @@
+type: project
+version: 1
+layer: memory
+description: A piece of work with an outcome and an end.
+folder: "04 Projects/{title}"
+filename: "{title}"
+fields:
+  area: {kind: relation, relation: part_of, targets: [area]}
+  goals: {kind: relation, relation: serves, targets: [goal], list: true}
+  outcome: {kind: text, description: "What done looks like"}
+  deadline: {kind: date}
+  phase: {kind: text, max_length: 200}
+  summary: {kind: text, max_length: 600}
+  next_actions: {kind: text, list: true, max_items: 10}
+states: [planning, active, paused, done, archived]
+initial: planning
+transitions:
+  planning->active: {}
+  active->paused: {}
+  paused->active: {}
+  active->done: {}
+  "*->archived": {}
+  archived->active: {}
+sections: [Goal, Status updates]

@@ -1,0 +1,3 @@
+- {message: "Synthesize my sources on remote work", skill: research}
+- {message: "Give me a literature review of what I've saved on sleep", skill: research}
+- {message: "Compare my sources on this research question", skill: research}

@@ -1,0 +1,11 @@
+type: organization
+version: 1
+layer: memory
+description: A company, institution, community or group.
+folder: "03 Organizations"
+filename: "{title}"
+fields:
+  kind: {kind: enum, values: [company, institution, community, government, nonprofit, other]}
+  website: {kind: url}
+  location: {kind: text}
+sections: [Notes]

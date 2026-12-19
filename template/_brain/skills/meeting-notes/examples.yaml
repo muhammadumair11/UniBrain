@@ -1,0 +1,3 @@
+- {message: "Pull the action items from these minutes", skill: meeting-notes}
+- {message: "Here are the meeting minutes, file the decisions", skill: meeting-notes}
+- {message: "Extract decisions and action items from this transcript", skill: meeting-notes}

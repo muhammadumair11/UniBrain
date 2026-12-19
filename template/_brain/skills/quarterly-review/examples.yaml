@@ -1,0 +1,3 @@
+- {message: "Quarterly review", skill: quarterly-review}
+- {message: "Review my quarter", skill: quarterly-review}
+- {message: "How did this quarter go?", skill: quarterly-review}

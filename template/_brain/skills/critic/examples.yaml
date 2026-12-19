@@ -1,0 +1,6 @@
+- {message: "I think I should drop the startup and take the job", skill: critic}
+- {message: "Am I right to skip the conference?", skill: critic}
+- {message: "My plan is to run the marathon in March", skill: critic}
+- {message: "Tear apart my plan to move to Berlin", skill: critic}
+- {message: "I've decided to learn Rust instead of finishing the course", skill: critic}
+- {message: "Be brutal: is my thesis idea any good?", skill: critic}

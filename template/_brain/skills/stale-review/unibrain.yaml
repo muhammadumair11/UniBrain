@@ -1,0 +1,11 @@
+id: "SK59"
+family: "vault"
+tools: ["session_start", "review_due", "find", "read", "history", "update_field"]
+writes: []
+outbound: false
+risk: "low"
+
+# Routing: a message matching a trigger suggests this skill; the lower rank comes first.
+triggers:
+- rank: 690
+  pattern: '\b(?:stale notes|gone (?:stale|quiet)|outdated notes)\b'

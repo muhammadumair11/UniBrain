@@ -1,0 +1,4 @@
+tools: ["session_start", "find", "context", "history", "due", "alignment"]
+writes: ["journal"]
+outbound: false
+risk: "low"

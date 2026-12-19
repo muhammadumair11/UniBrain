@@ -1,0 +1,11 @@
+id: "SK55"
+family: "reflection"
+tools: ["session_start", "find", "history", "alignment", "context", "write"]
+writes: ["intent"]
+outbound: false
+risk: "low"
+
+# Routing: a message matching a trigger suggests this skill; the lower rank comes first.
+triggers:
+- rank: 650
+  pattern: '\b(?:monthly review|review my month|how did (?:this|last|my) month go)\b'

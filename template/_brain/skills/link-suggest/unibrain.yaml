@@ -1,0 +1,11 @@
+id: "SK58"
+family: "vault"
+tools: ["session_start", "similar", "context", "read", "link"]
+writes: []
+outbound: false
+risk: "low"
+
+# Routing: a message matching a trigger suggests this skill; the lower rank comes first.
+triggers:
+- rank: 680
+  pattern: '\b(?:suggest links|what should this note link to|unlinked notes)\b'

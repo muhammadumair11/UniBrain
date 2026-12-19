@@ -1,0 +1,11 @@
+id: "SK19"
+tools: ["context", "similar", "serendipity", "capture"]
+writes: ["idea"]
+outbound: false
+risk: "low"
+wave: 3
+
+# Routing: a message matching a trigger suggests this skill; the lower rank comes first.
+triggers:
+- rank: 270
+  pattern: '\b(?:give me .*ideas|ideas for|brainstorm|how could i make|come up with|generate .*ideas|suggest .*ideas)\b'

@@ -1,0 +1,13 @@
+id: "SK2"
+tools: ["session_start", "template", "find", "read", "resolve_people", "similar", "capture", "history"]
+writes: ["source", "idea", "person", "intent", "decision", "action", "event", "arising", "journal", "conversation"]
+outbound: false
+risk: "low"
+wave: 1
+
+# Routing: a message matching a trigger suggests this skill; the lower rank comes first.
+triggers:
+- rank: 300
+  pattern: '\b(?:remember|note this|save|jot down|write down|keep a note|record the fact)\b'
+# Give way when every match sits inside a match of one of these skills.
+yields_to: [conversation, skill-maker, documents]

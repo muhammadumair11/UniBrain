@@ -1,0 +1,4 @@
+# Add named areas and operations here to configure levels from 1 to 6.
+# Example: areas: {Garden: {create: 3, append: 5}}
+promotion_after: 5
+areas: {}

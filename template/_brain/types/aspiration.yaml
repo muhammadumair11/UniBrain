@@ -1,0 +1,16 @@
+type: aspiration
+version: 1
+layer: model
+seat: true
+description: Who you want to be. Only you decide these; an AI can only propose one.
+folder: "01 Me/Aspirations"
+filename: "{title}"
+fields:
+  statement: {kind: text, required: true, max_length: 400}
+  why: {kind: text}
+  looks_like: {kind: text, list: true, description: "What living it would look like, so it can be compared with what you do"}
+  priority: {kind: integer, min: 1, max: 5}
+  target_count: {kind: integer, min: 1, description: "Number of recorded completions to aim for during the target period"}
+  target_period_days: {kind: integer, min: 1, description: "Length in days of the review period for target_count"}
+  values: {kind: relation, relation: serves, targets: [value], list: true}
+sections: [Why it matters]

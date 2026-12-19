@@ -1,0 +1,11 @@
+id: "SK45"
+family: "people"
+tools: ["session_start", "find", "read", "resolve_people", "write", "update_field"]
+writes: ["event", "task"]
+outbound: false
+risk: "low"
+
+# Routing: a message matching a trigger suggests this skill; the lower rank comes first.
+triggers:
+- rank: 550
+  pattern: '\b(?:birthdays?|anniversar(?:y|ies)|important dates)\b'

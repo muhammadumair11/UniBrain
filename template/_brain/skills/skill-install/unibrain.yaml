@@ -1,0 +1,11 @@
+id: "SK29"
+tools: ["skills test", "skills list", "skills install", "action decide"]
+writes: []
+outbound: false
+risk: "medium"
+wave: 4
+
+# Routing: a message matching a trigger suggests this skill; the lower rank comes first.
+triggers:
+- rank: 10
+  pattern: '\b(?:install|enable|add|import)\b.*\bskill\b|\bskill\b.*\binstall\b'

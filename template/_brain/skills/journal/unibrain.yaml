@@ -1,0 +1,13 @@
+id: "SK16"
+tools: ["session_start", "template", "find", "read", "resolve_people", "similar", "capture", "history"]
+writes: ["source", "idea", "person", "intent", "decision", "action", "event", "arising", "journal", "conversation"]
+outbound: false
+risk: "low"
+wave: 3
+
+# Routing: a message matching a trigger suggests this skill; the lower rank comes first.
+triggers:
+- rank: 290
+  pattern: '\b(?:today i|end of day|i''m feeling|i am feeling|journal|dear diary|log my day|day recap)\b'
+# Give way when every match sits inside a match of one of these skills.
+yields_to: [article, skill-install]

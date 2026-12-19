@@ -1,0 +1,11 @@
+id: "SK50"
+family: "life"
+tools: ["session_start", "template", "find", "write", "link", "update_field"]
+writes: ["project", "event", "task"]
+outbound: false
+risk: "low"
+
+# Routing: a message matching a trigger suggests this skill; the lower rank comes first.
+triggers:
+- rank: 600
+  pattern: '\b(?:plan my trip|packing list|itinerary|trip to \w+|book (?:a |the |my )?(?:flight|hotel|trip)\b(?: to \w+)?)'

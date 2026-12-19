@@ -1,0 +1,3 @@
+- {message: "Plan my trip to Lahore", skill: travel}
+- {message: "Make a packing list for the conference trip", skill: travel}
+- {message: "Show my itinerary for Istanbul", skill: travel}

@@ -1,0 +1,17 @@
+id: "SK5"
+tools: ["context", "similar", "read", "find", "why"]
+writes: []
+outbound: false
+risk: "low"
+wave: 1
+
+# Routing: a message matching a trigger suggests this skill; the lower rank comes first.
+triggers:
+- rank: 140
+  pattern: '^\s*(?:please\s+)?send me (?:a |the )?(?:summary|recap|list)\b'
+- rank: 190
+  pattern: '\b(?:what did (?:i|we) decide|when did i last|what have i learned|what do my notes|what did my notes|what do we know|remind me what|look up|find my|search my)\b'
+- rank: 310
+  pattern: '^(?:hi|hello|hey)[.! ]*$|^\s*(?:can you explain|could you explain|how does|what causes|what is|what do i know about)\b'
+# Give way when every match sits inside a match of one of these skills.
+yields_to: [blindspots, people]

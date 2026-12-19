@@ -1,0 +1,13 @@
+type: journal
+version: 1
+layer: memory
+description: A daily note - what happened, what you did, how it went.
+folder: "08 Journal"
+filename: "{date}"
+fields:
+  date: {kind: date, required: true}
+  mood: {kind: text, max_length: 60}
+  energy: {kind: integer, min: 1, max: 5}
+  kind: {kind: enum, values: [entry, reflection], default: entry, description: "A reflection closes the cognitive cycle"}
+  reflects_on: {kind: relation, relation: reflects_on, targets: ["*"], list: true}
+sections: [Today, Notes]

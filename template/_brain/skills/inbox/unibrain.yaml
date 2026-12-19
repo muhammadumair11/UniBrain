@@ -1,0 +1,11 @@
+id: "SK32"
+family: "daily"
+tools: ["session_start", "find", "read", "write", "link", "update_field"]
+writes: ["task", "idea", "note"]
+outbound: false
+risk: "low"
+
+# Routing: a message matching a trigger suggests this skill; the lower rank comes first.
+triggers:
+- rank: 420
+  pattern: '\b(?:process my inbox|triage my (?:quick )?captures|capture inbox|clear my inbox)\b'

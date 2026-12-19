@@ -1,0 +1,3 @@
+- {message: "Check in on my habits", skill: habits}
+- {message: "Did I stick to my reading habit this week?", skill: habits}
+- {message: "Start tracking a new habit: stretch every morning", skill: habits}

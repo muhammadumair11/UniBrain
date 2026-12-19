@@ -1,0 +1,11 @@
+id: "SK51"
+family: "life"
+tools: ["session_start", "find", "read", "write"]
+writes: ["note"]
+outbound: false
+risk: "high"
+
+# Routing: a message matching a trigger suggests this skill; the lower rank comes first.
+triggers:
+- rank: 610
+  pattern: '\b(?:health (?:log|notes|entries)|log (?:my|a) (?:sleep|workout|symptoms?|medication|headache|migraine)|record my workout)\b'

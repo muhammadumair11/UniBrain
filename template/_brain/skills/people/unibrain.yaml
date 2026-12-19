@@ -1,0 +1,11 @@
+id: "SK4"
+tools: ["resolve_people", "read", "context", "find", "capture", "update_field"]
+writes: ["person", "idea"]
+outbound: false
+risk: "low"
+wave: 1
+
+# Routing: a message matching a trigger suggests this skill; the lower rank comes first.
+triggers:
+- rank: 200
+  pattern: '\b(?:who is|who was|what do i know about)\s+(?-i:[A-Z])|\b(?:who was the|person record|contact record|works at)\b'

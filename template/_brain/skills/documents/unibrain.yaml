@@ -1,0 +1,13 @@
+id: "SK49"
+family: "life"
+tools: ["session_start", "find", "read", "write", "update_field", "document import", "document find", "document get", "document versions", "document prefer", "document text", "document index-text", "document import-plan", "document import-run"]
+writes: ["document", "source", "note", "task"]
+outbound: false
+risk: "high"
+
+# Routing: a message matching a trigger suggests this skill; the lower rank comes first.
+triggers:
+- rank: 589
+  pattern: '\b(?:import (?:this |my |the )?(?:cv|cover letter|pdf|document|template)|retrieve (?:the |my )?(?:original|cv|cover letter)|reuse (?:my |the )?(?:original|cv|cover letter))\b'
+- rank: 590
+  pattern: '\b(?:passport (?:expire|number|renewal)|(?:id|visa|licen[cs]e) (?:number|renewal)|needs? renewal|documents? that need renewal|where is my \w+ (?:policy|certificate|deed) kept)\b'

@@ -1,0 +1,11 @@
+id: "SK33"
+family: "learning"
+tools: ["session_start", "template", "find", "capture", "context", "link"]
+writes: ["source", "claim", "idea"]
+outbound: false
+risk: "low"
+
+# Routing: a message matching a trigger suggests this skill; the lower rank comes first.
+triggers:
+- rank: 430
+  pattern: '\b(?:methods section|study design|this study''s claims|claims and methods|replicate (?:this|the) study)\b'

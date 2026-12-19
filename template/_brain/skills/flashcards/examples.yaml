@@ -1,0 +1,3 @@
+- {message: "Quiz me on my notes about Kafka", skill: flashcards}
+- {message: "Test me on what I learned this week", skill: flashcards}
+- {message: "Run a spaced repetition session", skill: flashcards}

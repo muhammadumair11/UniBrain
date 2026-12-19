@@ -1,0 +1,3 @@
+- {message: "When does my passport expire?", skill: documents}
+- {message: "List my documents that need renewal", skill: documents}
+- {message: "Where is my insurance policy kept?", skill: documents}

@@ -1,0 +1,11 @@
+id: "SK43"
+family: "people"
+tools: ["session_start", "find", "context", "read", "resolve_people", "write", "update_field"]
+writes: ["task"]
+outbound: false
+risk: "low"
+
+# Routing: a message matching a trigger suggests this skill; the lower rank comes first.
+triggers:
+- rank: 530
+  pattern: '\b(?:follow-ups|who am i waiting on|promises i made|what do i owe)\b'

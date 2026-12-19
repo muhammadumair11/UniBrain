@@ -1,0 +1,3 @@
+- {message: "Run a retrospective on the launch", skill: retrospective}
+- {message: "Let's do a post-mortem on the conference", skill: retrospective}
+- {message: "Lessons learned from the hiring round", skill: retrospective}

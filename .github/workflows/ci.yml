@@ -1,0 +1,45 @@
+# Source checks on Windows, macOS and Linux.
+name: checks
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "0 3 * * *"  # nightly: also the retrieval benchmark and thorough property tests
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Install (Python from .python-version, dependencies from uv.lock)
+        run: uv sync --locked
+      - name: Lint
+        run: uv run ruff check
+      - name: Format
+        run: uv run ruff format --check
+      - name: Types
+        run: uv run mypy
+      - name: Dependencies
+        run: uv run deptry src
+      - name: Tests (repository rules, invariants, scenarios, reference compare) with coverage
+        run: uv run pytest tests --cov
+      - name: Coverage gates
+        run: uv run python tools/check_coverage.py
+      - name: Retrieval benchmark and thorough property tests (nightly)
+        if: github.event_name == 'schedule'
+        env:
+          UNIBRAIN_BENCH: "1"
+          HYPOTHESIS_PROFILE: thorough
+        run: uv run pytest tests/bench tests/invariants -n 0
+      - name: Environment report
+        if: always()
+        run: uv run unibrain doctor

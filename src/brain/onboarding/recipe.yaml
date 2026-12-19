@@ -1,0 +1,297 @@
+# The onboarding recipe: sections and items, in the order the AI asks them.
+#
+# Each item names the record that answers it: `template` is the record type (or one of
+# cv, file, preset, self setup, secret), `rule` the field that must be filled (`a+b` means all of
+# them; for `file`, the vault file), and `expected` the value it must equal or include.
+# An item's id is `template:rule[:expected]`; ids are stored in owners' decision files,
+# so never change them. `required` items cannot be declined. A new optional item never locks a
+# vault that already finished onboarding (it waits as "later"); a new required item does,
+# until it is answered, so add required items only with a migration in mind.
+
+sections:
+  - id: cv
+    name: Start with your CV
+    items:
+      - what: Please attach your CV or paste its text (or say skip)
+        why: "Prefill supported facts, then ask only for missing answers and personal choices."
+        template: cv
+        rule: intake
+  - id: identity
+    name: Identity
+    items:
+      - what: Record your name
+        why: Identify the person this vault describes.
+        template: profile
+        rule: name
+        required: true
+      - what: Record how to address you
+        why: Use your preferred name.
+        template: profile
+        rule: preferred_name
+        required: true
+      - what: Record your pronouns
+        why: Use language you choose.
+        template: profile
+        rule: pronouns
+      - what: Record your location and timezone
+        why: Give local plans the right context.
+        template: profile
+        rule: location
+      - what: Record your timezone
+        why: Interpret dates and reminders on your schedule.
+        template: profile
+        rule: timezone
+        required: true
+      - what: Record your languages
+        why: Choose the language that works for each task.
+        template: profile
+        rule: languages
+  - id: self
+    name: Who you are and want to be
+    items:
+      - what: Write one value
+        why: Give every skill your compass.
+        template: value
+        rule: statement
+        required: true
+      - what: Write who you want to become
+        why: Let the weekly review measure the gap.
+        template: aspiration
+        rule: statement
+        required: true
+      - what: Choose the dial
+        why: Decide how creative and how blunt the AI should be.
+        template: file
+        rule: _brain/dial.yaml
+        required: true
+      - what: Choose a privacy profile
+        why: Decide what the AI may read and keep.
+        template: file
+        rule: _brain/privacy.yaml
+        required: true
+  - id: life
+    name: Life context
+    items:
+      - what: Describe your current life stage and household if useful
+        why: Give plans the context you choose.
+        template: note
+        rule: tags
+        expected: life-context
+      - what: "Record constraints on time, travel, or resources"
+        why: Make plans you can follow.
+        template: note
+        rule: tags
+        expected: constraints
+  - id: work
+    name: Work and roles
+    items:
+      - what: "Describe a role, responsibilities, and how you measure success"
+        why: Clarify what your work requires.
+        template: note
+        rule: tags
+        expected: work-role
+      - what: Record a relevant organisation
+        why: Link work and people to their context.
+        template: organization
+        rule: title
+  - id: background
+    name: Background
+    items:
+      - what: Summarise education and previous work
+        why: Help new plans build on your experience.
+        template: note
+        rule: tags
+        expected: background
+      - what: Record a key achievement with a supporting source
+        why: Keep evidence you can return to.
+        template: claim
+        rule: basis
+  - id: skills
+    name: Skills
+    items:
+      - what: Record a skill and its current level
+        why: Choose what to practise next.
+        template: skill
+        rule: level
+  - id: goals
+    name: Goals
+    items:
+      - what: Write a three-month goal with a way to measure it
+        why: Make progress observable.
+        template: goal
+        rule: horizon+measure
+        expected: 3m
+      - what: Write a one-year goal with a way to measure it
+        why: Make progress observable.
+        template: goal
+        rule: horizon+measure
+        expected: 1y
+      - what: Write a five-year goal with a way to measure it
+        why: Make progress observable.
+        template: goal
+        rule: horizon+measure
+        expected: 5y
+  - id: areas
+    name: Areas
+    items:
+      - what: Describe what good looks like in health
+        why: Give ongoing responsibilities a review point.
+        template: area
+        rule: tags+standard
+        expected: health
+      - what: Describe what good looks like in finances
+        why: Give ongoing responsibilities a review point.
+        template: area
+        rule: tags+standard
+        expected: finances
+      - what: Describe what good looks like in career
+        why: Give ongoing responsibilities a review point.
+        template: area
+        rule: tags+standard
+        expected: career
+      - what: Describe what good looks like in home
+        why: Give ongoing responsibilities a review point.
+        template: area
+        rule: tags+standard
+        expected: home
+      - what: Describe what good looks like in relationships
+        why: Give ongoing responsibilities a review point.
+        template: area
+        rule: tags+standard
+        expected: relationships
+      - what: Describe what good looks like in learning
+        why: Give ongoing responsibilities a review point.
+        template: area
+        rule: tags+standard
+        expected: learning
+  - id: projects
+    name: Projects
+    items:
+      - what: "Record an active project, its outcome, and its next action"
+        why: Make the next step easy to find.
+        template: project
+        rule: status+outcome+next_actions
+        expected: active
+  - id: people
+    name: People
+    items:
+      - what: Record a key relationship and its context
+        why: Keep track of what you choose to remember.
+        template: person
+        rule: relationship
+  - id: preferences
+    name: Preferences
+    items:
+      - what: Record a preference for communication
+        why: Help the vault adapt to your choices.
+        template: preference
+        rule: domain
+        expected: communication
+      - what: Record a preference for learning
+        why: Help the vault adapt to your choices.
+        template: preference
+        rule: domain
+        expected: learning
+      - what: Record a preference for work
+        why: Help the vault adapt to your choices.
+        template: preference
+        rule: domain
+        expected: work
+      - what: Record a preference for decisions
+        why: Help the vault adapt to your choices.
+        template: preference
+        rule: domain
+        expected: decisions
+      - what: Record a preference for ai
+        why: Help the vault adapt to your choices.
+        template: preference
+        rule: domain
+        expected: ai
+  - id: routines
+    name: Routines
+    items:
+      - what: Record a daily routine
+        why: Make recurring steps easy to repeat.
+        template: playbook
+        rule: tags
+        expected: daily-routine
+      - what: Record a weekly review routine
+        why: Set aside time to update goals.
+        template: playbook
+        rule: tags
+        expected: weekly-review
+  - id: ai-boundaries
+    name: Boundaries for AI
+    items:
+      - what: Choose how much the AI may do on its own (Careful, Balanced or Hands-off)
+        why: "One choice sets autonomy and delegation together; you can fine-tune it later."
+        template: preset
+        rule: choice
+      - what: "Set the constitution's red lines"
+        why: Make your limits clear.
+        template: constitution
+        rule: red_lines
+        required: true
+      - what: Record which routine actions may be delegated
+        why: Decide which changes need approval.
+        template: note
+        rule: tags
+        expected: ai-boundaries
+        required: true
+      - what: Choose which reflection features to enable
+        why: Decide how much self-reflection support you want.
+        template: self setup
+        rule: choices
+        required: true
+  - id: accounts
+    name: Accounts and secrets
+    items:
+      - what: List important accounts without credentials
+        why: Know which accounts need protection.
+        template: note
+        rule: tags
+        expected: account-inventory
+      - what: Store a credential through secret add
+        why: Protect sensitive values with the master password.
+        template: secret
+        rule: stored
+  - id: documents
+    name: Documents
+    items:
+      - what: Record an important document and where you keep it
+        why: Find it again without storing more than you need.
+        template: note
+        rule: tags
+        expected: document
+  - id: sources
+    name: Sources and imports
+    items:
+      - what: Record a useful source
+        why: Keep the origin of information you reuse.
+        template: source
+        rule: title
+      - what: List existing notes or files worth bringing over
+        why: Choose what belongs in this vault.
+        template: note
+        rule: tags
+        expected: import-plan
+  - id: first-review
+    name: First review
+    items:
+      - what: Write your first weekly review and one next step
+        why: Try the review process once.
+        template: journal
+        rule: tags
+        expected: first-review
+
+# Short help for each optional self-understanding feature, in the engine's feature order.
+features:
+  meta: Summarise recorded context around notes and decisions.
+  arisings: Use a template to observe a thought or feeling in your own words.
+  patterns: Review proposed patterns backed by your own notes.
+  discrepancy: Compare recorded activity with stated priorities.
+  self_lens: Summarise links and activity over a period.
+  polarities: Track how your leaning between two priorities changes.
+  sheaths: "Group observations by optional body, energy, or mind tags."
+  mirror: Read reflections grounded in your recorded words.
+  safeguards: Offer a pause or occasional review prompt.

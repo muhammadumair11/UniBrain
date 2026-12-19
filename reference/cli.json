@@ -1,0 +1,847 @@
+{
+  "main": [
+    {
+      "argv": [
+        "doctor"
+      ],
+      "error": null,
+      "output": "{\n  \"ok\": true,\n  \"data\": {\n    \"checks\": [\n      {\n        \"name\": \"python\",\n        \"status\": \"ok\",\n        \"detail\": \"Python 3.14.10\",\n        \"fix\": \"\"\n      },\n      {\n        \"name\": \"libraries\",\n        \"status\": \"ok\",\n        \"detail\": \"Required libraries are installed.\",\n        \"fix\": \"\"\n      },\n      {\n        \"name\": \"mcp\",\n        \"status\": \"ok\",\n        \"detail\": \"The MCP server is available.\",\n        \"fix\": \"\"\n      },\n      {\n        \"name\": \"sqlite\",\n        \"status\": \"ok\",\n        \"detail\": \"SQLite 3.54.1 with FTS5.\",\n        \"fix\": \"\"\n      },\n      {\n        \"name\": \"git\",\n        \"status\": \"ok\",\n        \"detail\": \"git is installed.\",\n        \"fix\": \"\"\n      },\n      {\n        \"name\": \"vault\",\n        \"status\": \"ok\",\n        \"detail\": \"UniBrain vault at <tmp>/vault.\",\n        \"fix\": \"\"\n      },\n      {\n        \"name\": \"manifest\",\n        \"status\": \"warning\",\n        \"detail\": \"No manifest, so reset cannot restore this vault to its template.\",\n        \"fix\": \"Vaults made with `unibrain create` have one; others can ignore this.\"\n      },\n      {\n        \"name\": \"types\",\n        \"status\": \"ok\",\n        \"detail\": \"36 vault types load.\",\n        \"fix\": \"\"\n      },\n      {\n        \"name\": \"rulebook\",\n        \"status\": \"ok\",\n        \"detail\": \"Rulebook 0.5 (status: literature).\",\n        \"fix\": \"\"\n      },\n      {\n        \"name\": \"index\",\n        \"status\": \"ok\",\n        \"detail\": \"2 notes indexed.\",\n        \"fix\": \"\"\n      },\n      {\n        \"name\": \"meaning\",\n        \"status\": \"ok\",\n        \"detail\": \"Meaning search runs on fastembed:stub.\",\n        \"fix\": \"\"\n      },\n      {\n        \"name\": \"location\",\n        \"status\": \"ok\",\n        \"detail\": \"The vault is on a local disk.\",\n        \"fix\": \"\"\n      },\n      {\n        \"name\": \"history\",\n        \"status\": \"warning\",\n        \"detail\": \"The vault is not a git repository yet, so changes are not committed.\",\n        \"fix\": \"Run `unibrain commit --init`.\"\n      },\n      {\n        \"name\": \"client:claude-code\",\n        \"status\": \"ok\",\n        \"detail\": \"claude-code is installed. It uses UniBrain through the CLI; the MCP server is optional (`unibrain clients propose NAME`).\",\n        \"fix\": \"\"\n      },\n      {\n        \"name\": \"client:claude-desktop\",\n        \"status\": \"ok\",\n        \"detail\": \"claude-desktop is installed. It uses UniBrain through the CLI; the MCP server is optional (`unibrain clients propose NAME`).\",\n        \"fix\": \"\"\n      },\n      {\n        \"name\": \"client:codex\",\n        \"status\": \"ok\",\n        \"detail\": \"codex is installed. It uses UniBrain through the CLI; the MCP server is optional (`unibrain clients propose NAME`).\",\n        \"fix\": \"\"\n      }\n    ],\n    \"counts\": {\n      \"ok\": 14,\n      \"warning\": 2,\n      \"problem\": 0\n    }\n  },\n  \"warnings\": [\n    {\n      \"code\": \"doctor-manifest\",\n      \"message\": \"No manifest, so reset cannot restore this vault to its template.\",\n      \"fix\": \"Vaults made with `unibrain create` have one; others can ignore this.\",\n      \"field\": null\n    },\n    {\n      \"code\": \"doctor-history\",\n      \"message\": \"The vault is not a git repository yet, so changes are not committed.\",\n      \"fix\": \"Run `unibrain commit --init`.\",\n      \"field\": null\n    }\n  ],\n  \"errors\": [],\n  \"change_id\": null\n}\n",
+      "value": 0
+    },
+    {
+      "argv": [
+        "onboarding"
+      ],
+      "error": null,
+      "output": "{\n  \"ok\": true,\n  \"data\": {\n    \"status\": \"setup-required\",\n    \"stage\": \"obsidian\",\n    \"ready\": false,\n    \"vault\": null,\n    \"next_action\": \"Install Obsidian from https://obsidian.md/download. Run `uv run unibrain setup_status`: it names an install command for this computer and checks again.\"\n  },\n  \"warnings\": [],\n  \"errors\": [],\n  \"change_id\": null\n}\n",
+      "value": 0
+    },
+    {
+      "argv": [
+        "types",
+        "--json"
+      ],
+      "error": null,
+      "output": "{\"ok\":true,\"data\":{\"types\":[{\"name\":\"action\",\"layer\":\"memory\",\"description\":\"Something you did, including messages sent on your behalf.\"},{\"name\":\"area\",\"layer\":\"memory\",\"description\":\"An ongoing responsibility with no end date, such as health, finances or career.\"},{\"name\":\"arising\",\"layer\":\"memory\",\"description\":\"A thought, feeling, urge or story that arose - observed, not identified with.\"},{\"name\":\"aspiration\",\"layer\":\"model\",\"description\":\"Who you want to be. Only you decide these; an AI can only propose one.\"},{\"name\":\"capture\",\"layer\":\"memory\",\"description\":\"A quick capture waiting to be sorted.\"},{\"name\":\"claim\",\"layer\":\"memory\",\"description\":\"One statement you hold, with how sure you are and what supports it.\"},{\"name\":\"competence\",\"layer\":\"model\",\"description\":\"Something you can do, at an honest level, with evidence.\"},{\"name\":\"constitution\",\"layer\":\"agency\",\"description\":\"The rules every AI acting for you must follow - red lines, priorities, what to do when unsure.\"},{\"name\":\"conversation\",\"layer\":\"memory\",\"description\":\"A conversation with one or more people, and what you learned from it.\"},{\"name\":\"decision\",\"layer\":\"model\",\"description\":\"A choice you made - options, reasons, confidence and, later, the outcome.\"},{\"name\":\"document\",\"layer\":\"memory\",\"description\":\"A registered document version, its vault file, and supporting records.\"},{\"name\":\"event\",\"layer\":\"memory\",\"description\":\"Something that happened at a time - a meeting, a trip, a milestone.\"},{\"name\":\"goal\",\"layer\":\"model\",\"description\":\"Where you are heading, with a way to know you got there.\"},{\"name\":\"idea\",\"layer\":\"memory\",\"description\":\"One statement you could agree or disagree with, in one or two sentences, with where it came from.\"},{\"name\":\"intent\",\"layer\":\"memory\",\"description\":\"Something you mean to do or become, as it arose - the step between what arises and what you do.\"},{\"name\":\"journal\",\"layer\":\"memory\",\"description\":\"A daily note - what happened, what you did, how it went.\"},{\"name\":\"note\",\"layer\":\"memory\",\"description\":\"A topic, idea or learning note in your own words.\"},{\"name\":\"opportunity\",\"layer\":\"memory\",\"description\":\"An opportunity to evaluate and track, such as a job, scholarship, fellowship, grant or programme.\"},{\"name\":\"organization\",\"layer\":\"memory\",\"description\":\"A company, institution, community or group.\"},{\"name\":\"pattern\",\"layer\":\"model\",\"description\":\"A recurring pattern in how you think or act - a hypothesis with evidence from your own notes, never an identity.\"},{\"name\":\"person\",\"layer\":\"memory\",\"description\":\"Someone in your life or work.\"},{\"name\":\"playbook\",\"layer\":\"model\",\"description\":\"How you do something - steps to repeat, often learned from your own corrections.\"},{\"name\":\"polarity\",\"layer\":\"model\",\"description\":\"Two goods in tension that you hold rather than solve, such as security and freedom.\"},{\"name\":\"portrait\",\"layer\":\"model\",\"description\":\"Who you are by what you do - a statement with evidence from your own records that you can contest.\"},{\"name\":\"prediction\",\"layer\":\"model\",\"description\":\"Something you expect to happen, with a probability, to check later.\"},{\"name\":\"preference\",\"layer\":\"model\",\"description\":\"How you like things done - communication, learning, work, decisions or AI replies.\"},{\"name\":\"profile\",\"layer\":\"model\",\"description\":\"Who you are - the basics. There is one profile per vault.\"},{\"name\":\"project\",\"layer\":\"memory\",\"description\":\"A piece of work with an outcome and an end.\"},{\"name\":\"role\",\"layer\":\"agency\",\"description\":\"A role an AI can take - archivist, researcher, planner, coach, critic or guardian.\"},{\"name\":\"secret\",\"layer\":\"memory\",\"description\":\"An account or key. Only its description is here; the value is encrypted elsewhere.\"},{\"name\":\"skill\",\"layer\":\"model\",\"description\":\"Older name for competence; existing notes keep working. Use competence for new ones.\"},{\"name\":\"snapshot\",\"layer\":\"model\",\"description\":\"A dated picture of you or a review - generated, provisional, a map not the territory.\"},{\"name\":\"source\",\"layer\":\"memory\",\"description\":\"Something you learned from - a book, paper, article, video, file or conversation - and what it says.\"},{\"name\":\"task\",\"layer\":\"memory\",\"description\":\"One thing to do.\"},{\"name\":\"value\",\"layer\":\"model\",\"description\":\"Something that matters to you and guides your choices.\"},{\"name\":\"view\",\"layer\":\"agency\",\"description\":\"A scoped slice of you to share with another AI or service.\"}]},\"warnings\":[],\"errors\":[],\"change_id\":null}\n",
+      "value": 0
+    },
+    {
+      "argv": [
+        "--json",
+        "template",
+        "idea"
+      ],
+      "error": null,
+      "output": "{\"ok\":true,\"data\":{\"type\":\"idea\",\"format\":\"markdown\",\"template\":\"---\\n# One statement you could agree or disagree with, in one or two sentences, with where it came from.\\n# Fill in what you know; leave a line empty if you don't. The engine sets id, created\\n# and source itself. Text after '#' is guidance and is ignored.\\ntype: idea\\ntitle:         # required - text - The note's name\\nsummary_hint:  # text - One-line hint\\nsensitivity:   # one of: public, personal, confidential, secret - Who may see it\\ntags:          # list of text - Obsidian tags\\nstatement:     # required - text - The idea itself, in one or two sentences\\nkind: insight  # one of: fact, belief, insight, question, plan\\nfrom_source:   # link to any note, e.g. \\\"[[Note name]]\\\" - Where it came from: a source, conversation, note or event\\nconfidence:    # number from 0 to 1\\nabout:         # list; each a link to any note, e.g. \\\"[[Note name]]\\\"\\n---\\n\\n## Notes\\n\"},\"warnings\":[],\"errors\":[],\"change_id\":null}\n",
+      "value": 0
+    },
+    {
+      "argv": [
+        "template",
+        "idea",
+        "--json"
+      ],
+      "error": null,
+      "output": "{\n  \"ok\": true,\n  \"data\": {\n    \"type\": \"idea\",\n    \"format\": \"json\",\n    \"template\": {\n      \"$schema\": \"https://json-schema.org/draft/2020-12/schema\",\n      \"title\": \"idea (version 1)\",\n      \"description\": \"One statement you could agree or disagree with, in one or two sentences, with where it came from.\",\n      \"type\": \"object\",\n      \"properties\": {\n        \"type\": {\n          \"const\": \"idea\"\n        },\n        \"title\": {\n          \"type\": \"string\",\n          \"maxLength\": 200,\n          \"description\": \"The note's name\"\n        },\n        \"summary_hint\": {\n          \"type\": \"string\",\n          \"maxLength\": 300,\n          \"description\": \"One-line hint\"\n        },\n        \"sensitivity\": {\n          \"enum\": [\n            \"public\",\n            \"personal\",\n            \"confidential\",\n            \"secret\"\n          ],\n          \"description\": \"Who may see it\"\n        },\n        \"tags\": {\n          \"type\": \"array\",\n          \"items\": {\n            \"type\": \"string\"\n          },\n          \"description\": \"Obsidian tags\"\n        },\n        \"statement\": {\n          \"type\": \"string\",\n          \"maxLength\": 400,\n          \"description\": \"The idea itself, in one or two sentences\"\n        },\n        \"kind\": {\n          \"enum\": [\n            \"fact\",\n            \"belief\",\n            \"insight\",\n            \"question\",\n            \"plan\"\n          ],\n          \"default\": \"insight\"\n        },\n        \"from_source\": {\n          \"type\": \"string\",\n          \"pattern\": \"^\\\\[\\\\[[^\\\\[\\\\]\\\\n]+\\\\]\\\\]$\",\n          \"description\": \"Where it came from: a source, conversation, note or event\"\n        },\n        \"confidence\": {\n          \"type\": \"number\",\n          \"minimum\": 0,\n          \"maximum\": 1\n        },\n        \"about\": {\n          \"type\": \"array\",\n          \"items\": {\n            \"type\": \"string\",\n            \"pattern\": \"^\\\\[\\\\[[^\\\\[\\\\]\\\\n]+\\\\]\\\\]$\"\n          }\n        },\n        \"body\": {\n          \"type\": \"string\",\n          \"description\": \"Text before the first section\"\n        },\n        \"sections\": {\n          \"type\": \"object\",\n          \"description\": \"Section name to text\",\n          \"properties\": {\n            \"Notes\": {\n              \"type\": \"string\"\n            }\n          },\n          \"additionalProperties\": {\n            \"type\": \"string\"\n          }\n        }\n      },\n      \"required\": [\n        \"type\",\n        \"title\",\n        \"statement\"\n      ],\n      \"not\": {\n        \"anyOf\": [\n          {\n            \"required\": [\n              \"id\"\n            ]\n          },\n          {\n            \"required\": [\n              \"created\"\n            ]\n          },\n          {\n            \"required\": [\n              \"updated\"\n            ]\n          },\n          {\n            \"required\": [\n              \"type_version\"\n            ]\n          },\n          {\n            \"required\": [\n              \"source\"\n            ]\n          },\n          {\n            \"required\": [\n              \"capture_excerpt\"\n            ]\n          }\n        ]\n      }\n    }\n  },\n  \"warnings\": [],\n  \"errors\": [],\n  \"change_id\": null\n}\n",
+      "value": 0
+    },
+    {
+      "argv": [
+        "check",
+        "--fix",
+        "ids",
+        "--json"
+      ],
+      "error": null,
+      "output": "{\"ok\":true,\"data\":{\"id\":\"a_c40187727de944e58dae72c3afeb0da5\",\"command\":\"fix_ids\",\"preview\":{\"command\":\"fix_ids\",\"arguments\":{},\"effect\":\"Execute this exact command against the current vault.\",\"affected_records\":[]},\"digest\":\"aa0279d4acd3d0bb8828de524c4d0c866158b76501b863d2a29602f3e50f62b0\",\"expires_at\":\"2026-12-11T01:16:10.651534+00:00\",\"status\":\"pending\",\"mode\":\"chat\",\"applied\":false,\"next_action\":\"Explain the exact scope, ask for the user's decision in chat, then call action decide.\",\"resume_session\":\"<cli-session>\"},\"warnings\":[],\"errors\":[],\"change_id\":null}\n",
+      "value": 0
+    },
+    {
+      "argv": [
+        "write",
+        "@<tmp>/record.json",
+        "--json"
+      ],
+      "error": null,
+      "output": "{\"ok\":true,\"data\":{\"path\":\"06 Notes/Ideas/From a file.md\",\"changed\":true,\"proposal_id\":null,\"review\":null,\"id\":\"01M9H9132GZSB9JSS8MZTS4FGF\",\"written\":true,\"text\":\"---\\nid: 01M9H9132GZSB9JSS8MZTS4FGF\\ntype: idea\\ntitle: From a file\\ncreated: 2026-12-11T05:46\\ntype_version: 1\\nsource: ai:local-shell\\nstatement: x\\nkind: insight\\n---\\n\\n## Notes\\n\"},\"warnings\":[],\"errors\":[],\"change_id\":\"c_01M9H9132G7QKMRMHAH55NC74R\"}\n",
+      "value": 0
+    },
+    {
+      "argv": [
+        "--json",
+        "reset",
+        "--dry-run"
+      ],
+      "error": null,
+      "output": "{\n  \"ok\": false,\n  \"data\": null,\n  \"warnings\": [],\n  \"errors\": [\n    {\n      \"code\": \"arguments\",\n      \"message\": \"The configured vault is missing. Locate, recreate or disconnect it.\",\n      \"fix\": \"Run unibrain --help or check the input file.\",\n      \"field\": null\n    }\n  ],\n  \"change_id\": null\n}\n",
+      "value": 1
+    },
+    {
+      "argv": [
+        "reset",
+        "cache",
+        "--dry-run"
+      ],
+      "error": null,
+      "output": "{\n  \"ok\": false,\n  \"data\": null,\n  \"warnings\": [],\n  \"errors\": [\n    {\n      \"code\": \"arguments\",\n      \"message\": \"The configured vault is missing. Locate, recreate or disconnect it.\",\n      \"fix\": \"Run unibrain --help or check the input file.\",\n      \"field\": null\n    }\n  ],\n  \"change_id\": null\n}\n",
+      "value": 1
+    },
+    {
+      "argv": [
+        "reset",
+        "content"
+      ],
+      "error": null,
+      "output": "{\n  \"ok\": false,\n  \"data\": null,\n  \"warnings\": [],\n  \"errors\": [\n    {\n      \"code\": \"bad-value\",\n      \"message\": \"The configured vault is missing. Locate, recreate or disconnect it.\",\n      \"fix\": \"Check argument formats and run unibrain check if the problem persists.\",\n      \"field\": null\n    }\n  ],\n  \"change_id\": null\n}\n",
+      "value": 1
+    },
+    {
+      "argv": [
+        "--json",
+        "delete",
+        "Test the smallest version first",
+        "--dry-run"
+      ],
+      "error": null,
+      "output": "{\n  \"ok\": false,\n  \"data\": null,\n  \"warnings\": [],\n  \"errors\": [\n    {\n      \"code\": \"arguments\",\n      \"message\": \"Connect an existing vault first.\",\n      \"fix\": \"Run unibrain --help or check the input file.\",\n      \"field\": null\n    }\n  ],\n  \"change_id\": null\n}\n",
+      "value": 1
+    },
+    {
+      "argv": [
+        "forget",
+        "record",
+        "Test the smallest version first",
+        "--dry-run"
+      ],
+      "error": null,
+      "output": "{\n  \"ok\": false,\n  \"data\": null,\n  \"warnings\": [],\n  \"errors\": [\n    {\n      \"code\": \"arguments\",\n      \"message\": \"Connect an existing vault first.\",\n      \"fix\": \"Run unibrain --help or check the input file.\",\n      \"field\": null\n    }\n  ],\n  \"change_id\": null\n}\n",
+      "value": 1
+    },
+    {
+      "argv": [
+        "--json",
+        "archive",
+        "Test the smallest version first"
+      ],
+      "error": null,
+      "output": "{\"ok\":true,\"data\":{\"path\":\"06 Notes/Ideas/Test the smallest version first.md\",\"changed\":true,\"proposal_id\":null,\"review\":null},\"warnings\":[],\"errors\":[],\"change_id\":\"c_01M9H9132GYYFMC7WQ861T7VD5\"}\n",
+      "value": 0
+    },
+    {
+      "argv": [
+        "--json",
+        "vault",
+        "delete",
+        "--dry-run"
+      ],
+      "error": null,
+      "output": "{\n  \"ok\": false,\n  \"data\": null,\n  \"warnings\": [],\n  \"errors\": [\n    {\n      \"code\": \"arguments\",\n      \"message\": \"The configured vault is missing. Locate, recreate or disconnect it.\",\n      \"fix\": \"Run unibrain --help or check the input file.\",\n      \"field\": null\n    }\n  ],\n  \"change_id\": null\n}\n",
+      "value": 1
+    },
+    {
+      "argv": [
+        "--json",
+        "disconnect"
+      ],
+      "error": null,
+      "output": "{\"ok\":true,\"data\":{\"id\":\"a_7ff89881b46449c6ad25e94cdca6d7a2\",\"command\":\"maintenance\",\"preview\":{\"operation\":\"disconnect\",\"vault\":\"<tmp>/vault\",\"remove\":[\"<repo>/GEMINI.md\"],\"replace\":[\"<repo>/AGENTS.md\",\"<repo>/CLAUDE.md\"],\"keep\":[\"Vault and all notes\",\"Source code, dependencies and unrelated client settings\"],\"notice\":\"External backups, AI chat history and synced copies are not erased. Pending chat decisions and saved review previews for this vault are cleared.\",\"backup\":\"No backup is created by this action. Ask about a backup before confirmation.\"},\"digest\":\"87b9f03d59a024aac55eb2b29a875467dbd4ecc695ea59a4a7663e7701397032\",\"expires_at\":\"2026-12-11T01:16:10.843039+00:00\",\"status\":\"pending\",\"mode\":\"chat\",\"applied\":false,\"next_action\":\"Explain the exact scope, ask for the user's decision in chat, then call action decide.\",\"resume_session\":\"<cli-session>\"},\"warnings\":[],\"errors\":[],\"change_id\":null}\n",
+      "value": 0
+    },
+    {
+      "argv": [
+        "--json",
+        "build_zip",
+        "/nonexistent/out.zip",
+        "--repository",
+        "/nonexistent"
+      ],
+      "error": null,
+      "output": "{\n  \"ok\": false,\n  \"data\": null,\n  \"warnings\": [],\n  \"errors\": [\n    {\n      \"code\": \"arguments\",\n      \"message\": \"1 problem(s) in type files:\\n  - /nonexistent/template/_brain/types: (folder): no type files found. Fix: add at least one <type>.yaml file\",\n      \"fix\": \"Run unibrain --help or check the input file.\",\n      \"field\": null\n    }\n  ],\n  \"change_id\": null\n}\n",
+      "value": 1
+    },
+    {
+      "argv": [
+        "--json",
+        "atlas",
+        "/nonexistent/dir/atlas.html"
+      ],
+      "error": null,
+      "output": "{\n  \"ok\": false,\n  \"data\": null,\n  \"warnings\": [],\n  \"errors\": [\n    {\n      \"code\": \"arguments\",\n      \"message\": \"[Errno 2] No such file or directory: '/nonexistent/dir/atlas.html'\",\n      \"fix\": \"Run unibrain --help or check the input file.\",\n      \"field\": null\n    }\n  ],\n  \"change_id\": null\n}\n",
+      "value": 1
+    },
+    {
+      "argv": [
+        "--client",
+        "opencode",
+        "unlock",
+        "x",
+        "--confidential"
+      ],
+      "error": null,
+      "output": "{\n  \"ok\": false,\n  \"data\": null,\n  \"warnings\": [],\n  \"errors\": [\n    {\n      \"code\": \"arguments\",\n      \"message\": \"Confidential unlock is available to the local owner.\",\n      \"fix\": \"Run unibrain --help or check the input file.\",\n      \"field\": null\n    }\n  ],\n  \"change_id\": null\n}\n",
+      "value": 1
+    },
+    {
+      "argv": [
+        "--acting-role",
+        "gardener",
+        "find",
+        "x"
+      ],
+      "error": null,
+      "output": "{\n  \"ok\": false,\n  \"data\": null,\n  \"warnings\": [],\n  \"errors\": [\n    {\n      \"code\": \"arguments\",\n      \"message\": \"Use --acting-role with --client for a single CLI command.\",\n      \"fix\": \"Run unibrain --help or check the input file.\",\n      \"field\": null\n    }\n  ],\n  \"change_id\": null\n}\n",
+      "value": 1
+    },
+    {
+      "argv": [
+        "--vault",
+        "/elsewhere",
+        "types"
+      ],
+      "error": null,
+      "output": "{\n  \"ok\": false,\n  \"data\": null,\n  \"warnings\": [],\n  \"errors\": [\n    {\n      \"code\": \"arguments\",\n      \"message\": \"Vault paths no longer select a vault. Run unibrain setup PATH locally to configure this installation's one vault.\",\n      \"fix\": \"Run unibrain --help or check the input file.\",\n      \"field\": null\n    }\n  ],\n  \"change_id\": null\n}\n",
+      "value": 1
+    },
+    {
+      "argv": [
+        "--client",
+        "bad name!",
+        "types"
+      ],
+      "error": null,
+      "output": "{\n  \"ok\": false,\n  \"data\": null,\n  \"warnings\": [],\n  \"errors\": [\n    {\n      \"code\": \"arguments\",\n      \"message\": \"Use a client name containing letters, digits, dots, dashes or underscores.\",\n      \"fix\": \"Run unibrain --help or check the input file.\",\n      \"field\": null\n    }\n  ],\n  \"change_id\": null\n}\n",
+      "value": 1
+    },
+    {
+      "argv": [
+        "--client",
+        "opencode",
+        "setup"
+      ],
+      "error": null,
+      "output": "{\n  \"ok\": false,\n  \"data\": null,\n  \"warnings\": [],\n  \"errors\": [\n    {\n      \"code\": \"arguments\",\n      \"message\": \"This interface needs private credential input; keep passwords out of chat.\",\n      \"fix\": \"Run unibrain --help or check the input file.\",\n      \"field\": null\n    }\n  ],\n  \"change_id\": null\n}\n",
+      "value": 1
+    },
+    {
+      "argv": [
+        "--client",
+        "opencode",
+        "--acting-role",
+        "gardener",
+        "types",
+        "--json"
+      ],
+      "error": null,
+      "output": "{\"ok\":true,\"data\":{\"types\":[{\"name\":\"action\",\"layer\":\"memory\",\"description\":\"Something you did, including messages sent on your behalf.\"},{\"name\":\"area\",\"layer\":\"memory\",\"description\":\"An ongoing responsibility with no end date, such as health, finances or career.\"},{\"name\":\"arising\",\"layer\":\"memory\",\"description\":\"A thought, feeling, urge or story that arose - observed, not identified with.\"},{\"name\":\"aspiration\",\"layer\":\"model\",\"description\":\"Who you want to be. Only you decide these; an AI can only propose one.\"},{\"name\":\"capture\",\"layer\":\"memory\",\"description\":\"A quick capture waiting to be sorted.\"},{\"name\":\"claim\",\"layer\":\"memory\",\"description\":\"One statement you hold, with how sure you are and what supports it.\"},{\"name\":\"competence\",\"layer\":\"model\",\"description\":\"Something you can do, at an honest level, with evidence.\"},{\"name\":\"constitution\",\"layer\":\"agency\",\"description\":\"The rules every AI acting for you must follow - red lines, priorities, what to do when unsure.\"},{\"name\":\"conversation\",\"layer\":\"memory\",\"description\":\"A conversation with one or more people, and what you learned from it.\"},{\"name\":\"decision\",\"layer\":\"model\",\"description\":\"A choice you made - options, reasons, confidence and, later, the outcome.\"},{\"name\":\"document\",\"layer\":\"memory\",\"description\":\"A registered document version, its vault file, and supporting records.\"},{\"name\":\"event\",\"layer\":\"memory\",\"description\":\"Something that happened at a time - a meeting, a trip, a milestone.\"},{\"name\":\"goal\",\"layer\":\"model\",\"description\":\"Where you are heading, with a way to know you got there.\"},{\"name\":\"idea\",\"layer\":\"memory\",\"description\":\"One statement you could agree or disagree with, in one or two sentences, with where it came from.\"},{\"name\":\"intent\",\"layer\":\"memory\",\"description\":\"Something you mean to do or become, as it arose - the step between what arises and what you do.\"},{\"name\":\"journal\",\"layer\":\"memory\",\"description\":\"A daily note - what happened, what you did, how it went.\"},{\"name\":\"note\",\"layer\":\"memory\",\"description\":\"A topic, idea or learning note in your own words.\"},{\"name\":\"opportunity\",\"layer\":\"memory\",\"description\":\"An opportunity to evaluate and track, such as a job, scholarship, fellowship, grant or programme.\"},{\"name\":\"organization\",\"layer\":\"memory\",\"description\":\"A company, institution, community or group.\"},{\"name\":\"pattern\",\"layer\":\"model\",\"description\":\"A recurring pattern in how you think or act - a hypothesis with evidence from your own notes, never an identity.\"},{\"name\":\"person\",\"layer\":\"memory\",\"description\":\"Someone in your life or work.\"},{\"name\":\"playbook\",\"layer\":\"model\",\"description\":\"How you do something - steps to repeat, often learned from your own corrections.\"},{\"name\":\"polarity\",\"layer\":\"model\",\"description\":\"Two goods in tension that you hold rather than solve, such as security and freedom.\"},{\"name\":\"portrait\",\"layer\":\"model\",\"description\":\"Who you are by what you do - a statement with evidence from your own records that you can contest.\"},{\"name\":\"prediction\",\"layer\":\"model\",\"description\":\"Something you expect to happen, with a probability, to check later.\"},{\"name\":\"preference\",\"layer\":\"model\",\"description\":\"How you like things done - communication, learning, work, decisions or AI replies.\"},{\"name\":\"profile\",\"layer\":\"model\",\"description\":\"Who you are - the basics. There is one profile per vault.\"},{\"name\":\"project\",\"layer\":\"memory\",\"description\":\"A piece of work with an outcome and an end.\"},{\"name\":\"role\",\"layer\":\"agency\",\"description\":\"A role an AI can take - archivist, researcher, planner, coach, critic or guardian.\"},{\"name\":\"secret\",\"layer\":\"memory\",\"description\":\"An account or key. Only its description is here; the value is encrypted elsewhere.\"},{\"name\":\"skill\",\"layer\":\"model\",\"description\":\"Older name for competence; existing notes keep working. Use competence for new ones.\"},{\"name\":\"snapshot\",\"layer\":\"model\",\"description\":\"A dated picture of you or a review - generated, provisional, a map not the territory.\"},{\"name\":\"source\",\"layer\":\"memory\",\"description\":\"Something you learned from - a book, paper, article, video, file or conversation - and what it says.\"},{\"name\":\"task\",\"layer\":\"memory\",\"description\":\"One thing to do.\"},{\"name\":\"value\",\"layer\":\"model\",\"description\":\"Something that matters to you and guides your choices.\"},{\"name\":\"view\",\"layer\":\"agency\",\"description\":\"A scoped slice of you to share with another AI or service.\"}]},\"warnings\":[],\"errors\":[],\"change_id\":null}\n",
+      "value": 0
+    },
+    {
+      "argv": [
+        "setup"
+      ],
+      "error": null,
+      "output": "{\n  \"ok\": false,\n  \"data\": null,\n  \"warnings\": [],\n  \"errors\": [\n    {\n      \"code\": \"private-input\",\n      \"message\": \"Private credential entry requires an interactive interface. Keep passwords out of chat; all approval decisions happen in chat.\",\n      \"fix\": \"Open a terminal window yourself and run the command there.\",\n      \"field\": null\n    }\n  ],\n  \"change_id\": null\n}\n",
+      "value": 1
+    },
+    {
+      "argv": [
+        "manage"
+      ],
+      "error": null,
+      "output": "{\n  \"ok\": false,\n  \"data\": null,\n  \"warnings\": [],\n  \"errors\": [\n    {\n      \"code\": \"arguments\",\n      \"message\": \"No such command 'manage'. Did you mean 'manage_plan', 'manage_status', 'manage_decide'?\",\n      \"fix\": \"Run unibrain --help or check the input file.\",\n      \"field\": null\n    }\n  ],\n  \"change_id\": null\n}\n",
+      "value": 1
+    },
+    {
+      "argv": [
+        "mcp"
+      ],
+      "error": null,
+      "output": "{\n  \"ok\": false,\n  \"data\": null,\n  \"warnings\": [],\n  \"errors\": [\n    {\n      \"code\": \"arguments\",\n      \"message\": \"Supply a server-side --client name before mcp.\",\n      \"fix\": \"Run unibrain --help or check the input file.\",\n      \"field\": null\n    }\n  ],\n  \"change_id\": null\n}\n",
+      "value": 1
+    },
+    {
+      "argv": [
+        "unlock",
+        "x",
+        "--confidential"
+      ],
+      "error": null,
+      "output": "{\n  \"ok\": false,\n  \"data\": null,\n  \"warnings\": [],\n  \"errors\": [\n    {\n      \"code\": \"arguments\",\n      \"message\": \"No such command 'x'.\",\n      \"fix\": \"Run unibrain --help or check the input file.\",\n      \"field\": null\n    }\n  ],\n  \"change_id\": null\n}\n",
+      "value": 1
+    },
+    {
+      "argv": [
+        "--json",
+        "check",
+        "--fix",
+        "other"
+      ],
+      "error": null,
+      "output": "{\"ok\":true,\"data\":{\"notes_checked\":4,\"versions\":{\"current\":4},\"recovery_required\":false,\"pending_proposals\":2,\"unobserved_edits\":0,\"counts\":{\"errors\":0,\"warnings\":1}},\"warnings\":[],\"errors\":[],\"change_id\":null}\n",
+      "value": 0
+    },
+    {
+      "argv": [
+        "--client",
+        "opencode",
+        "--json",
+        "consent preview"
+      ],
+      "error": null,
+      "output": "{\n  \"ok\": false,\n  \"data\": null,\n  \"warnings\": [],\n  \"errors\": [\n    {\n      \"code\": \"arguments\",\n      \"message\": \"No such command 'consent preview'.\",\n      \"fix\": \"Run unibrain --help or check the input file.\",\n      \"field\": null\n    }\n  ],\n  \"change_id\": null\n}\n",
+      "value": 1
+    },
+    {
+      "argv": [
+        "nonsense"
+      ],
+      "error": null,
+      "output": "{\n  \"ok\": false,\n  \"data\": null,\n  \"warnings\": [],\n  \"errors\": [\n    {\n      \"code\": \"arguments\",\n      \"message\": \"No such command 'nonsense'.\",\n      \"fix\": \"Run unibrain --help or check the input file.\",\n      \"field\": null\n    }\n  ],\n  \"change_id\": null\n}\n",
+      "value": 1
+    },
+    {
+      "argv": [
+        "read",
+        "Garden",
+        "--depth",
+        "bogus"
+      ],
+      "error": null,
+      "output": "{\n  \"ok\": false,\n  \"data\": null,\n  \"warnings\": [],\n  \"errors\": [\n    {\n      \"code\": \"arguments\",\n      \"message\": \"Choose one of: meta, outline, section, full\",\n      \"fix\": \"Run unibrain --help or check the input file.\",\n      \"field\": null\n    }\n  ],\n  \"change_id\": null\n}\n",
+      "value": 1
+    },
+    {
+      "argv": [
+        "--json",
+        "permissions",
+        "presets"
+      ],
+      "error": null,
+      "output": "{\"ok\":true,\"data\":{\"current\":\"hands_off\",\"presets\":[{\"name\":\"careful\",\"title\":\"Careful\",\"summary\":\"The AI may create memory records and append to them; model records and every update, link, transition or delete ask in chat.\",\"autonomy\":\"review\",\"delegation\":{\"*\":3,\"create\":5,\"append\":5}},{\"name\":\"balanced\",\"title\":\"Balanced\",\"summary\":\"Everyday memory records apply; goals, decisions and other model records ask.\",\"autonomy\":\"review\",\"delegation\":{}},{\"name\":\"hands_off\",\"title\":\"Hands-off\",\"summary\":\"Memory and model records apply; the seat, agency, patterns, deletes and sensitivity changes still ask.\",\"autonomy\":\"field\",\"delegation\":{}}],\"choose\":\"permissions preset NAME --reason 'Chosen in chat'\"},\"warnings\":[],\"errors\":[],\"change_id\":null}\n",
+      "value": 0
+    }
+  ],
+  "parse": [
+    {
+      "argv": [
+        "find",
+        "garden",
+        "--types",
+        "project",
+        "idea"
+      ],
+      "error": null,
+      "output": "",
+      "value": {
+        "_command": "find",
+        "acting_role": null,
+        "client": null,
+        "json": false,
+        "limit": 20,
+        "query": "garden",
+        "session": null,
+        "types": [
+          "project",
+          "idea"
+        ],
+        "vault": null
+      }
+    },
+    {
+      "argv": [
+        "find",
+        "garden",
+        "--types",
+        "project",
+        "--limit",
+        "3"
+      ],
+      "error": null,
+      "output": "",
+      "value": {
+        "_command": "find",
+        "acting_role": null,
+        "client": null,
+        "json": false,
+        "limit": 3,
+        "query": "garden",
+        "session": null,
+        "types": [
+          "project"
+        ],
+        "vault": null
+      }
+    },
+    {
+      "argv": [
+        "template",
+        "idea",
+        "--json"
+      ],
+      "error": null,
+      "output": "",
+      "value": {
+        "_command": "template",
+        "acting_role": null,
+        "client": null,
+        "format": "json",
+        "json": false,
+        "session": null,
+        "type_name": "idea",
+        "vault": null
+      }
+    },
+    {
+      "argv": [
+        "check",
+        "--fix",
+        "ids"
+      ],
+      "error": null,
+      "output": "",
+      "value": {
+        "_command": "check",
+        "acting_role": null,
+        "client": null,
+        "fix": "ids",
+        "json": false,
+        "session": null,
+        "vault": null
+      }
+    },
+    {
+      "argv": [
+        "write",
+        "@<tmp>/record.json"
+      ],
+      "error": null,
+      "output": "",
+      "value": {
+        "_command": "write",
+        "acting_role": null,
+        "client": null,
+        "content": {
+          "statement": "x",
+          "title": "From a file",
+          "type": "idea"
+        },
+        "draft": false,
+        "dry_run": false,
+        "json": false,
+        "session": null,
+        "vault": null
+      }
+    },
+    {
+      "argv": [
+        "write",
+        "{\"type\": \"idea\", \"title\": \"Inline\"}"
+      ],
+      "error": null,
+      "output": "",
+      "value": {
+        "_command": "write",
+        "acting_role": null,
+        "client": null,
+        "content": {
+          "title": "Inline",
+          "type": "idea"
+        },
+        "draft": false,
+        "dry_run": false,
+        "json": false,
+        "session": null,
+        "vault": null
+      }
+    },
+    {
+      "argv": [
+        "update_field",
+        "Garden",
+        "status",
+        "\"active\""
+      ],
+      "error": null,
+      "output": "",
+      "value": {
+        "_command": "update_field",
+        "acting_role": null,
+        "client": null,
+        "json": false,
+        "name": "status",
+        "ref": "Garden",
+        "session": null,
+        "value": "active",
+        "vault": null
+      }
+    },
+    {
+      "argv": [
+        "read",
+        "Garden",
+        "--depth",
+        "bogus"
+      ],
+      "error": "ArgumentError: Choose one of: meta, outline, section, full",
+      "output": "",
+      "value": null
+    },
+    {
+      "argv": [
+        "read",
+        "Garden",
+        "--depth",
+        "outline"
+      ],
+      "error": null,
+      "output": "",
+      "value": {
+        "_command": "read",
+        "acting_role": null,
+        "client": null,
+        "depth": "outline",
+        "json": false,
+        "recalled": false,
+        "ref": "Garden",
+        "session": null,
+        "vault": null
+      }
+    },
+    {
+      "argv": [
+        "reset"
+      ],
+      "error": null,
+      "output": "",
+      "value": {
+        "_command": "reset",
+        "acting_role": null,
+        "client": null,
+        "dry_run": false,
+        "json": false,
+        "session": null,
+        "template": "<repo>/template",
+        "vault": null
+      }
+    },
+    {
+      "argv": [
+        "reset",
+        "content",
+        "--dry-run"
+      ],
+      "error": null,
+      "output": "",
+      "value": {
+        "_command": "reset content",
+        "acting_role": null,
+        "client": null,
+        "dry_run": true,
+        "json": false,
+        "session": null,
+        "template": "<repo>/template",
+        "vault": null
+      }
+    },
+    {
+      "argv": [
+        "--max-bytes",
+        "2000",
+        "types"
+      ],
+      "error": null,
+      "output": "",
+      "value": {
+        "_command": "types",
+        "acting_role": null,
+        "client": null,
+        "json": false,
+        "max_bytes": 2000,
+        "session": null,
+        "vault": null
+      }
+    },
+    {
+      "argv": [
+        "types",
+        "--max-bytes",
+        "2000",
+        "--json"
+      ],
+      "error": null,
+      "output": "",
+      "value": {
+        "_command": "types",
+        "acting_role": null,
+        "client": null,
+        "json": true,
+        "max_bytes": 2000,
+        "session": null,
+        "vault": null
+      }
+    },
+    {
+      "argv": [
+        "--client",
+        "opencode",
+        "--acting-role",
+        "gardener",
+        "find",
+        "x"
+      ],
+      "error": null,
+      "output": "",
+      "value": {
+        "_command": "find",
+        "acting_role": "gardener",
+        "client": "opencode",
+        "json": false,
+        "limit": 20,
+        "query": "x",
+        "session": null,
+        "vault": null
+      }
+    },
+    {
+      "argv": [
+        "unlock",
+        "read",
+        "Garden",
+        "--confidential"
+      ],
+      "error": null,
+      "output": "",
+      "value": {
+        "_command": "unlock",
+        "acting_role": null,
+        "client": null,
+        "confidential": true,
+        "json": false,
+        "local_command": [
+          "read",
+          "Garden"
+        ],
+        "session": null,
+        "vault": null
+      }
+    },
+    {
+      "argv": [
+        "review",
+        "list"
+      ],
+      "error": null,
+      "output": "",
+      "value": {
+        "_command": "review list",
+        "acting_role": null,
+        "client": null,
+        "json": false,
+        "offset": 0,
+        "session": null,
+        "status": "pending",
+        "vault": null
+      }
+    },
+    {
+      "argv": [
+        "review",
+        "confirm",
+        "p_1",
+        "--help"
+      ],
+      "error": "SystemExit(0)",
+      "output": "                                                                                \n Usage: unibrain review confirm [OPTIONS] PROPOSAL_ID EXPECTED_DIGEST           \n                                CONFIRMATION                                    \n                                                                                \n Record client-attested assent to an eligible displayed proposal.               \n                                                                                \n\u256d\u2500 Arguments \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\n\u2502 *    proposal_id          TEXT  [required]                                   \u2502\n\u2502 *    expected_digest      TEXT  [required]                                   \u2502\n\u2502 *    confirmation         TEXT  [required]                                   \u2502\n\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256f\n\u256d\u2500 Options \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\n\u2502 --max-bytes        INTEGER                                                   \u2502\n\u2502 --json                                                                       \u2502\n\u2502 --help                      Show this message and exit.                      \u2502\n\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256f\n\n",
+      "value": null
+    },
+    {
+      "argv": [
+        "dashboard",
+        "open",
+        "--no-browser"
+      ],
+      "error": null,
+      "output": "",
+      "value": {
+        "_command": "dashboard open",
+        "acting_role": null,
+        "client": null,
+        "json": false,
+        "no_browser": true,
+        "session": null,
+        "vault": null
+      }
+    },
+    {
+      "argv": [
+        "backup",
+        "list"
+      ],
+      "error": null,
+      "output": "",
+      "value": {
+        "_command": "backup list",
+        "acting_role": null,
+        "client": null,
+        "json": false,
+        "session": null,
+        "vault": null
+      }
+    },
+    {
+      "argv": [
+        "mcp",
+        "--transport",
+        "http",
+        "--port",
+        "9000"
+      ],
+      "error": null,
+      "output": "",
+      "value": {
+        "_command": "mcp",
+        "acting_role": null,
+        "client": null,
+        "host": null,
+        "json": false,
+        "port": 9000,
+        "session": null,
+        "transport": "http",
+        "vault": null
+      }
+    },
+    {
+      "argv": [
+        "setup",
+        "/tmp/somewhere",
+        "--rebind"
+      ],
+      "error": null,
+      "output": "",
+      "value": {
+        "_command": "setup",
+        "acting_role": null,
+        "client": null,
+        "json": false,
+        "obsidian": null,
+        "path": "/tmp/somewhere",
+        "rebind": true,
+        "session": null,
+        "vault": null
+      }
+    },
+    {
+      "argv": [
+        "capture",
+        "[{\"type\": \"idea\", \"title\": \"A\"}]"
+      ],
+      "error": null,
+      "output": "",
+      "value": {
+        "_command": "capture",
+        "acting_role": null,
+        "client": null,
+        "draft": false,
+        "json": false,
+        "records": [
+          {
+            "title": "A",
+            "type": "idea"
+          }
+        ],
+        "session": null,
+        "vault": null
+      }
+    },
+    {
+      "argv": [
+        "vault"
+      ],
+      "error": "ArgumentError: ",
+      "output": "                                                                                \n Usage: unibrain vault [OPTIONS] COMMAND [ARGS]...                              \n                                                                                \n\u256d\u2500 Options \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\n\u2502 --help          Show this message and exit.                                  \u2502\n\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256f\n\u256d\u2500 Commands \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\n\u2502 delete  Preview and delete the configured vault folder.                      \u2502\n\u2502 locate  Reconnect a moved vault.                                             \u2502\n\u2502 open    Open the configured vault in Obsidian.                               \u2502\n\u2502 switch  Choose another vault without deleting the current one.               \u2502\n\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256f\n",
+      "value": null
+    },
+    {
+      "argv": [
+        "nonsense"
+      ],
+      "error": "ArgumentError: No such command 'nonsense'.",
+      "output": "",
+      "value": null
+    },
+    {
+      "argv": [
+        "--version"
+      ],
+      "error": "SystemExit(0)",
+      "output": "unibrain 0.1.0\n",
+      "value": null
+    },
+    {
+      "argv": [],
+      "error": null,
+      "output": "",
+      "value": {
+        "_command": "onboarding",
+        "acting_role": null,
+        "client": null,
+        "json": false,
+        "session": null,
+        "vault": null
+      }
+    },
+    {
+      "argv": [
+        "permissions",
+        "presets"
+      ],
+      "error": null,
+      "output": "",
+      "value": {
+        "_command": "permissions presets",
+        "acting_role": null,
+        "client": null,
+        "json": false,
+        "session": null,
+        "vault": null
+      }
+    },
+    {
+      "argv": [
+        "permissions",
+        "preset",
+        "balanced",
+        "--reason",
+        "Chosen in chat"
+      ],
+      "error": null,
+      "output": "",
+      "value": {
+        "_command": "permissions preset",
+        "acting_role": null,
+        "client": null,
+        "json": false,
+        "name": "balanced",
+        "reason": "Chosen in chat",
+        "session": null,
+        "vault": null
+      }
+    },
+    {
+      "argv": [
+        "permissions",
+        "rules"
+      ],
+      "error": null,
+      "output": "",
+      "value": {
+        "_command": "permissions rules",
+        "acting_role": null,
+        "client": null,
+        "json": false,
+        "session": null,
+        "vault": null
+      }
+    }
+  ]
+}

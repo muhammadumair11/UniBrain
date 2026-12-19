@@ -1,0 +1,698 @@
+{
+  "backups": {
+    "create": {
+      "log": [
+        "secret? New backup password: ",
+        "secret? Confirm password"
+      ],
+      "outcome": {
+        "result": {
+          "change_id": null,
+          "data": {
+            "backup": "<tmp>/backups/out/vault.brainbackup",
+            "verified": true
+          },
+          "errors": [],
+          "ok": true,
+          "warnings": []
+        }
+      },
+      "unanswered": []
+    },
+    "create again": {
+      "log": [
+        "secret? New backup password: ",
+        "secret? Confirm password"
+      ],
+      "outcome": {
+        "message": "Choose a new backup file outside the vault and a nonempty password.",
+        "raised": "ValueError"
+      },
+      "unanswered": []
+    },
+    "delete": {
+      "log": [
+        "ask? Type vault.brainbackup to delete this backup: "
+      ],
+      "outcome": {
+        "result": {
+          "change_id": null,
+          "data": {
+            "deleted": "<tmp>/backups/out/vault.brainbackup"
+          },
+          "errors": [],
+          "ok": true,
+          "warnings": []
+        }
+      },
+      "unanswered": []
+    },
+    "delete wrong name": {
+      "log": [
+        "ask? Type vault.brainbackup to delete this backup: "
+      ],
+      "outcome": {
+        "result": {
+          "change_id": null,
+          "data": {
+            "cancelled": true
+          },
+          "errors": [],
+          "ok": true,
+          "warnings": []
+        }
+      },
+      "unanswered": []
+    },
+    "list": {
+      "log": [],
+      "outcome": {
+        "result": {
+          "change_id": null,
+          "data": {
+            "backups": [
+              {
+                "exists": true,
+                "path": "<tmp>/backups/out/vault.brainbackup"
+              }
+            ],
+            "notice": "Only backups registered by this installation are listed."
+          },
+          "errors": [],
+          "ok": true,
+          "warnings": []
+        }
+      },
+      "unanswered": []
+    },
+    "restore": {
+      "log": [
+        "secret? Backup password: "
+      ],
+      "outcome": {
+        "result": {
+          "change_id": null,
+          "data": {
+            "next_action": "Connect the restored folder with `uv run unibrain setup --rebind` here, or ask your AI client to run `manage_plan vault-move`.",
+            "restored": "<tmp>/backups/restored"
+          },
+          "errors": [],
+          "ok": true,
+          "warnings": []
+        }
+      },
+      "unanswered": []
+    },
+    "restore wrong password": {
+      "log": [
+        "secret? Backup password: "
+      ],
+      "outcome": {
+        "message": "The backup could not be opened with that password.",
+        "raised": "SecretStoreError"
+      },
+      "unanswered": []
+    },
+    "restored files match": true
+  },
+  "plans": {
+    "cache": {
+      "result": {
+        "change_id": null,
+        "data": {
+          "applied": false,
+          "command": "maintenance",
+          "digest": "<sha256>",
+          "expires_at": "<time>",
+          "id": "a_<uuid>",
+          "mode": "chat",
+          "next_action": "Explain the exact scope, ask for the user's decision in chat, then call action decide.",
+          "preview": {
+            "backup": "No backup is created by this action. Ask about a backup before confirmation.",
+            "keep": [
+              "All notes, attachments, settings, credentials and history"
+            ],
+            "notice": "External backups, AI chat history and synced copies are not erased. Pending chat decisions and saved review previews for this vault are cleared.",
+            "operation": "cache",
+            "remove": [
+              "<tmp>/plans/vault/_brain/index/brain.sqlite"
+            ],
+            "replace": [],
+            "vault": "<tmp>/plans/vault"
+          },
+          "status": "pending"
+        },
+        "errors": [],
+        "ok": true,
+        "warnings": []
+      }
+    },
+    "cache decided in chat": {
+      "answer": {
+        "change_id": null,
+        "data": {
+          "completed": "cache",
+          "next_action": "Review onboarding status before continuing.",
+          "vault": "<tmp>/plans/vault"
+        },
+        "errors": [],
+        "ok": true,
+        "warnings": []
+      },
+      "files": 97
+    },
+    "content": {
+      "result": {
+        "change_id": null,
+        "data": {
+          "applied": false,
+          "command": "maintenance",
+          "digest": "<sha256>",
+          "expires_at": "<time>",
+          "id": "a_<uuid>",
+          "mode": "chat",
+          "next_action": "Explain the exact scope, ask for the user's decision in chat, then call action decide.",
+          "preview": {
+            "backup": "No backup is created by this action. Ask about a backup before confirmation.",
+            "keep": [
+              "Profile and seat records in 01 Me and 12 Agency",
+              "Settings, master password and secrets",
+              "Vault location; external backups (local change history is removed)"
+            ],
+            "notice": "External backups, AI chat history and synced copies are not erased.\nTemporary service files are cleared after local approvals stop.\nConfiguration is kept. Onboarding may reopen if removed optional records were its only supporting answers. Pending chat decisions and saved review previews for this vault are cleared.",
+            "operation": "content",
+            "remove": [
+              "<tmp>/plans/vault/06 Notes/Keep me.md",
+              "<tmp>/plans/vault/_brain/changelog/2026-12.jsonl",
+              "<tmp>/plans/vault/_brain/index/brain.sqlite"
+            ],
+            "replace": [],
+            "vault": "<tmp>/plans/vault"
+          },
+          "status": "pending"
+        },
+        "errors": [],
+        "ok": true,
+        "warnings": []
+      }
+    },
+    "delete": {
+      "result": {
+        "change_id": null,
+        "data": {
+          "applied": false,
+          "command": "maintenance",
+          "digest": "<sha256>",
+          "expires_at": "<time>",
+          "id": "a_<uuid>",
+          "mode": "chat",
+          "next_action": "Explain the exact scope, ask for the user's decision in chat, then call action decide.",
+          "preview": {
+            "backup": "No backup is created by this action. Ask about a backup before confirmation.",
+            "keep": [
+              "Source code, external client configuration and external backups"
+            ],
+            "notice": "External backups, AI chat history and synced copies are not erased.\nTemporary service files are cleared after local approvals stop.\nObsidian's saved window layout is cleared too, including automatic layout updates made while you review this reset.\nDecided through an AI client, this also needs the owner's Confirm click in a private window, and UniBrain first makes an encrypted backup next to the vault (password typed there) unless the decision says 'without backup'. Pending chat decisions and saved review previews for this vault are cleared.",
+            "operation": "delete",
+            "remove": [
+              "<tmp>/plans/vault/.obsidian/community-plugins.json",
+              "<tmp>/plans/vault/.obsidian/core-plugins.json",
+              "<tmp>/plans/vault/.obsidian/templates.json",
+              "<tmp>/plans/vault/06 Notes/Keep me.md",
+              "<tmp>/plans/vault/AGENTS.md",
+              "<tmp>/plans/vault/Active projects.base",
+              "<tmp>/plans/vault/CLAUDE.md",
+              "<tmp>/plans/vault/Home.md",
+              "<tmp>/plans/vault/Open tasks.base",
+              "<tmp>/plans/vault/_brain/ai/FOUNDATION.md",
+              "<tmp>/plans/vault/_brain/attention.yaml",
+              "<tmp>/plans/vault/_brain/autonomy.yaml",
+              "<tmp>/plans/vault/_brain/changelog/2026-12.jsonl",
+              "<tmp>/plans/vault/_brain/constitution-starter.md",
+              "<tmp>/plans/vault/_brain/delegation.yaml",
+              "<tmp>/plans/vault/_brain/index/brain.sqlite",
+              "<tmp>/plans/vault/_brain/manifest.json",
+              "<tmp>/plans/vault/_brain/meaning.yaml",
+              "<tmp>/plans/vault/_brain/onboarding/decisions.json",
+              "<tmp>/plans/vault/_brain/onboarding/recipe.md",
+              "<tmp>/plans/vault/_brain/owner.json",
+              "<tmp>/plans/vault/_brain/permissions.yaml",
+              "<tmp>/plans/vault/_brain/plugin-licenses.json",
+              "<tmp>/plans/vault/_brain/rules/weights.yaml",
+              "<tmp>/plans/vault/_brain/secrets/master.json",
+              "<tmp>/plans/vault/_brain/templates/action.md",
+              "<tmp>/plans/vault/_brain/templates/area.md",
+              "<tmp>/plans/vault/_brain/templates/arising.md",
+              "<tmp>/plans/vault/_brain/templates/aspiration.md",
+              "<tmp>/plans/vault/_brain/templates/capture.md",
+              "<tmp>/plans/vault/_brain/templates/claim.md",
+              "<tmp>/plans/vault/_brain/templates/competence.md",
+              "<tmp>/plans/vault/_brain/templates/constitution.md",
+              "<tmp>/plans/vault/_brain/templates/conversation.md",
+              "<tmp>/plans/vault/_brain/templates/decision.md",
+              "<tmp>/plans/vault/_brain/templates/document.md",
+              "<tmp>/plans/vault/_brain/templates/event.md",
+              "<tmp>/plans/vault/_brain/templates/goal.md",
+              "<tmp>/plans/vault/_brain/templates/idea.md",
+              "<tmp>/plans/vault/_brain/templates/intent.md",
+              "<tmp>/plans/vault/_brain/templates/journal.md",
+              "<tmp>/plans/vault/_brain/templates/note.md",
+              "<tmp>/plans/vault/_brain/templates/opportunity.md",
+              "<tmp>/plans/vault/_brain/templates/organization.md",
+              "<tmp>/plans/vault/_brain/templates/pattern.md",
+              "<tmp>/plans/vault/_brain/templates/person.md",
+              "<tmp>/plans/vault/_brain/templates/playbook.md",
+              "<tmp>/plans/vault/_brain/templates/polarity.md",
+              "<tmp>/plans/vault/_brain/templates/portrait.md",
+              "<tmp>/plans/vault/_brain/templates/prediction.md",
+              "<tmp>/plans/vault/_brain/templates/preference.md",
+              "<tmp>/plans/vault/_brain/templates/profile.md",
+              "<tmp>/plans/vault/_brain/templates/project.md",
+              "<tmp>/plans/vault/_brain/templates/role.md",
+              "<tmp>/plans/vault/_brain/templates/secret.md",
+              "<tmp>/plans/vault/_brain/templates/skill.md",
+              "<tmp>/plans/vault/_brain/templates/snapshot.md",
+              "<tmp>/plans/vault/_brain/templates/source.md",
+              "<tmp>/plans/vault/_brain/templates/task.md",
+              "<tmp>/plans/vault/_brain/templates/value.md",
+              "<tmp>/plans/vault/_brain/templates/view.md",
+              "<tmp>/plans/vault/_brain/types/action.yaml",
+              "<tmp>/plans/vault/_brain/types/area.yaml",
+              "<tmp>/plans/vault/_brain/types/arising.yaml",
+              "<tmp>/plans/vault/_brain/types/aspiration.yaml",
+              "<tmp>/plans/vault/_brain/types/capture.yaml",
+              "<tmp>/plans/vault/_brain/types/claim.yaml",
+              "<tmp>/plans/vault/_brain/types/competence.yaml",
+              "<tmp>/plans/vault/_brain/types/constitution.yaml",
+              "<tmp>/plans/vault/_brain/types/conversation.yaml",
+              "<tmp>/plans/vault/_brain/types/decision.yaml",
+              "<tmp>/plans/vault/_brain/types/document.yaml",
+              "<tmp>/plans/vault/_brain/types/event.yaml",
+              "<tmp>/plans/vault/_brain/types/goal.yaml",
+              "<tmp>/plans/vault/_brain/types/idea.yaml",
+              "<tmp>/plans/vault/_brain/types/intent.yaml",
+              "<tmp>/plans/vault/_brain/types/journal.yaml",
+              "<tmp>/plans/vault/_brain/types/note.yaml",
+              "<tmp>/plans/vault/_brain/types/opportunity.yaml",
+              "<tmp>/plans/vault/_brain/types/organization.yaml",
+              "<tmp>/plans/vault/_brain/types/pattern.yaml",
+              "<tmp>/plans/vault/_brain/types/person.yaml",
+              "<tmp>/plans/vault/_brain/types/playbook.yaml",
+              "<tmp>/plans/vault/_brain/types/polarity.yaml",
+              "<tmp>/plans/vault/_brain/types/portrait.yaml",
+              "<tmp>/plans/vault/_brain/types/prediction.yaml",
+              "<tmp>/plans/vault/_brain/types/preference.yaml",
+              "<tmp>/plans/vault/_brain/types/profile.yaml",
+              "<tmp>/plans/vault/_brain/types/project.yaml",
+              "<tmp>/plans/vault/_brain/types/role.yaml",
+              "<tmp>/plans/vault/_brain/types/secret.yaml",
+              "<tmp>/plans/vault/_brain/types/skill.yaml",
+              "<tmp>/plans/vault/_brain/types/snapshot.yaml",
+              "<tmp>/plans/vault/_brain/types/source.yaml",
+              "<tmp>/plans/vault/_brain/types/task.yaml",
+              "<tmp>/plans/vault/_brain/types/value.yaml",
+              "<tmp>/plans/vault/_brain/types/view.yaml",
+              "<tmp>/plans/config/installation.json"
+            ],
+            "replace": [],
+            "vault": "<tmp>/plans/vault"
+          },
+          "status": "pending"
+        },
+        "errors": [],
+        "ok": true,
+        "warnings": []
+      }
+    },
+    "disconnect": {
+      "result": {
+        "change_id": null,
+        "data": {
+          "applied": false,
+          "command": "maintenance",
+          "digest": "<sha256>",
+          "expires_at": "<time>",
+          "id": "a_<uuid>",
+          "mode": "chat",
+          "next_action": "Explain the exact scope, ask for the user's decision in chat, then call action decide.",
+          "preview": {
+            "backup": "No backup is created by this action. Ask about a backup before confirmation.",
+            "keep": [
+              "Vault and all notes",
+              "Source code, dependencies and unrelated client settings"
+            ],
+            "notice": "External backups, AI chat history and synced copies are not erased. Pending chat decisions and saved review previews for this vault are cleared.",
+            "operation": "disconnect",
+            "remove": [
+              "<repo>/GEMINI.md",
+              "<tmp>/plans/vault/AGENTS.md",
+              "<tmp>/plans/vault/CLAUDE.md",
+              "<tmp>/plans/config/installation.json"
+            ],
+            "replace": [
+              "<repo>/AGENTS.md",
+              "<repo>/CLAUDE.md"
+            ],
+            "vault": "<tmp>/plans/vault"
+          },
+          "status": "pending"
+        },
+        "errors": [],
+        "ok": true,
+        "warnings": []
+      }
+    },
+    "everything": {
+      "result": {
+        "change_id": null,
+        "data": {
+          "applied": false,
+          "command": "maintenance",
+          "digest": "<sha256>",
+          "expires_at": "<time>",
+          "id": "a_<uuid>",
+          "mode": "chat",
+          "next_action": "Explain the exact scope, ask for the user's decision in chat, then call action decide.",
+          "preview": {
+            "backup": "No backup is created by this action. Ask about a backup before confirmation.",
+            "keep": [
+              "Source code and dependencies",
+              "External backups and unrelated client settings"
+            ],
+            "notice": "External backups, AI chat history and synced copies are not erased.\nTemporary service files are cleared after local approvals stop.\nObsidian's saved window layout is cleared too, including automatic layout updates made while you review this reset.\nDecided through an AI client, this also needs the owner's Confirm click in a private window, and UniBrain first makes an encrypted backup next to the vault (password typed there) unless the decision says 'without backup'. Pending chat decisions and saved review previews for this vault are cleared.",
+            "operation": "everything",
+            "remove": [
+              "<tmp>/plans/vault/.obsidian/community-plugins.json",
+              "<tmp>/plans/vault/.obsidian/core-plugins.json",
+              "<tmp>/plans/vault/.obsidian/templates.json",
+              "<tmp>/plans/vault/06 Notes/Keep me.md",
+              "<tmp>/plans/vault/AGENTS.md",
+              "<tmp>/plans/vault/Active projects.base",
+              "<tmp>/plans/vault/CLAUDE.md",
+              "<tmp>/plans/vault/Home.md",
+              "<tmp>/plans/vault/Open tasks.base",
+              "<tmp>/plans/vault/_brain/ai/FOUNDATION.md",
+              "<tmp>/plans/vault/_brain/attention.yaml",
+              "<tmp>/plans/vault/_brain/autonomy.yaml",
+              "<tmp>/plans/vault/_brain/changelog/2026-12.jsonl",
+              "<tmp>/plans/vault/_brain/constitution-starter.md",
+              "<tmp>/plans/vault/_brain/delegation.yaml",
+              "<tmp>/plans/vault/_brain/index/brain.sqlite",
+              "<tmp>/plans/vault/_brain/manifest.json",
+              "<tmp>/plans/vault/_brain/meaning.yaml",
+              "<tmp>/plans/vault/_brain/onboarding/decisions.json",
+              "<tmp>/plans/vault/_brain/onboarding/recipe.md",
+              "<tmp>/plans/vault/_brain/owner.json",
+              "<tmp>/plans/vault/_brain/permissions.yaml",
+              "<tmp>/plans/vault/_brain/plugin-licenses.json",
+              "<tmp>/plans/vault/_brain/rules/weights.yaml",
+              "<tmp>/plans/vault/_brain/secrets/master.json",
+              "<tmp>/plans/vault/_brain/templates/action.md",
+              "<tmp>/plans/vault/_brain/templates/area.md",
+              "<tmp>/plans/vault/_brain/templates/arising.md",
+              "<tmp>/plans/vault/_brain/templates/aspiration.md",
+              "<tmp>/plans/vault/_brain/templates/capture.md",
+              "<tmp>/plans/vault/_brain/templates/claim.md",
+              "<tmp>/plans/vault/_brain/templates/competence.md",
+              "<tmp>/plans/vault/_brain/templates/constitution.md",
+              "<tmp>/plans/vault/_brain/templates/conversation.md",
+              "<tmp>/plans/vault/_brain/templates/decision.md",
+              "<tmp>/plans/vault/_brain/templates/document.md",
+              "<tmp>/plans/vault/_brain/templates/event.md",
+              "<tmp>/plans/vault/_brain/templates/goal.md",
+              "<tmp>/plans/vault/_brain/templates/idea.md",
+              "<tmp>/plans/vault/_brain/templates/intent.md",
+              "<tmp>/plans/vault/_brain/templates/journal.md",
+              "<tmp>/plans/vault/_brain/templates/note.md",
+              "<tmp>/plans/vault/_brain/templates/opportunity.md",
+              "<tmp>/plans/vault/_brain/templates/organization.md",
+              "<tmp>/plans/vault/_brain/templates/pattern.md",
+              "<tmp>/plans/vault/_brain/templates/person.md",
+              "<tmp>/plans/vault/_brain/templates/playbook.md",
+              "<tmp>/plans/vault/_brain/templates/polarity.md",
+              "<tmp>/plans/vault/_brain/templates/portrait.md",
+              "<tmp>/plans/vault/_brain/templates/prediction.md",
+              "<tmp>/plans/vault/_brain/templates/preference.md",
+              "<tmp>/plans/vault/_brain/templates/profile.md",
+              "<tmp>/plans/vault/_brain/templates/project.md",
+              "<tmp>/plans/vault/_brain/templates/role.md",
+              "<tmp>/plans/vault/_brain/templates/secret.md",
+              "<tmp>/plans/vault/_brain/templates/skill.md",
+              "<tmp>/plans/vault/_brain/templates/snapshot.md",
+              "<tmp>/plans/vault/_brain/templates/source.md",
+              "<tmp>/plans/vault/_brain/templates/task.md",
+              "<tmp>/plans/vault/_brain/templates/value.md",
+              "<tmp>/plans/vault/_brain/templates/view.md",
+              "<tmp>/plans/vault/_brain/types/action.yaml",
+              "<tmp>/plans/vault/_brain/types/area.yaml",
+              "<tmp>/plans/vault/_brain/types/arising.yaml",
+              "<tmp>/plans/vault/_brain/types/aspiration.yaml",
+              "<tmp>/plans/vault/_brain/types/capture.yaml",
+              "<tmp>/plans/vault/_brain/types/claim.yaml",
+              "<tmp>/plans/vault/_brain/types/competence.yaml",
+              "<tmp>/plans/vault/_brain/types/constitution.yaml",
+              "<tmp>/plans/vault/_brain/types/conversation.yaml",
+              "<tmp>/plans/vault/_brain/types/decision.yaml",
+              "<tmp>/plans/vault/_brain/types/document.yaml",
+              "<tmp>/plans/vault/_brain/types/event.yaml",
+              "<tmp>/plans/vault/_brain/types/goal.yaml",
+              "<tmp>/plans/vault/_brain/types/idea.yaml",
+              "<tmp>/plans/vault/_brain/types/intent.yaml",
+              "<tmp>/plans/vault/_brain/types/journal.yaml",
+              "<tmp>/plans/vault/_brain/types/note.yaml",
+              "<tmp>/plans/vault/_brain/types/opportunity.yaml",
+              "<tmp>/plans/vault/_brain/types/organization.yaml",
+              "<tmp>/plans/vault/_brain/types/pattern.yaml",
+              "<tmp>/plans/vault/_brain/types/person.yaml",
+              "<tmp>/plans/vault/_brain/types/playbook.yaml",
+              "<tmp>/plans/vault/_brain/types/polarity.yaml",
+              "<tmp>/plans/vault/_brain/types/portrait.yaml",
+              "<tmp>/plans/vault/_brain/types/prediction.yaml",
+              "<tmp>/plans/vault/_brain/types/preference.yaml",
+              "<tmp>/plans/vault/_brain/types/profile.yaml",
+              "<tmp>/plans/vault/_brain/types/project.yaml",
+              "<tmp>/plans/vault/_brain/types/role.yaml",
+              "<tmp>/plans/vault/_brain/types/secret.yaml",
+              "<tmp>/plans/vault/_brain/types/skill.yaml",
+              "<tmp>/plans/vault/_brain/types/snapshot.yaml",
+              "<tmp>/plans/vault/_brain/types/source.yaml",
+              "<tmp>/plans/vault/_brain/types/task.yaml",
+              "<tmp>/plans/vault/_brain/types/value.yaml",
+              "<tmp>/plans/vault/_brain/types/view.yaml",
+              "<repo>/GEMINI.md",
+              "<tmp>/plans/config/installation.json"
+            ],
+            "replace": [
+              "<repo>/AGENTS.md",
+              "<repo>/CLAUDE.md"
+            ],
+            "vault": "<tmp>/plans/vault"
+          },
+          "status": "pending"
+        },
+        "errors": [],
+        "ok": true,
+        "warnings": []
+      }
+    },
+    "onboarding": {
+      "result": {
+        "change_id": null,
+        "data": {
+          "applied": false,
+          "command": "maintenance",
+          "digest": "<sha256>",
+          "expires_at": "<time>",
+          "id": "a_<uuid>",
+          "mode": "chat",
+          "next_action": "Explain the exact scope, ask for the user's decision in chat, then call action decide.",
+          "preview": {
+            "backup": "No backup is created by this action. Ask about a backup before confirmation.",
+            "keep": [
+              "Existing notes and personal answers for review",
+              "Settings, passwords and attachments"
+            ],
+            "notice": "External backups, AI chat history and synced copies are not erased.\nTemporary service files are cleared after local approvals stop. Pending chat decisions and saved review previews for this vault are cleared.",
+            "operation": "onboarding",
+            "remove": [
+              "<tmp>/plans/vault/_brain/index/brain.sqlite"
+            ],
+            "replace": [
+              "<tmp>/plans/vault/_brain/onboarding/decisions.json"
+            ],
+            "vault": "<tmp>/plans/vault"
+          },
+          "status": "pending"
+        },
+        "errors": [],
+        "ok": true,
+        "warnings": []
+      }
+    },
+    "record delete": {
+      "result": {
+        "change_id": null,
+        "data": {
+          "applied": false,
+          "command": "maintenance",
+          "digest": "<sha256>",
+          "expires_at": "<time>",
+          "id": "a_<uuid>",
+          "mode": "chat",
+          "next_action": "Explain the exact scope, ask for the user's decision in chat, then call action decide.",
+          "preview": {
+            "backup": "No backup is created by this action. Ask about a backup before confirmation.",
+            "keep": [
+              "Other current notes and attachments, including manually copied text",
+              "External backups, exports and AI chat history",
+              "Local change history and Git copies remain; use forget record to purge them."
+            ],
+            "notice": "External backups, AI chat history and synced copies are not erased. Pending chat decisions and saved review previews for this vault are cleared.",
+            "operation": "delete-record",
+            "remove": [
+              "<tmp>/plans/vault/06 Notes/Keep me.md",
+              "<tmp>/plans/vault/_brain/index/brain.sqlite"
+            ],
+            "replace": [],
+            "vault": "<tmp>/plans/vault"
+          },
+          "status": "pending"
+        },
+        "errors": [],
+        "ok": true,
+        "warnings": []
+      }
+    },
+    "record forget": {
+      "result": {
+        "change_id": null,
+        "data": {
+          "applied": false,
+          "command": "maintenance",
+          "digest": "<sha256>",
+          "expires_at": "<time>",
+          "id": "a_<uuid>",
+          "mode": "chat",
+          "next_action": "Explain the exact scope, ask for the user's decision in chat, then call action decide.",
+          "preview": {
+            "backup": "No backup is created by this action. Ask about a backup before confirmation.",
+            "keep": [
+              "Other current notes and attachments, including manually copied text",
+              "External backups, exports and AI chat history"
+            ],
+            "notice": "External backups, AI chat history and synced copies are not erased.\nMatching change-log entries are removed; this loses undo for any other records in those same entries. All local Git history and pending proposals are cleared to prevent restoration. Pending chat decisions and saved review previews for this vault are cleared.",
+            "operation": "forget-record",
+            "remove": [
+              "<tmp>/plans/vault/06 Notes/Keep me.md",
+              "<tmp>/plans/vault/_brain/index/brain.sqlite"
+            ],
+            "replace": [],
+            "vault": "<tmp>/plans/vault"
+          },
+          "status": "pending"
+        },
+        "errors": [],
+        "ok": true,
+        "warnings": []
+      }
+    },
+    "settings": {
+      "result": {
+        "change_id": null,
+        "data": {
+          "applied": false,
+          "command": "maintenance",
+          "digest": "<sha256>",
+          "expires_at": "<time>",
+          "id": "a_<uuid>",
+          "mode": "chat",
+          "next_action": "Explain the exact scope, ask for the user's decision in chat, then call action decide.",
+          "preview": {
+            "backup": "No backup is created by this action. Ask about a backup before confirmation.",
+            "keep": [
+              "Notes, attachments, master password and secrets",
+              "History and existing personal answers"
+            ],
+            "notice": "External backups, AI chat history and synced copies are not erased.\nTemporary service files are cleared after local approvals stop. Pending chat decisions and saved review previews for this vault are cleared.",
+            "operation": "settings",
+            "remove": [
+              "<tmp>/plans/vault/_brain/autonomy.yaml",
+              "<tmp>/plans/vault/_brain/delegation.yaml",
+              "<tmp>/plans/vault/_brain/index/brain.sqlite",
+              "<tmp>/plans/vault/_brain/permissions.yaml"
+            ],
+            "replace": [
+              "<tmp>/plans/vault/_brain/onboarding/decisions.json"
+            ],
+            "vault": "<tmp>/plans/vault"
+          },
+          "status": "pending"
+        },
+        "errors": [],
+        "ok": true,
+        "warnings": []
+      }
+    },
+    "vault": {
+      "result": {
+        "change_id": null,
+        "data": {
+          "applied": false,
+          "command": "maintenance",
+          "digest": "<sha256>",
+          "expires_at": "<time>",
+          "id": "a_<uuid>",
+          "mode": "chat",
+          "next_action": "Explain the exact scope, ask for the user's decision in chat, then call action decide.",
+          "preview": {
+            "backup": "No backup is created by this action. Ask about a backup before confirmation.",
+            "keep": [
+              "Vault folder and installation binding",
+              "External client configuration"
+            ],
+            "notice": "External backups, AI chat history and synced copies are not erased.\nTemporary service files are cleared after local approvals stop.\nObsidian's saved window layout is cleared too, including automatic layout updates made while you review this reset.\nDecided through an AI client, this also needs the owner's Confirm click in a private window, and UniBrain first makes an encrypted backup next to the vault (password typed there) unless the decision says 'without backup'. Pending chat decisions and saved review previews for this vault are cleared.",
+            "operation": "vault",
+            "remove": [
+              "<tmp>/plans/vault/06 Notes/Keep me.md",
+              "<tmp>/plans/vault/_brain/changelog/2026-12.jsonl",
+              "<tmp>/plans/vault/_brain/index/brain.sqlite",
+              "<tmp>/plans/vault/_brain/onboarding/decisions.json",
+              "<tmp>/plans/vault/_brain/owner.json",
+              "<tmp>/plans/vault/_brain/secrets/master.json"
+            ],
+            "replace": [
+              "<tmp>/plans/vault/_brain/manifest.json"
+            ],
+            "vault": "<tmp>/plans/vault"
+          },
+          "status": "pending"
+        },
+        "errors": [],
+        "ok": true,
+        "warnings": []
+      }
+    }
+  },
+  "recover": {
+    "again": {
+      "result": {
+        "message": "No interrupted operation.",
+        "recovered": false
+      }
+    },
+    "files restored": true,
+    "interrupted": {
+      "raised": "KeyboardInterrupt"
+    },
+    "recover": {
+      "result": {
+        "message": "Restored the state before the interrupted operation.",
+        "recovered": true
+      }
+    },
+    "stage": {
+      "next_action": "Run `uv run unibrain manage_plan recover` and decide it in chat to recover the interrupted management operation.",
+      "stage": "recovery"
+    }
+  }
+}

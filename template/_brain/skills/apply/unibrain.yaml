@@ -1,0 +1,11 @@
+id: "SK17"
+tools: ["context", "similar", "read", "template", "application fit", "find", "write", "update_field"]
+writes: ["opportunity", "task", "document"]
+outbound: false
+risk: "low"
+wave: 3
+
+# Routing: a message matching a trigger suggests this skill; the lower rank comes first.
+triggers:
+- rank: 180
+  pattern: '\b(?:apply|applying|job posting|application essay|application deadline|application form|cover letter|personal statement)\b'

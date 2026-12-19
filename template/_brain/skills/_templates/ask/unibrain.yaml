@@ -1,0 +1,4 @@
+tools: ["session_start", "find", "read", "context", "why"]
+writes: []
+outbound: false
+risk: "low"

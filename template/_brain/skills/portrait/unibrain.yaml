@@ -1,0 +1,11 @@
+id: "SK9"
+tools: ["me", "gap", "context", "similar", "read", "portrait list", "portrait propose", "portrait reply"]
+writes: ["portrait"]
+outbound: false
+risk: "low"
+wave: 2
+
+# Routing: a message matching a trigger suggests this skill; the lower rank comes first.
+triggers:
+- rank: 110
+  pattern: '\b(?:who am i becoming|how i work|how do i actually|about myself i might not|live by my values|say about me|patterns in my|what kind of person|personal portrait|where does my time go)\b'

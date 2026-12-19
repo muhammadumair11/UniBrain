@@ -1,0 +1,11 @@
+id: "SK22"
+tools: ["contradictions", "forget review", "discrepancy", "why", "context"]
+writes: []
+outbound: false
+risk: "low"
+wave: 3
+
+# Routing: a message matching a trigger suggests this skill; the lower rank comes first.
+triggers:
+- rank: 90
+  pattern: '\b(?:blind spots?|what am i missing|what have i been ignoring|what am i overlooking|what did i overlook|what(?:''s| is) missing from)\b'

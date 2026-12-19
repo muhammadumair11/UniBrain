@@ -1,0 +1,11 @@
+id: "SK57"
+family: "vault"
+tools: ["session_start", "resolve_people", "similar", "read", "update_field", "append", "link", "maintenance record"]
+writes: []
+outbound: false
+risk: "medium"
+
+# Routing: a message matching a trigger suggests this skill; the lower rank comes first.
+triggers:
+- rank: 670
+  pattern: '\b(?:dedupe|saved twice|merge these two records)\b'

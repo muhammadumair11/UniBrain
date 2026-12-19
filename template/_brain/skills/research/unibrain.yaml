@@ -1,0 +1,11 @@
+id: "SK36"
+family: "learning"
+tools: ["session_start", "find", "context", "read", "contradictions", "write", "link"]
+writes: ["note", "idea"]
+outbound: false
+risk: "low"
+
+# Routing: a message matching a trigger suggests this skill; the lower rank comes first.
+triggers:
+- rank: 460
+  pattern: '\b(?:synthesi[sz]e my sources|literature review|compare my sources|research question)\b'

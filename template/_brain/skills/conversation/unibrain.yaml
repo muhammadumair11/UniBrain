@@ -1,0 +1,11 @@
+id: "SK3"
+tools: ["session_start", "template", "find", "read", "resolve_people", "similar", "capture", "history"]
+writes: ["source", "idea", "person", "intent", "decision", "action", "event", "arising", "journal", "conversation"]
+outbound: false
+risk: "low"
+wave: 1
+
+# Routing: a message matching a trigger suggests this skill; the lower rank comes first.
+triggers:
+- rank: 210
+  pattern: '\b(?:had coffee with|chat with|talked (?:to|with)|call with|meeting notes|spoke (?:to|with)|chatted with|met with|call recap|chat log|call summary)\b|\bsave what\b.*\b(?:said|told)\b'

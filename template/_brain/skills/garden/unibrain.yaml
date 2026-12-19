@@ -1,0 +1,11 @@
+id: "SK8"
+tools: ["session_start", "template", "find", "read", "resolve_people", "similar", "capture", "history", "garden plan", "garden report", "link"]
+writes: ["source", "idea", "person", "intent", "decision", "action", "event", "arising", "journal", "conversation"]
+outbound: false
+risk: "medium"
+wave: 1
+
+# Routing: a message matching a trigger suggests this skill; the lower rank comes first.
+triggers:
+- rank: 260
+  pattern: '\b(?:gardener|tidy|organise my notes|organize my notes|duplicate notes|split long notes|clean up my vault)\b'

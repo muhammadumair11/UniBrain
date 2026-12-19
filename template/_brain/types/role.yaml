@@ -1,0 +1,12 @@
+type: role
+version: 1
+layer: agency
+description: A role an AI can take - archivist, researcher, planner, coach, critic or guardian.
+folder: "12 Agency/Roles"
+filename: "{title}"
+fields:
+  charter: {kind: text, required: true, description: "What this role is for"}
+  allowed_ops: {kind: enum, list: true, values: [create, update_field, update_section, append, link, transition, delete]}
+  delegation_level: {kind: integer, min: 1, max: 6, default: 1, description: "1 inform ... 6 act silently"}
+  delegation: {kind: map, description: "Role delegation limits by area and operation"}
+sections: [Charter]

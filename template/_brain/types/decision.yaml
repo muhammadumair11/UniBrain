@@ -1,0 +1,25 @@
+type: decision
+version: 1
+layer: model
+description: A choice you made - options, reasons, confidence and, later, the outcome.
+folder: "11 Reasoning/Decisions"
+filename: "{date} {title}"
+fields:
+  decided_on: {kind: date}
+  options: {kind: text, list: true, min_items: 2}
+  choice: {kind: text}
+  reasons: {kind: text, list: true}
+  confidence: {kind: number, min: 0, max: 1}
+  expected_outcome: {kind: text}
+  review_on: {kind: date}
+  outcome: {kind: text}
+  outcome_rating: {kind: integer, min: 1, max: 5}
+  project: {kind: relation, relation: part_of, targets: [project]}
+  goal: {kind: relation, relation: serves, targets: [goal]}
+states: [open, decided, reviewed]
+initial: open
+transitions:
+  open->decided: {requires: [choice, decided_on, confidence]}
+  decided->reviewed: {requires: [outcome, outcome_rating]}
+  decided->open: {}
+sections: [Context, Reasoning, Review]

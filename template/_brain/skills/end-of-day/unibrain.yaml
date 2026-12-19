@@ -1,0 +1,11 @@
+id: "SK31"
+family: "daily"
+tools: ["session_start", "find", "read", "update_field", "write", "append"]
+writes: ["action", "task", "journal"]
+outbound: false
+risk: "low"
+
+# Routing: a message matching a trigger suggests this skill; the lower rank comes first.
+triggers:
+- rank: 410
+  pattern: '\b(?:wrap up the day|shutdown routine|shut ?down for the day|carry (?:it |them )?over to tomorrow|close out (?:my|the) day)\b'

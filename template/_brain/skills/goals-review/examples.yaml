@@ -1,0 +1,3 @@
+- {message: "Review my goals", skill: goals-review}
+- {message: "How am I doing on my OKRs?", skill: goals-review}
+- {message: "Check progress on my quarterly goals", skill: goals-review}

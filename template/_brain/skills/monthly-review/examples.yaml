@@ -1,0 +1,3 @@
+- {message: "Monthly review", skill: monthly-review}
+- {message: "Review my month", skill: monthly-review}
+- {message: "How did this month go?", skill: monthly-review}

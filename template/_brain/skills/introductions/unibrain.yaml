@@ -1,0 +1,11 @@
+id: "SK44"
+family: "people"
+tools: ["session_start", "resolve_people", "find", "context", "read", "write", "link"]
+writes: ["note"]
+outbound: false
+risk: "low"
+
+# Routing: a message matching a trigger suggests this skill; the lower rank comes first.
+triggers:
+- rank: 540
+  pattern: '\bintroduce (?!me\b|us\b)\w+ to \w+|\bdraft an intro\b|\bintro between\b|\bbenefit from meeting\b'

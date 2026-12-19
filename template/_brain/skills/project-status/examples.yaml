@@ -1,0 +1,3 @@
+- {message: "What's the project status of the website redesign?", skill: project-status}
+- {message: "Give me a status update on the thesis project", skill: project-status}
+- {message: "Where does the grant project stand?", skill: project-status}

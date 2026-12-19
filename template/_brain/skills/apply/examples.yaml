@@ -1,0 +1,3 @@
+- {message: "Help me apply for the Meridian Scholarship", skill: apply}
+- {message: "Am I a fit for this job posting?", skill: apply}
+- {message: "Read the email about the research assistant post and help me apply", skill: apply}

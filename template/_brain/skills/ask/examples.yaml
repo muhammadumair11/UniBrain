@@ -1,0 +1,3 @@
+- {message: "What have I learned about pricing?", skill: ask}
+- {message: "What did I decide about the broker?", skill: ask}
+- {message: "When did I last talk to Hana?", skill: ask}

@@ -1,0 +1,11 @@
+id: "SK21"
+tools: ["context", "read", "review_due"]
+writes: []
+outbound: false
+risk: "low"
+wave: 3
+
+# Routing: a message matching a trigger suggests this skill; the lower rank comes first.
+triggers:
+- rank: 30
+  pattern: '\bpre[- ]?mortem\b|\b(?:imagine|suppose|pretend)\b.*\b(?:fail|failed|flopped|collapsed)\b|\b(?:go wrong|might derail|fall apart)\b'
