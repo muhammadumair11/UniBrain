@@ -511,7 +511,7 @@ function rule(k, r) {
 }
 
 const draw = { person, task, source, claim, decision, prediction, idea, playbook, project, organization, area, goal, value, aspiration, journal, event, conversation, action, arising, pattern, portrait, opportunity, role, fact, secret, parcel, rule };
-export function thing(k, type, { seed = 1, status = '', level } = {}) { (draw[type] || parcel)(k, rng(seed), { seed, status, level }); }
+export function thing(k, type, { seed = 1, status = '', level } = {}) { (Object.hasOwn(draw,type) ? draw[type] : parcel)(k, rng(seed), { seed, status, level }); }
 
 export const types = {
   person: { label: 'Person', plural: 'People', says: 'A person standing on a small round rug' },

@@ -1,15 +1,19 @@
+import {directory,reader} from './reader.js';
 import * as T from 'three';
 import {MapControls} from 'three/addons/controls/MapControls.js';
 import {Kit, rng} from './kit.js';
 import {stage, solid, glass, glassLit} from './light.js';
 import * as L from './layout.js';
-import * as P from './plan.js';
+import {plan} from './plan.js';
+
 import * as Rooms from './rooms.js';
 import {thing, drawer, figure, types} from './things.js';
 import * as Sc from './scenery.js';
 import {kinds as kA} from './ext-a.js';
 import {kinds as kB} from './ext-b.js';
 const KINDS = {...kA, ...kB}, $ = i => document.getElementById(i), H = T.MathUtils, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), UP = V(0, 1, 0);
+export async function start(initial) {
+let P=plan(initial);
 const params = new URLSearchParams(location.search), calm = params.has('still') || matchMedia('(prefers-reduced-motion:reduce)').matches;
 const breathe = () => new Promise(r => setTimeout(r));
 await breathe();
@@ -28,33 +32,96 @@ const S2 = new T.Scene; S2.environment = S.environment; S2.environmentIntensity 
 const draw = (k, m = { s: solidUp, g: glassUp }, shadow = true) => { const g = new T.Group, { solid: s, glass: p } = k.build(); if (s) { const o = new T.Mesh(s, m.s); o.castShadow = o.receiveShadow = shadow; g.add(o); } if (p) { const o = new T.Mesh(p, m.g); o.receiveShadow = shadow; g.add(o); } return g; };
 
 // ---------- the city ----------
-S.add(Sc.land(), Sc.parks(), Sc.streetLife()); await breathe();
+const countryside=new T.Group();
+const outerGlow=Sc.lampGlow([],0,true);
+countryside.add(Sc.land(), Sc.streetLife([],0,true),outerGlow.group);
+S.add(countryside,Sc.parks()); await breathe();
 const dimmable = m => { if (!m) return; const was = m.onBeforeCompile; m.onBeforeCompile = (s, R) => { was.call(m, s, R); s.uniforms.uDim = U; s.fragmentShader = s.fragmentShader.replace('void main() {', 'uniform float uDim;\nvoid main() {').replace('#include <dithering_fragment>', '#include <dithering_fragment>\nfloat lumD = dot(gl_FragColor.rgb, vec3(.3,.55,.15)); gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(.03,.08,.22) + vec3(.03,.09,.2) * lumD, uDim);'); }; m.needsUpdate = true; };
-const sea = Sc.water(), sky = Sc.clouds(), glow = Sc.lampGlow(); S.add(sea.mesh, sky.group, glow.group); sea.mesh.traverse(o => dimmable(o.material));
+const sea = Sc.water(), sky = Sc.clouds();
+countryside.add(sea.mesh);
+S.add(sky.group);
+let streets,glow,streetKey;
+function updateStreets({growth},dusk) {
+  const key=growth.grid.map(b=>b.code).join('');
+  if(streetKey===key) return;
+  if(streets) {
+    release(streets);
+    glow.group.traverse(o=>o.material?.dispose());
+  }
+  streetKey=key;
+  countryside.scale.set(growth.scale,1,growth.scale);
+  glow=Sc.lampGlow(growth.grid,growth.rings);
+  glow.setNight(dusk);
+  streets=new T.Group();
+  streets.add(Sc.citySurface(growth),Sc.streetLife(growth.grid,growth.rings),glow.group);
+  S.add(streets);
+}
+updateStreets(P,0);
+ sea.mesh.traverse(o => dimmable(o.material));
+function release(group) {
+  group.removeFromParent();
+  group.traverse(m=>{m.geometry?.dispose();if(m.isInstancedMesh)m.dispose();});
+}
+async function construct(P, previous) {
+const old = new Map(previous?.buildings.map(b=>[b.id,b]));
+for(const b of P.buildings) b.modelKey=JSON.stringify([b.x,b.z,b.kind,b.spec,b.lit]);
+if(previous && P.buildings.length===old.size &&
+   P.buildings.every(b=>old.get(b.id)?.modelKey===b.modelKey)) {
+  for (const b of P.buildings) {
+    const {body,box,top,up,lift,make}=old.get(b.id);
+    Object.assign(b,{body,box,top,up,lift,make});
+  }
+  return null;
+}
 const grounds = new Kit, outline = [];
+
+
 for (const [i, b] of P.buildings.entries()) {
   const m = b.make = KINDS[b.kind](b.spec), n = b.spec.floors, k = new Kit; b.lift = m.lift || 0;
   grounds.at(b.x, 0, b.z, b.ry, k => m.base?.(k));
+  const prior=old.get(b.id);
+  if(prior?.modelKey===b.modelKey) {
+    Object.assign(b,{body:prior.body,box:prior.box,top:prior.top,up:prior.up});
+  } else {
   k.at(b.x, 0, b.z, b.ry, k => { for (let f = 0; f < n; f++) k.at(0, b.lift + f * m.floorH, 0, 0, k => m.level(k, f, n)); k.at(0, b.lift + n * m.floorH, 0, 0, k => m.roof(k, n)); });
-  shine(k, b.lit); b.body = draw(k, { s: solid, g: cityGlass }); b.body.children.forEach(m => m.userData.keep = true); S.add(b.body); b.box = new T.Box3().setFromObject(b.body); b.top = b.box.max.y; b.up = 0;
+  shine(k, b.lit); b.body = draw(k, { s: solid, g: cityGlass }); b.body.children.forEach(m => m.userData.keep = true); b.box = new T.Box3().setFromObject(b.body); b.top = b.box.max.y; b.up = 0;
+  }
   const { min: a, max: c } = b.box, e = [[a.x, a.z], [c.x, a.z], [c.x, c.z], [a.x, c.z]], y0 = b.lift, y1 = b.lift + n * m.floorH; e.forEach(([x, z], j) => { const [u, w] = e[(j + 1) % 4]; outline.push(x, y0, z, x, y1, z, x, y1, z, u, y1, w, x, y0, z, u, y0, w); });
-  if (i % 18 === 17) { $('wait').textContent = `Raising buildings, ${i + 1} of ${P.buildings.length}…`; await breathe(); }
+  if (i % 18 === 17) { if(!previous) $('wait').textContent = `Raising buildings, ${i + 1} of ${P.buildings.length}…`; await breathe(); }
 }
 const gr = rng(11), leaf = ['#6fae55', '#8cc063', '#4f9a63', '#f0a3b4', '#e8b04a'];
-for (const l of L.blocks.filter(b => L.SMALL.has(b.code)).flatMap(L.lots)) if (!P.buildings.some(b => b.x === l.x && b.z === l.z)) grounds.at(l.x, 0, l.z, l.ry, k => { k.box(8.4, .16, 8.4, '#9cc870'); k.box(1.3, .2, 8.4, '#ecd9b2'); k.box(8.4, .2, 1.3, '#ecd9b2'); k.cyl(1.5, 1.6, .24, '#ecd9b2', 0, 0, 0, 16); k.cyl(.7, .8, .8, '#d8d6d0', 0, .2, 0, 10); for (const [x, z] of [[-2.7, -2.7], [2.7, -2.7], [-2.7, 2.7], [2.7, 2.7]]) { const h = 1 + gr() * .8, s = .95 + gr() * .5; k.cyl(.14, .18, h, '#7a4a30', x, .1, z, 6); k.ball(s, gr.pick(leaf), x, h, z, 1, 1.15, 1, 8); for (let i = 0; i < 4; i++) k.ball(.2, gr.pick(['#ffcf4d', '#ee8fa0', '#ffffff', '#e07b4c']), x + (gr() - .5) * 2.4, .16, z + (gr() - .5) * 2.4, 1, 1, 1, 6); } });
-S.add(draw(grounds, { s: solid, g: glass }));
-const wire = new T.LineSegments(new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(outline, 3)), new T.LineBasicMaterial({ color: '#4fb4ff', transparent: true, opacity: 0, depthWrite: false })); wire.visible = false; S.add(wire);
+for (const l of P.growth.grid.filter(b => L.SMALL.has(b.code)).flatMap(L.lots)) if (!P.buildings.some(b => b.x === l.x && b.z === l.z)) grounds.at(l.x, 0, l.z, l.ry, k => { k.box(8.4, .16, 8.4, '#9cc870'); k.box(1.3, .2, 8.4, '#ecd9b2'); k.box(8.4, .2, 1.3, '#ecd9b2'); k.cyl(1.5, 1.6, .24, '#ecd9b2', 0, 0, 0, 16); k.cyl(.7, .8, .8, '#d8d6d0', 0, .2, 0, 10); for (const [x, z] of [[-2.7, -2.7], [2.7, -2.7], [-2.7, 2.7], [2.7, 2.7]]) { const h = 1 + gr() * .8, s = .95 + gr() * .5; k.cyl(.14, .18, h, '#7a4a30', x, .1, z, 6); k.ball(s, gr.pick(leaf), x, h, z, 1, 1.15, 1, 8); for (let i = 0; i < 4; i++) k.ball(.2, gr.pick(['#ffcf4d', '#ee8fa0', '#ffffff', '#e07b4c']), x + (gr() - .5) * 2.4, .16, z + (gr() - .5) * 2.4, 1, 1, 1, 6); } });
+const base=draw(grounds, { s: solid, g: glass });
+const wire = new T.LineSegments(new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(outline, 3)), new T.LineBasicMaterial({ color: '#4fb4ff', transparent: true, opacity: 0, depthWrite: false })); wire.visible = false;
+return {base,wire};
+}
+let {base,wire}=await construct(P);
+S.add(base,wire,...P.buildings.map(b=>b.body));
 
 // ---------- traffic: each car drives one real link; each pedestrian is one real person ----------
-const R1 = rng(5), cars = [], N_CARS = Math.min(80, P.trips.length), looks = 8, trips = P.trips.map(t => [R1(), t]).sort((a, b) => a[0] - b[0]).map(t => t[1]);
-const path = (a, b) => { const p = L.route(a, b).slice(1, -1), out = []; for (let i = 1; i < p.length; i++) { const [x, z] = p[i-1], [u, w] = p[i], d = Math.hypot(u - x, w - z); if (d > .1) out.push({ x, z, dx: (u - x) / d, dz: (w - z) / d, d }); } return { legs: out, len: out.reduce((s, l) => s + l.d, 0) }; };
-const carKinds = Array.from({ length: looks }, (_, i) => { const k = new Kit; Sc.car(k, i + 1); const { solid: s, glass: g } = k.build(), n = Math.ceil(N_CARS / looks), a = new T.InstancedMesh(s, solid, n), b = g && new T.InstancedMesh(g, glassLit, n); a.frustumCulled = false; S.add(a); if (b) { b.frustumCulled = false; S.add(b); } return { a, b, n: 0 }; });
-for (let i = 0; i < N_CARS; i++) { const k = carKinds[i % looks], c = { k, i: k.n++, trip: trips[i], next: i + N_CARS, v: 5 + R1() * 3, pos: V() }; c.path = path(c.trip.a, c.trip.b); c.s = R1() * c.path.len; cars.push(c); }
+let cars=[],walkers=[],trips=[],N_CARS=0;
+const path = (a, b) => { const p = L.route(a, b, P.growth.rings).slice(1, -1), out = []; for (let i = 1; i < p.length; i++) { const [x, z] = p[i-1], [u, w] = p[i], d = Math.hypot(u - x, w - z); if (d > .1) out.push({ x, z, dx: (u - x) / d, dz: (w - z) / d, d }); } return { legs: out, len: out.reduce((s, l) => s + l.d, 0) }; };
+const carKinds = Array.from({ length: 8 }, (_, i) => { const k = new Kit; Sc.car(k, i + 1); const { solid: s, glass: g } = k.build(), n = 10, a = new T.InstancedMesh(s, solid, n), b = g && new T.InstancedMesh(g, glassLit, n); a.frustumCulled = false; S.add(a); if (b) { b.frustumCulled = false; S.add(b); } return { a, b, n: 0 }; });
+function traffic() {
+const R1=rng(5),looks=8;
+N_CARS=Math.min(80,P.trips.length);
+trips=P.trips.map(t=>[R1(),t]).sort((a,b)=>a[0]-b[0]).map(t=>t[1]);
+const positions=new Map(cars.map(c=>[JSON.stringify([c.trip.a.id,c.trip.b.id]),c.s]));
+cars=[];
+for(const k of carKinds) k.n=0;
+for (let i = 0; i < N_CARS; i++) { const k = carKinds[i % looks], c = { k, i: k.n++, trip: trips[i], next: i + N_CARS, v: 5 + R1() * 3, pos: V() }; c.path = path(c.trip.a, c.trip.b); c.s = positions.get(JSON.stringify([c.trip.a.id,c.trip.b.id])) ?? R1() * c.path.len; cars.push(c); }
 for (const k of carKinds) { k.a.count = k.n; if (k.b) k.b.count = k.n; }
+const people=new Map(walkers.map(w=>[w.b.id,w]));
+walkers = P.buildings.filter(b => b.type === 'person' && b.rec).map((b, i) => { const prior=people.get(b.id);
+if(prior && prior.b.modelKey===b.modelKey) {people.delete(b.id);prior.b=b;return prior;}
+const k = new Kit; figure(k, { seed: b.seed, pose: 'walk', status: b.status }); const g = draw(k, { s: solid, g: glass }, false), c = P.growth.grid.reduce((m, q) => Math.hypot(q.x - b.x, q.z - b.z) < Math.hypot(m.x - b.x, m.z - b.z) ? q : m); S.add(g); return { b, g, c, s: R1() * 80, v: (.7 + R1() * .5) * (i % 2 ? 1 : -1) }; });
+
+for(const w of people.values()) release(w.g);
+}
+traffic();
 const dummy = new T.Object3D; dummy.rotation.order = 'YXZ';
 function drive(dt) { for (const c of cars) { c.hold = false; if (c.hx !== undefined) for (const o of cars) { if (o === c || o.hx === undefined) continue; const x = o.pos.x - c.pos.x, z = o.pos.z - c.pos.z, ahead = x * c.hx + z * c.hz; if (ahead < 0 || ahead > 5.4 || Math.abs(x * c.hz - z * c.hx) > 1 || o.hx * c.hx + o.hz * c.hz < .5) continue; if (ahead > .05 || cars.indexOf(o) < cars.indexOf(c)) { c.hold = true; break; } } }
   for (const c of cars) { c.go = (c.go ?? 1) + ((c.hold ? 0 : 1) - (c.go ?? 1)) * Math.min(1, dt * 5); c.s += c.v * dt * c.go; if (c.s >= c.path.len) { c.trip = trips[c.next % trips.length]; c.next += N_CARS; c.path = path(c.trip.a, c.trip.b); c.s = 0; } let s = c.s, l = c.path.legs[0], j = 0; while (l && s > l.d && j < c.path.legs.length - 1) { s -= l.d; l = c.path.legs[++j]; } if (!l) continue; s = Math.min(s, l.d); const nx = c.path.legs[j + 1], pv = c.path.legs[j - 1]; let dx = l.dx, dz = l.dz; const turn = (o, t) => { dx = l.dx * (1 - t) + o.dx * t; dz = l.dz * (1 - t) + o.dz * t; }; if (nx && l.d - s < 2) turn(nx, .5 * (1 - (l.d - s) / 2)); if (pv && s < 2) turn(pv, .5 * (1 - s / 2)); const q = Math.hypot(dx, dz) || 1, side = 1.15, big = Math.min(1, c.s / 2, (c.path.len - c.s) / 2); dummy.position.set(l.x + l.dx * s - dz / q * side, -.12, l.z + l.dz * s + dx / q * side); dummy.rotation.y = Math.atan2(dx, dz); dummy.scale.setScalar(Math.max(.001, big)); dummy.updateMatrix(); c.pos.copy(dummy.position); c.hx = dx / q; c.hz = dz / q; c.big = big; c.k.a.setMatrixAt(c.i, dummy.matrix); c.k.b?.setMatrixAt(c.i, dummy.matrix); } for (const k of carKinds) { k.a.instanceMatrix.needsUpdate = true; if (k.b) k.b.instanceMatrix.needsUpdate = true; } }
-const walkers = P.buildings.filter(b => b.type === 'person').map((b, i) => { const k = new Kit; figure(k, { seed: b.seed, pose: 'walk', status: b.status }); const g = draw(k, { s: solid, g: glass }, false), c = L.blocks.reduce((m, q) => Math.hypot(q.x - b.x, q.z - b.z) < Math.hypot(m.x - b.x, m.z - b.z) ? q : m); S.add(g); return { b, g, c, s: R1() * 80, v: (.7 + R1() * .5) * (i % 2 ? 1 : -1) }; });
 function walk(dt, t) { const E = 10.6, side = 2 * E; for (const w of walkers) { w.s = (w.s + w.v * dt + 8 * side) % (4 * side); const e = w.s / side | 0, f = w.s % side - E, [x, z, a] = [[f, E, 1], [E, -f, 2], [-f, -E, 3], [-E, f, 0]][e]; w.g.position.set(w.c.x + x, Math.abs(Math.sin(t * 6 + w.s)) * .07, w.c.z + z); w.g.rotation.y = a * Math.PI / 2 + (w.v < 0 ? Math.PI : 0); } }
 
 // ---------- camera ----------
@@ -70,7 +137,23 @@ const AZ = .72, wide = () => W > 760, room = () => { const on = mode === 'open',
 const fit = (w, h) => { const r = room(), t = Math.tan(H.degToRad(12)); return Math.max(h * Hh / r.h, w * Hh / r.w) / 2 / t; };
 /** closest view that keeps every point inside the free part of the screen */
 const frameAll = (pts, az, el, min) => { const a = room(), t = Math.tan(H.degToRad(12)), ty = t * a.h / Hh, tx = t * a.w / Hh, dir = V().setFromSphericalCoords(1, Math.PI / 2 - el, az), rt = V(Math.cos(az), 0, -Math.sin(az)), up = V().crossVectors(dir, rt), c = V(); pts.forEach(p => c.add(p)); c.divideScalar(pts.length); let d = min; for (let k = 0; k < 40; k++) { let x0 = 9, x1 = -9, y0 = 9, y1 = -9; for (const p of pts) { const v = p.clone().sub(c), z = d - v.dot(dir), x = v.dot(rt) / z, y = v.dot(up) / z; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } c.addScaledVector(rt, (x0 + x1) / 2 * d).addScaledVector(up, (y0 + y1) / 2 * d); const f = Math.max((x1 - x0) / 2 / tx, (y1 - y0) / 2 / ty); d = Math.max(min, d * (1 + (f - 1) * .7)); } return { t: c, d, az, el }; };
-const overview = () => W / Hh > 1.15 ? { t: V(4, 0, 12), d: fit(262, 178), az: AZ, el: .62 } : frameAll([-1, 1].flatMap(x => [V(x * 104, 0, -104), V(x * 104, 0, 128), V(x * 60, 44, -60)]), .2, .74, 200);
+const extent = () => 128*P.growth.scale;
+function bounds(){
+  ctl.maxDistance=Math.max(900,extent()*5);
+  cam.far=ctl.maxDistance+1600;
+  cam.updateProjectionMatrix();
+  span(Math.max(150,extent()+10));
+}
+bounds();
+function expandedView() {
+  const size=P.growth.half;
+  const frame=frameAll([-size,size].flatMap(x=>[
+    V(x,0,-size),V(x,0,extent()),V(x*.72,42,-size*.82)
+  ]),wide()?.65:.25,.69,400);
+  frame.d*=1.06;
+  return frame;
+}
+const overview = () => P.growth.rings ? expandedView() : W / Hh > 1.15 ? { t: V(4, 0, 12), d: fit(262, 178), az: AZ, el: .62 } : frameAll([-1, 1].flatMap(x => [V(x * 104, 0, -104), V(x * 104, 0, 128), V(x * 60, 44, -60)]), .2, .74, 200);
 let atHome = true;
 function size() { W = innerWidth; Hh = innerHeight; R.setSize(W, Hh, false); cam.aspect = W / Hh; cam.updateProjectionMatrix(); const m = mode; mode = 'city'; ctl.maxDistance = Math.max(620, overview().d * 1.08); mode = m; } size();
 if (matchMedia('(pointer:coarse)').matches) $('how').textContent = 'Tap a building to open it. Drag to move, pinch to zoom, twist to turn.';
@@ -83,9 +166,9 @@ const tick = now => { for (const t of tweens) { const k = Math.min(1, (now - t.s
 
 // ---------- opening a building ----------
 let open = null; const jobs = [];
-const levelOf = r => r.confidence ?? r.probability ?? (r.intensity ? r.intensity / 5 : undefined), statusOf = r => r.type === 'fact' && r.chosen ? 'done' : r.type === 'source' ? (r.status || r.kind || '') : r.type === 'role' ? '' : r.status || '';
+const levelOf = r => r.confidence ?? r.probability ?? (r.intensity ? r.intensity / 5 : undefined), statusOf = r => r.type === 'fact' && r.chosen ? 'done' : r.type === 'source' ? (r.kind || r.status || '') : r.type === 'role' ? '' : r.status || '';
 const ROLES = ['archiv', 'research', 'plan', 'coach', 'crit', 'guard'], seedOf = r => r.type === 'person' ? P.home.get(r.id)?.b.seed ?? 1 : r.type === 'role' ? 1 + Math.max(0, ROLES.findIndex(x => (r.id + r.title).toLowerCase().includes(x))) : [...r.id].reduce((s, c) => s * 31 + c.charCodeAt(0) >>> 0, 7) % 9973 + 1;
-const drawerGeo = {}; const drawerOf = s => drawerGeo[s] ??= (() => { const k = new Kit; drawer(k, { seed: 3, status: s }); return k.build().solid; })();
+const drawerGeo = Object.create(null); const drawerOf = s => drawerGeo[s] ??= (() => { const k = new Kit; drawer(k, { seed: 3, status: s }); return k.build().solid; })();
 function lift(b, floor = -1, id = null) {
   close(true); clearWay(); $('panel').hidden = false; mode = 'open'; setMode('open'); hover(null); dimTo = 1;
   const m = b.make, n = b.floors.length, g = new T.Group; S2.add(g); b.body.visible = false; R.shadowMap.needsUpdate = true;
@@ -125,7 +208,7 @@ function furnish(me, room) {
   const { f, i, inside, w, d } = room, cap = Math.min(f.theme === 'archive' ? 8 : 12, Rooms.capacity(w, d)), n = Math.min(cap, f.items.length), extra = Math.min(160, f.items.length - n), o = { w, d, h: 3.4, n, drawers: extra, seed: me.b.seed * 7 + i }, m = { s: solidUp, g: litUp };
   let k = new Kit; const lay = Rooms.room(k, f.theme, o); inside.add(draw(k, m)); for (let s = 0; s < 4; s++) { k = new Kit; Rooms.wall(k, f.theme, s, o); inside.add(draw(k, m)); }
   lay.spots.slice(0, n).forEach((s, j) => { const r = f.items[j], k = new Kit; thing(k, r.type, { seed: seedOf(r), status: statusOf(r), level: levelOf(r) }); const g = draw(k, m); g.position.set(s.x, s.y || 0, s.z); g.rotation.y = s.ry || 0; g.scale.setScalar(s.s || 1); inside.add(g); const it = { r, g, room, y: s.y || 0, h: new T.Box3().setFromObject(g.children[0]).getSize(V()).y }; g.userData.item = it; room.items.push(it); });
-  const by = {}; f.items.slice(n, n + extra).forEach((r, j) => (by[statusOf(r)] ??= []).push([r, lay.drawers[j]]));
+  const by = Object.create(null); f.items.slice(n, n + extra).forEach((r, j) => (by[statusOf(r)] ??= []).push([r, lay.drawers[j]]));
   for (const [s, l] of Object.entries(by)) { const a = new T.InstancedMesh(drawerOf(s), solidUp, l.length); a.castShadow = a.receiveShadow = true; a.userData.drawers = []; l.forEach((_, j) => a.setColorAt(j, WHI)); l.forEach(([r, p], j) => { if (!p) return; const it = { r, room, mesh: a, j, p, h: .3, y: p.y, pull: 0 }; pullOut(it, 0); a.userData.drawers.push(it); room.items.push(it); }); inside.add(a); }
 }
 function pullOut(it, e) { it.pull = e; dummy.position.set(it.p.x + Math.sin(it.p.ry) * .34 * e, it.p.y, it.p.z + Math.cos(it.p.ry) * .34 * e); dummy.rotation.y = it.p.ry; dummy.scale.setScalar(1); dummy.updateMatrix(); it.mesh.setMatrixAt(it.j, dummy.matrix); it.mesh.instanceMatrix.needsUpdate = true; it.mesh.boundingSphere = null; }
@@ -164,7 +247,7 @@ function goBack() { const t = trail.pop(); if (!t) return city(); lift(t.b, t.fl
 // ---------- routes along the streets ----------
 const ribbons = new T.Group; S2.add(ribbons); let way = null;
 const flow = c => new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { c: { value: new T.Color(c) }, t: { value: 0 }, k: { value: calm ? 1 : 0 } }, vertexShader: 'attribute float s;attribute float e;varying float vs;varying float ve;void main(){vs=s;ve=e;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform vec3 c;uniform float t;uniform float k;varying float vs;varying float ve;void main(){if(vs>k)discard;float a=smoothstep(1.,.6,abs(ve));float p=smoothstep(.7,1.,fract(vs*6.-t*.45));gl_FragColor=vec4(mix(c,vec3(1.),p*.75),a);\n#include <colorspace_fragment>\n}' });
-function ribbon(a, b, width, color, y) { const p = L.route(a, b), len = p.reduce((s, q, i) => i ? s + Math.hypot(q[0] - p[i-1][0], q[1] - p[i-1][1]) : 0, 0), v = [], s = [], e = []; let at = 0; for (let i = 1; i < p.length; i++) { const [x, z] = p[i-1], [u, w] = p[i], d = Math.hypot(u - x, w - z) || 1, dx = (u - x) / d, dz = (w - z) / d, n = width / 2, c = [[x - dx * n, z - dz * n], [u + dx * n, w + dz * n]], f = at / len, g = (at + d) / len, A = [c[0][0] - dz * n, y, c[0][1] + dx * n], B = [c[0][0] + dz * n, y, c[0][1] - dx * n], C = [c[1][0] - dz * n, y, c[1][1] + dx * n], D = [c[1][0] + dz * n, y, c[1][1] - dx * n]; v.push(...A, ...C, ...B, ...B, ...C, ...D); s.push(f, g, f, f, g, g); e.push(-1, -1, 1, 1, -1, 1); at += d; } const g = new T.BufferGeometry; g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.setAttribute('s', new T.Float32BufferAttribute(s, 1)); g.setAttribute('e', new T.Float32BufferAttribute(e, 1)); const m = new T.Mesh(g, flow(color)); m.material.side = T.DoubleSide; m.frustumCulled = false; ribbons.add(m); tween(1100, k => m.material.uniforms.k.value = k * 1.001); return m; }
+function ribbon(a, b, width, color, y) { const p = L.route(a, b, P.growth.rings), len = p.reduce((s, q, i) => i ? s + Math.hypot(q[0] - p[i-1][0], q[1] - p[i-1][1]) : 0, 0), v = [], s = [], e = []; let at = 0; for (let i = 1; i < p.length; i++) { const [x, z] = p[i-1], [u, w] = p[i], d = Math.hypot(u - x, w - z) || 1, dx = (u - x) / d, dz = (w - z) / d, n = width / 2, c = [[x - dx * n, z - dz * n], [u + dx * n, w + dz * n]], f = at / len, g = (at + d) / len, A = [c[0][0] - dz * n, y, c[0][1] + dx * n], B = [c[0][0] + dz * n, y, c[0][1] - dx * n], C = [c[1][0] - dz * n, y, c[1][1] + dx * n], D = [c[1][0] + dz * n, y, c[1][1] - dx * n]; v.push(...A, ...C, ...B, ...B, ...C, ...D); s.push(f, g, f, f, g, g); e.push(-1, -1, 1, 1, -1, 1); at += d; } const g = new T.BufferGeometry; g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.setAttribute('s', new T.Float32BufferAttribute(s, 1)); g.setAttribute('e', new T.Float32BufferAttribute(e, 1)); const m = new T.Mesh(g, flow(color)); m.material.side = T.DoubleSide; m.frustumCulled = false; ribbons.add(m); tween(1100, k => m.material.uniforms.k.value = k * 1.001); return m; }
 const glowUp = (b, on) => b.body.children.forEach((m, i) => { m.material = on ? (i ? litUp : solidUp) : i ? cityGlass : solid; });
 function clearWay() { if (!way) return; ribbons.children.slice().forEach(m => { m.geometry.dispose(); m.material.dispose(); ribbons.remove(m); }); [way.from, ...way.stops.map(s => s.b)].forEach(b => { glowUp(b, false); S.add(b.body); }); way = null; $('route').hidden = true; }
 function showWay(from, recs, at = 0) {
@@ -181,7 +264,7 @@ function stepWay(i) {
   if (n === 1) el.querySelectorAll('.step').forEach((b, i) => i < 2 && b.remove());
 }
 const openStop = s => s.recs.length > 1 ? lift(s.b) : lift(s.b, s.floor, s.r.id);
-function openRecord(r, h = P.home.get(r.id)) { if (!h) return; if (open?.b === h.b) { const it = open.rooms.flatMap(q => q.items).find(x => x.r.id === r.id); return it ? select(it) : focus(h.floor); } remember(); lift(h.b, h.floor, r.id); }
+function openRecord(r, h = P.home.get(r.id)) { if (!h) return; if (open?.b === h.b) { if(h.floor===-1)return focus(-1); const it = open.rooms.flatMap(q => q.items).find(x => x.r.id === r.id); return it ? select(it) : focus(h.floor); } remember(); lift(h.b, h.floor, r.id); }
 function city() { trail.length = 0; atHome = true; close(); clearWay(); mode = 'city'; setMode('city'); dimTo = 0; $('panel').hidden = true; signs(); go(overview(), 1400); }
 
 // ---------- words ----------
@@ -189,21 +272,21 @@ const txt = (t, s, c) => { const e = document.createElement(t); e.textContent = 
 const date = d => d ? new Date(d + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: d.slice(0, 4) === P.TODAY.slice(0, 4) ? undefined : 'numeric' }) : '', cap = s => s ? s[0].toUpperCase() + s.slice(1) : '', kindName = t => types[t]?.label || cap(t);
 const SAYS = { podcast: 'a microphone on a stand', talk: 'a small speaker’s podium', article: 'a newspaper stand', course: 'a blackboard' }, KINDS_OF = ['organization', 'idea', 'claim', 'conversation'], QUIET = ['source', 'person', 'arising', 'journal', 'event', 'action', 'value', 'aspiration', 'role', 'rule', 'parcel', 'area', 'playbook'];
 const STATE = { vetoed: 'You rejected this', proposed: 'Waiting for your answer', standing: 'Accepted', named: 'Named', hypothesis: 'A guess so far', todo: 'To do', doing: 'Under way', done: 'Done', dropped: 'Dropped' }, state = r => STATE[r.status] || cap(r.status || '');
-const tail = r => r.type === 'task' ? state(r) : r.status === 'vetoed' ? 'Rejected' : r.type === 'fact' ? (r.chosen ? 'Chosen' : date(r.date)) : r.type === 'claim' ? (r.confidence == null ? 'Not rated' : Math.round(r.confidence * 100) + '% sure') : r.type === 'prediction' ? Math.round(r.probability * 100) + '%' : ['journal', 'event', 'conversation', 'action', 'arising'].includes(r.type) ? date(r.date) : kindName(r.type);
+const tail = r => r.type === 'task' ? state(r) : r.status === 'vetoed' ? 'Rejected' : r.type === 'fact' ? (r.chosen ? 'Chosen' : date(r.date)) : r.type === 'claim' ? (r.confidence == null ? 'Not rated' : Math.round(r.confidence * 100) + '% sure') : r.type === 'prediction' && r.probability != null ? Math.round(r.probability * 100) + '%' : ['journal', 'event', 'conversation', 'action', 'arising'].includes(r.type) ? date(r.date) : kindName(r.type);
 const list = (items, f, on) => { const u = document.createElement('ul'); u.className = 'rows'; for (const i of items) { const l = document.createElement('li'), b = btn('', () => f(i)); b.append(txt('span', i.title), txt('em', tail(i))); if (on === i) b.className = 'mark'; l.append(b); u.append(l); } return u; };
 function details(r) { const d = document.createElement('dl'), row = (k, v) => { if (v !== undefined && v !== null && v !== '') d.append(txt('dt', k), txt('dd', String(v))); };
   if (r.type === 'fact' && P.byId.get(r.parent)?.type === 'decision') { const p = P.byId.get(r.parent); row('Chosen', p.status === 'open' ? 'Not decided yet' : r.chosen ? 'Yes' : 'No'); if (r.chosen) row('Because', p.reason); }
-  row(KINDS_OF.includes(r.type) ? 'Kind' : 'Status', QUIET.includes(r.type) || r.type === 'fact' ? '' : KINDS_OF.includes(r.type) ? cap(r.status) : state(r)); if (r.type === 'project' || r.type === 'goal') { row('Now', r.phase); row('Deadline', date(r.deadline)); } if (r.type === 'event') row('Where', r.place); if (r.type === 'person') { row('Who', r.relationship); row('Last contact', date(r.lastContact)); row('Interests', (r.interests || []).join(', ')); if (r.status === 'unconfirmed') row('Not confirmed', 'You have not checked who this is'); }
-  if (r.type === 'source') { row('Kind', cap(r.status)); row('By', r.author); row('Year', r.year); } if (r.type === 'claim') row('How sure', r.confidence == null ? 'You have not said' : Math.round(r.confidence * 100) + '%'); if (r.type === 'prediction') { row('Chance', Math.round(r.probability * 100) + '%'); row('Check on', date(r.resolveBy)); row('Outcome', r.outcome == null ? '' : { true: 'It happened', false: 'It did not happen' }[String(r.outcome)] || cap(String(r.outcome))); }
+  row(KINDS_OF.includes(r.type) ? 'Kind' : 'Status', QUIET.includes(r.type) || r.type === 'fact' ? '' : KINDS_OF.includes(r.type) ? cap(r.kind) : state(r)); if (r.type === 'project' || r.type === 'goal') { row('Now', r.phase); row('Deadline', date(r.deadline)); } if (r.type === 'event') row('Where', r.place); if (r.type === 'person') { row('Who', r.relationship); row('Last contact', date(r.lastContact)); row('Interests', (r.interests || []).join(', ')); if (r.status === 'unconfirmed') row('Not confirmed', 'You have not checked who this is'); }
+  if (r.type === 'source') { row('Kind', cap(r.kind)); row('By', r.author); row('Year', r.year); } if (r.type === 'claim') row('How sure', r.confidence == null ? 'You have not said' : Math.round(r.confidence * 100) + '%'); if (r.type === 'prediction') { if(r.probability != null)row('Chance', Math.round(r.probability * 100) + '%'); row('Check on', date(r.resolveBy)); row('Outcome', r.outcome == null ? '' : { true: 'It happened', false: 'It did not happen' }[String(r.outcome)] || cap(String(r.outcome))); }
   if (r.type === 'decision') { row('Chosen', r.choice); row('Because', r.reason); row('Look again', date(r.reviewOn)); } if (r.type === 'opportunity') { row('Offered by', r.provider); row('Deadline', date(r.deadline)); row('Stage', r.stage && r.stage !== r.status ? cap(r.stage) : ''); } if (r.type === 'arising') { row('Feeling', cap(r.status)); row('Strength', r.intensity && `${r.intensity} of 5`); } if (r.type === 'journal') row('Energy', r.energy && `${r.energy} of 5`);
-  row('Due', date(r.due)); row('Finished', date(r.completedOn)); if (r.type === 'task') row('Reason', r.reason); row('Standard', r.standard); row('Review', r.review); if (!['person', 'source', 'area', 'value', 'role', 'rule'].includes(r.type)) row(r.type === 'project' ? 'Started' : r.type === 'fact' ? 'Noted' : 'Written', date(r.date)); return d.children.length ? d : ''; }
+  row('Due', date(r.due)); row('Finished', date(r.completedOn)); if (r.type === 'task') row('Reason', r.reason); row('Standard', r.standard); row('Review', r.review); if (!['person', 'source', 'area', 'value', 'role', 'rule'].includes(r.type)) row(r.type === 'fact' ? 'Noted' : 'Record date', date(r.date)); return d.children.length ? d : ''; }
 function panel() {
   const p = $('panel'), me = open, had = p.contains(document.activeElement); p.hidden = !me; if (!me) return; const b = me.b, r = b.rec; p.replaceChildren(); if (had) queueMicrotask(() => p.querySelector('.back')?.focus()); p.scrollTop = 0; const add = (...x) => p.append(...x.filter(Boolean));
   if (trail.length) add(btn('‹ Back to ' + trail.at(-1).title, goBack, 'back trail'));
   const kind = r ? `${kindName(r.type)}${QUIET.includes(r.type) ? '' : r.status ? ', ' + state(r).toLowerCase() : ''}` : '';
-  if (me.sel) { const x = me.sel.r, h = P.home.get(x.id), more = P.linked(x.id).map(i => P.byId.get(i)).filter(y => y.id !== r?.id); add(btn('‹ ' + me.rooms[me.floor].f.name, () => focus(me.floor), 'back'), txt('div', x.type === 'fact' && P.byId.get(x.parent)?.type === 'decision' ? 'Option' : kindName(x.type), 'what'), txt('h2', x.title), x.text && txt('p', x.text), details(x)); const a = txt('div', '', 'acts'); if (h && h.b !== b) a.append(btn('Go to its building', () => showWay(b, [x]), 'pill')); if (a.children.length) add(a); if (me.sel.mesh) add(txt('p', 'Filed in a drawer, because this floor is full.', 'what')); else if (types[x.type]?.says) add(txt('p', `In this room: ${(x.type === 'source' ? SAYS[x.status] || 'a thick open book on a stand' : types[x.type].says[0].toLowerCase() + types[x.type].says.slice(1)).replace(/\.$/, '')}.`, 'what')); if (more.length) add(txt('h3', 'Linked to'), list(more, y => { const it = me.rooms.flatMap(q => q.items).find(q => q.r.id === y.id); it ? select(it) : openRecord(y); }, null)); return; }
+  if (me.sel) { const x = me.sel.r, h = P.home.get(x.id), more = P.linked(x.id).map(i => P.byId.get(i)).filter(y => y.id !== r?.id); add(btn('‹ ' + me.rooms[me.floor].f.name, () => focus(me.floor), 'back'), txt('div', x.type === 'fact' && P.byId.get(x.parent)?.type === 'decision' ? 'Option' : kindName(x.type), 'what'), txt('h2', x.title), x.text && txt('p', x.text), details(x),reader(x,openRecord)); const a = txt('div', '', 'acts'); if (h && h.b !== b) a.append(btn('Go to its building', () => showWay(b, [x]), 'pill')); if (a.children.length) add(a); if (me.sel.mesh) add(txt('p', 'Filed in a drawer, because this floor is full.', 'what')); else if (types[x.type]?.says) add(txt('p', `In this room: ${(x.type === 'source' ? SAYS[x.status] || 'a thick open book on a stand' : types[x.type].says[0].toLowerCase() + types[x.type].says.slice(1)).replace(/\.$/, '')}.`, 'what')); if (more.length) add(txt('h3', 'Linked to'), list(more, y => { const it = me.rooms.flatMap(q => q.items).find(q => q.r.id === y.id); it ? select(it) : openRecord(y); }, null)); return; }
   if (me.floor >= 0) { const { f } = me.rooms[me.floor], far = f.items.filter(i => { const h = P.home.get(i.id); return h && h.b !== b; }); add(btn('‹ ' + b.title, () => focus(-1), 'back'), txt('h2', `${f.name}`), txt('p', f.items.length ? f.note : b.sealed ? b.text : f.empty || 'Nothing here yet.')); { const a = txt('div', '', 'acts'), up = me.rooms[me.floor + 1], dn = me.rooms[me.floor - 1]; if (far.length) a.append(btn('Show routes', () => showWay(b, far), 'pill')); if (up) a.append(btn('↑ ' + up.f.name, () => focus(up.i), 'pill alt', `Up to ${up.f.name}`)); if (dn) a.append(btn('↓ ' + dn.f.name, () => focus(dn.i), 'pill alt', `Down to ${dn.f.name}`)); if (a.children.length) add(a); } if (f.items.length) add(list(f.items, i => { const it = me.rooms[me.floor].items.find(x => x.r === i); if (it) select(it); })); return; }
-  add(btn('‹ Whole city', city, 'back'), kind && txt('div', kind, 'what'), txt('h2', b.title), txt('p', r ? r.text : b.text), r && details(r), txt('h3', b.floors.length > 1 ? 'Floors, top to bottom' : 'Inside'));
+  add(btn('‹ Whole city', city, 'back'), kind && txt('div', kind, 'what'), txt('h2', b.title), !r && txt('p', b.text), r && details(r), reader(r,openRecord), txt('h3', b.floors.length > 1 ? 'Floors, top to bottom' : 'Inside'));
   const u = document.createElement('ul'); u.className = 'rows'; [...me.rooms].reverse().forEach(({ f, i }) => { const l = document.createElement('li'), x = btn('', () => focus(i)); x.append(txt('span', f.name), txt('em', b.sealed ? 'Sealed' : f.items.length ? f.items.length : 'Empty')); l.append(x); u.append(l); }); add(u);
 }
 
@@ -244,9 +327,9 @@ R.domElement.addEventListener('pointerup', e => { down.delete(e.pointerId); if (
   else { const m = view().d < 260 && (mover() || seen); if (m?.w) lift(m.w.b); else if (m?.c) showWay(m.c.trip.a, [m.c.trip.b.rec || m.c.trip.to]); else { const b = building(); if (b) lift(b); } } });
 addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!$('hits').hidden) { $('hits').hidden = true; return; } if (mode === 'route') goBack(); else if (open?.sel) focus(open.floor); else if (open?.floor >= 0) focus(-1); else if (open) city(); else go(overview()); });
 // search
-const ALSO = { P: 'projects', H: 'people person contacts', L: 'sources books articles podcasts', O: 'organizations companies', A: 'areas of life', M: 'journal diary events conversations feelings actions', T: 'tasks to-do', R: 'reasoning decisions predictions', G: 'ideas notes playbooks', X: 'me home values goals hopes portraits', B: 'vault secrets passwords encrypted', E: 'ai roles agency agents helpers rules', I: 'inbox unsorted', W: 'opportunities ships deadlines' };
+const ALSO = { P: 'projects', H: 'people person contacts', L: 'sources books articles podcasts', O: 'organizations companies', A: 'areas of life', M: 'journal diary events conversations feelings actions', T: 'tasks to-do', R: 'reasoning decisions predictions', G: 'ideas notes playbooks', X: 'me home values goals hopes portraits', B: 'archive', E: 'reading hall notes documents claims', I: 'inbox unsorted', W: 'opportunities ships deadlines' };
 const flyTo = d => { city(); atHome = false; go({ t: V(d.x, 0, d.z), d: 170, az: AZ, el: .62 }); };
-const q = $('q'), hits = $('hits'), pool = [...P.districts.map(d => ({ title: d.name, more: ALSO[d.code], sub: 'District', rank: -1, run: () => flyTo(d) })), ...P.buildings.filter(b => !b.rec).map(b => ({ title: b.title, more: '', sub: 'Building', rank: 0, run: () => { remember(); lift(b); } })), ...P.records.map(r => ({ title: r.title, more: r.text || '', sub: kindName(r.type), rank: P.home.get(r.id)?.floor === -1 ? 0 : 1, run: () => openRecord(r) })), ...P.buildings.filter(b => b.type === 'person').flatMap(b => b.floors[0].items.filter(i => i.type === 'fact').map(f => ({ title: f.title, more: '', sub: `Known about ${b.title}`, rank: 2, run: () => openRecord(f, { b, floor: 0 }) })))]; let hi = 0;
+const q = $('q'), hits = $('hits'); const makePool = () => [...P.districts.map(d => ({ title: d.name, more: ALSO[d.code], sub: 'District', rank: -1, run: () => flyTo(d) })), ...P.buildings.filter(b => !b.rec).map(b => ({ title: b.title, more: '', sub: 'Building', rank: 0, run: () => { remember(); lift(b); } })), ...P.records.map(r => ({ title: r.title, more: r.path+' '+r.tags.join(' '), sub: kindName(r.type), rank: P.home.get(r.id)?.floor === -1 ? 0 : 1, run: () => openRecord(r) })), ...P.buildings.filter(b => b.type === 'person' && b.rec).flatMap(b => b.floors[0].items.filter(i => i.type === 'fact').map(f => ({ title: f.title, more: '', sub: `Known about ${b.title}`, rank: 2, run: () => openRecord(f, { b, floor: 0 }) })))]; let pool=makePool(), hi = 0;
 function find() { const s = q.value.trim().toLowerCase(); hits.hidden = !s; hits.replaceChildren(); if (!s) return; const got = pool.map(p => { const t = p.title.toLowerCase(), i = t.indexOf(s), more = p.more.toLowerCase(); return [i === 0 || p.rank < 0 && more.split(' ').some(w => w.startsWith(s)) ? 0 : i > 0 ? 1 : more.includes(s) ? 2 : 9, p.rank, p]; }).filter(x => x[0] < 9).sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, 12); hi = 0; hits.append(...got.map(([, , p], i) => { const b = btn('', () => { hits.hidden = true; hits.replaceChildren(); q.value = ''; q.blur(); p.run(); }, i ? '' : 'on'); b.append(p.title, txt('small', p.sub)); return b; })); if (!got.length) hits.append(txt('small', 'No match. Try a name or a word from the title.')); }
 q.addEventListener('input', find); q.addEventListener('keydown', e => { if (hits.hidden) return; const b = [...hits.querySelectorAll('button')]; if (!b.length) return; if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); b[hi].className = ''; hi = (hi + (e.key === 'ArrowDown' ? 1 : -1) + b.length) % b.length; b[hi].className = 'on'; b[hi].scrollIntoView({ block: 'nearest' }); } if (e.key === 'Enter') b[hi].click(); });
 const setNight = n => { nightTo = n ? 1 : 0; $('night').setAttribute('aria-pressed', !!n); $('night').textContent = n ? 'Day' : 'Night'; document.body.classList.toggle('dark', !!n); if (calm) { night = nightTo; } }; $('night').onclick = () => setNight(!nightTo);
@@ -258,18 +341,136 @@ function frame(now) {
   if (jobs.length) { jobs.shift()(); if (!jobs.length && open?.floor >= 0) signs(); } tick(now); if (open?.goal && !jobs.length && now - open.born > 1750) reach();
   ctl.enabled = !(fly && mode !== 'city');
   if (open) { const me = open, all = me.floor < 0; for (const r of me.rooms) { const to = all || r.i === me.floor ? 1 : 0; if (r.k !== to) { r.k += (to - r.k) * Math.min(1, k * 2); if (Math.abs(r.k - to) < .01) r.k = to; r.r.scale.setScalar(Math.max(.001, r.k)); r.r.visible = r.k > .02; } } me.plot.visible = me.mini.visible = me.line.visible = all; } if (!calm) { drive(dt); walk(dt, clock); }
-  U.value += (dimTo - U.value) * k; night += (nightTo - night) * k; if (Math.abs(night - lastNight) > .002) { time(night); glow.setNight(night); lastNight = night; R.shadowMap.needsUpdate = true; }
+  U.value += (dimTo - U.value) * k; night += (nightTo - night) * k; if (Math.abs(night - lastNight) > .002) { time(night); glow.setNight(night); outerGlow.setNight(night); lastNight = night; R.shadowMap.needsUpdate = true; }
   time(night); S.background.lerp(SKY, U.value); S.fog.color.copy(S.background); { const d = cam.position.distanceTo(ctl.target); S.fog.near = Math.max(400, d * 1.05); S.fog.far = S.fog.near + 520; } wire.visible = U.value > .02; wire.material.opacity = U.value * .42; const dusk = Math.max(night, U.value * .9); sea.update(clock, night); sky.update(clock, dusk, view().az); cityGlass.emissiveIntensity = glassLit.emissiveIntensity; sky.group.visible = U.value < .5; document.body.style.background = S.background.getStyle();
   if (fly) { const e = Math.min(1, (now - fly.s) / fly.ms), f = ease(e), { a, b } = fly; place({ t: a.t.clone().lerp(b.t, f), d: Math.exp(H.lerp(Math.log(a.d), Math.log(b.d), f)), az: H.lerp(a.az, b.az, f), el: H.lerp(a.el, b.el, f) }); if (e === 1) fly = null; } else ctl.update();
-  if (mode === 'city') { ctl.target.x = H.clamp(ctl.target.x, -130, 130); ctl.target.z = H.clamp(ctl.target.z, -130, 140); ctl.target.y *= 1 - k; }
+  if (mode === 'city') { ctl.target.x = H.clamp(ctl.target.x, -extent()-12, extent()+12); ctl.target.z = H.clamp(ctl.target.z, -extent()-12, extent()+12); ctl.target.y *= 1 - k; }
   const free = room(), o = [W / 2 - free.cx, Hh / 2 - free.cy]; off[0] += (o[0] - off[0]) * k; off[1] += (o[1] - off[1]) * k; cam.setViewOffset(W, Hh, off[0], off[1], W, Hh);
   for (const b of P.buildings) { const to = b === over && mode === 'city' ? 1.1 : 0; if (Math.abs(b.up - to) > .004) { b.up += (to - b.up) * Math.min(1, k * 2.4); b.body.position.y = b.up; } }
   ribbons.children.forEach(m => m.material.uniforms.t.value = clock); look();
   R.clear(); R.render(S, cam); if (open || way || closing) { R.clearDepth(); const bg = R.shadowMap.needsUpdate; if (open || closing || bg || ribbons.children.length) sun2.shadow.needsUpdate = true; R.shadowMap.needsUpdate = true; R.render(S2, cam); }
   layTags();
 }
-place(overview()); drive(0); walk(0, 0); R.shadowMap.needsUpdate = true; signs(); if (params.has('night')) setNight(1);
-{ const o = params.get('open'), b = o && (P.buildings.find(b => b.id === o) || P.buildings.filter(b => b.kind === o)[+params.get('i') || 0]); if (b) lift(b, +(params.get('floor') ?? -1)); } if (params.has('sel')) select(open.rooms[open.floor].items[+params.get('sel')]); if (params.has('way')) { const f = open.rooms[+params.get('way')].f, b = open.b; showWay(b, f.items, +params.get('at') || 0); }
-if (params.has('d')) { const v = view(); place({ ...v, d: +params.get('d'), az: (+params.get('az') || 41) * Math.PI / 180, t: V(+params.get('x') || 0, 0, +params.get('z') || 0) }); }
-window.city = { P, open: () => open, R, S, S2, cam, cars, walkers, view, setNight, frame, project }; frame(performance.now()); R.setAnimationLoop(frame);
-$('wait').style.opacity = 0; setTimeout(() => $('wait').remove(), calm ? 0 : 700);
+directory(openRecord,P.records,initial.links.length);
+place(overview()); drive(0); walk(0, 0); R.shadowMap.needsUpdate = true; signs();
+frame(performance.now()); R.setAnimationLoop(frame);
+$('wait').style.opacity = 0;
+setTimeout(() => $('wait').remove(), calm ? 0 : 700);
+
+function contents(b) {
+  if(!b) return '';
+  return JSON.stringify([b.modelKey,b.title,b.floors.map(f=>[f.name,f.items.map(r=>[r.id,r.title,r.status])])]);
+}
+function notice(delta, growth) {
+  const news=$('news');
+  const target=P.records.find(r=>r.path===delta.paths[0]);
+  clearTimeout(notice.timer);
+  notice.timer=setTimeout(()=>{news.hidden=true;},18000);
+  const summary=delta.summary.slice();
+  if(growth>0) summary.push('+'+growth+(growth===1?' block':' blocks'));
+  news.hidden=!summary.length;
+  news.textContent=summary.join(' · ')+(target?'  ›  '+target.title:'');
+  news.title=target?'Visit '+target.title:'Dismiss';
+  news.onclick=()=>{
+    news.hidden=true;
+    if(target) openRecord(target);
+  };
+  if(!target) return;
+  const b=P.home.get(target.id).b;
+  const ring=new T.Mesh(new T.RingGeometry(.88,1,48).rotateX(-Math.PI/2),
+    new T.MeshBasicMaterial({color:'#ffb72e',transparent:true,depthWrite:false}));
+  ring.position.set(b.x,.28,b.z);
+  S.add(ring);
+  const born=performance.now();
+  function pulse(now) {
+    const p=(now-born)/6500;
+    if(p>=1||P.home.get(target.id)?.b!==b) {
+      release(ring);ring.material.dispose();return;
+    }
+    ring.scale.setScalar(b.size*(calm?.7:.6+.36*((p*4)%1)));
+    ring.material.opacity=1-p;
+    requestAnimationFrame(pulse);
+  }
+  requestAnimationFrame(pulse);
+}
+return async function update(graph,delta) {
+  // Prepare replacements alongside the visible scene. Commit between frames.
+  const next=plan(graph,P.growth);
+  const built=await construct(next,P);
+  const replacements=new Map(next.buildings.map(b=>[b.id,b]));
+  const origin=open?.b, replacement=replacements.get(origin?.id);
+  const selected=open?.sel?.r.id ?? open?.goal?.id;
+  const floor=open?.goal?.floor ?? open?.floor;
+  const reading=$('panel').querySelector('.sourceRead details[open]');
+  const scroll=$('panel').scrollTop;
+  const involved=origin && new Set([origin.rec,...origin.floors.flatMap(f=>f.items)].filter(Boolean).flatMap(r=>[r.path,...(r.edges||[]).map(e=>e.other.path)]));
+  const changed=origin && (contents(origin)!==contents(replacement) ||
+    delta.paths.some(path=>involved.has(path)) ||
+    delta.summary.some(s=>s.includes('link')||s.includes('no longer visible')));
+  if(changed || closing) close(true);
+  const route=way && {start:replacements.get(way.from.id),at:way.at,
+    records:way.stops.flatMap(s=>s.recs.map(r=>next.byId.get(r.id))).filter(Boolean)};
+  clearWay();
+  $('route').replaceChildren();
+  if(!open) $('panel').replaceChildren();
+  if(!P.records.length || !next.records.length) trail.length=0;
+  if(open) open.b=replacement;
+  hover(null); seen=null; lastMove=null;
+  for(const entry of trail) entry.b=replacements.get(entry.b.id);
+  for(let i=trail.length-1;i>=0;i--) if(!trail[i].b) trail.splice(i,1);
+  const extra=next.growth.blocks.size-P.growth.blocks.size;
+  const bodies=new Set(P.buildings.map(b=>b.body));
+  for(const b of P.buildings) if(replacements.get(b.id)?.body!==b.body) release(b.body);
+  if(built) {
+    release(base);release(wire);wire.material.dispose();
+    ({base,wire}=built);
+    S.add(base,wire);
+  }
+  updateStreets(next,night);
+  P=next;
+  for(const b of P.buildings) if(!bodies.has(b.body)) {
+    S.add(b.body);
+    if(!calm && !origin && !route) {
+      const born=performance.now();
+      function rise(now) {
+        const p=Math.min(1,(now-born)/1050);
+        b.body.scale.y=.02+.98*out(p);
+        if(p<1) requestAnimationFrame(rise);
+        else R.shadowMap.needsUpdate=true;
+      }
+      rise(born);
+    }
+  }
+  bounds();traffic();drive(0);walk(0,clock);
+  R.shadowMap.needsUpdate=true;
+  pool=makePool();
+  find();
+  directory(openRecord,P.records,graph.links.length);
+  if(changed || route) {
+    mode='city';setMode('city');dimTo=0;
+    if(route?.start && route.records.length) {
+      showWay(route.start,route.records,route.at);
+      if(!way) city();
+    }
+    else if(selected && P.home.has(selected)) {
+      const local=replacement?.floors.findIndex(f=>f.items.some(r=>r.id===selected));
+      const h=local>=0 ? {b:replacement,floor:local} : P.home.get(selected);
+      lift(h.b,h.floor,selected);
+    } else if(replacement) lift(replacement,Math.min(floor,replacement.floors.length-1));
+    else city();
+    if(reading && open) {
+      const current=open;
+      const restore=()=>{
+        if(open!==current) return;
+        if(open.goal) {requestAnimationFrame(restore);return;}
+        const details=$('panel').querySelector('.sourceRead details');
+        if(details) details.open=true;
+        $('panel').scrollTop=scroll;
+      };
+      restore();
+    }
+  } else if(atHome && !open && extra) go(overview());
+  signs();
+  notice(delta,extra);
+};
+}

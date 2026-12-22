@@ -1058,6 +1058,7 @@
             <p id="vault-empty" role="status" hidden>No records are visible yet. Add or import notes, then refresh Atlas.</p>
             <button id="vault-guide">Guide</button>
             <div id="vault-views" hidden>
+                <a class="chip" href="city">Open city</a>
                 <button class="chip" id="vault-documents">Documents</button>
                 <button class="chip" id="vault-activity">Activity</button>
                 <button class="chip" id="vault-health">Vault health</button>
@@ -1818,6 +1819,7 @@
             document.querySelector('.eyebrow').textContent = snapshot.live ?
                 'Read-only · Connected vault' : 'Read-only · Vault snapshot';
             document.getElementById('vault-views').hidden = false;
+            document.querySelector('#vault-views a[href=city]').hidden = !snapshot.live;
             const refresh = document.getElementById('vault-refresh');
             refresh.hidden = !snapshot.live;
             refresh.onclick = () => location.reload();

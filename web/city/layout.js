@@ -12,8 +12,8 @@ export const lots = b => SMALL.has(b.code) ? [[-5, -5, Math.PI], [5, -5, Math.PI
 export const SHORE = HALF + 5;          // land ends here, water beyond (+z)
 export const piers = Array.from({ length: 6 }, (_, i) => ({ x: roadAt(1) + i * PITCH, z: SHORE + 15, ry: 0 })); // ships moor here, bow to +z
 /** corner points of a street route between two places that each have {x,z} */
-export function route(a, b) {
-  const near = v => Math.max(0, Math.min(N, Math.round((v + HALF) / PITCH))), side = p => { const i = near(p.x), j = near(p.z); return Math.abs(roadAt(i) - p.x) < Math.abs(roadAt(j) - p.z) ? { x: roadAt(i), z: p.z, v: 1 } : { x: p.x, z: roadAt(j), v: 0 }; };
+export function route(a, b, rings=0) {
+  const near = v => Math.max(-rings, Math.min(N+rings, Math.round((v + HALF) / PITCH))), side = p => { const i = near(p.x), j = near(p.z); return Math.abs(roadAt(i) - p.x) < Math.abs(roadAt(j) - p.z) ? { x: roadAt(i), z: p.z, v: 1 } : { x: p.x, z: roadAt(j), v: 0 }; };
   const A = side(a), B = side(b), pts = [[a.x, a.z], [A.x, A.z]];
   if (A.v && B.v) { if (A.x !== B.x) { const j = roadAt(near((A.z + B.z) / 2)); pts.push([A.x, j], [B.x, j]); } }
   else if (!A.v && !B.v) { if (A.z !== B.z) { const i = roadAt(near((A.x + B.x) / 2)); pts.push([i, A.z], [i, B.z]); } }

@@ -117,18 +117,19 @@ const WATERBREAK = [[120, 107], [128, 121], [129, 136], [123, 150], [111, 160]];
 const breakDist = (x, z) => { let m = 1e9; for (let i = 1; i < WATERBREAK.length; i++) { const [a, b] = WATERBREAK[i - 1], [c, d] = WATERBREAK[i], t = Math.max(0, Math.min(1, ((x - a) * (c - a) + (z - b) * (d - b)) / ((c - a) ** 2 + (d - b) ** 2))); m = Math.min(m, Math.hypot(x - a - (c - a) * t, z - b - (d - b) * t)); } return m; };
 
 /* ───────── street lamps: one list for the posts and for their pools of light ───────── */
-const LAMPS = (() => {
+function lamps(grid,rings,outer) {
+  const count=N+rings*2, line=i=>(i-count/2)*PITCH;
   const a = [];
-  for (let i = 0; i <= N; i++) for (let j = 0; j < N; j++) for (const s of [-1, 1]) {
-    const c = roadAt(i), m = roadAt(j) + PITCH / 2 + s * 4.6, o = CW + .3;
-    if (!(i === 0 && s < 0) && !(i === N && s > 0)) a.push({ x: c + s * o, z: m, ry: s > 0 ? Math.PI : 0 });
-    if (!(i === 0 && s < 0)) a.push({ x: m + (i === N && s > 0 ? 3 : 0), z: c + s * o, ry: s > 0 ? Math.PI / 2 : -Math.PI / 2 });
+  if(!outer) for (let i = 0; i <= count; i++) for (let j = 0; j < count; j++) for (const s of [-1, 1]) {
+    const c = line(i), m = line(j) + PITCH / 2 + s * 4.6, o = CW + .3;
+    if (!(i === 0 && s < 0) && !(i === count && s > 0)) a.push({ x: c + s * o, z: m, ry: s > 0 ? Math.PI : 0 });
+    if (!(i === 0 && s < 0)) a.push({ x: m + (i === count && s > 0 ? 3 : 0), z: c + s * o, ry: s > 0 ? Math.PI / 2 : -Math.PI / 2 });
   }
-  for (const p of piers) for (const z of [8, 20, 30]) a.push({ x: p.x - 7.2, z: SHORE + z, ry: 0, y: .12, s: .8 });
-  for (const z of [48, 58, 72, 82]) a.push({ x: 110.6, z, ry: 0, y: .95, s: .8 });
-  for (const b of blocks) if (b.code === '.') for (const [x, z] of [[-8.9, -8.9], [8.9, 8.9]]) a.push({ x: b.x + x, z: b.z + z, ry: Math.atan2(z, -x), s: .85 });
+  if(outer) for (const p of piers) for (const z of [8, 20, 30]) a.push({ x: p.x - 7.2, z: SHORE + z, ry: 0, y: .12, s: .8 });
+  if(outer) for (const z of [48, 58, 72, 82]) a.push({ x: 110.6, z, ry: 0, y: .95, s: .8 });
+  if(!outer) for (const b of grid) if (b.code === '.') for (const [x, z] of [[-8.9, -8.9], [8.9, 8.9]]) a.push({ x: b.x + x, z: b.z + z, ry: Math.atan2(z, -x), s: .85 });
   return a;
-})();
+}
 const lampPost = k => { k.box(.3, .22, .3, '#2f4a55'); post(k, .05, .085, 3.5, '#35525e', 0, .2, 0, 5); k.box(.95, .07, .08, '#35525e', .42, 3.62, 0); k.box(.5, .09, .26, '#2f4a55', .8, 3.68, 0); k.pane(.42, .1, .8, 3.58, 0, 0, '#ffe9b0'); };
 
 /* ═════════ LAND ═════════ */
@@ -157,7 +158,8 @@ function blockTop(g, b) {
       g.tri(P(0, 0), P(ri, a), P(ri, d), '#e3c88f'); g.quad(P(ri, a), P(CR, a), P(CR, d), P(ri, d), kb); g.quad(P(CR, a), P(CR, a, -.3), P(CR, d, -.3), P(CR, d), kd); }
   }
 }
-function streets(g) {
+function streets(g, N) {
+  const roadAt=i=>(i-N/2)*PITCH;
   const A = ['#59616d', '#565d69', '#5d6571'], W = '#f3f0e6', Yl = '#f2cf6b', y = ROAD_Y, J = CW + CR;
   for (let i = 0; i <= N; i++) for (let j = 0; j <= N; j++) {
     const x = roadAt(i), z = roadAt(j), arm = [i < N || j === 3, j < N, i > 0 || j === 5, j > 0 || i === 2], real = [i < N, j < N, i > 0, j > 0], c = '#535a66';
@@ -303,9 +305,48 @@ function landmarks(k, g) {
   for (const [x, z, a, c] of [[112, 120, .2, '#3f7fb5'], [117, 128, -.2, '#c8573f'], [104, 117, .1, '#2f8f8b'], [-124, 88, 0, '#e07b4c'], [-150, 4, .3, '#3f7fb5']]) boat(k, x, z, a, c);
   for (const [x, z, c] of [[96, 172, '#d8503c'], [84, 164, '#5f9e52'], [-96, 160, '#f0a03c'], [20, 168, '#d8503c']]) { k.cyl(.8, .9, .7, c, x, SEA_Y - .2, z, 9); k.cyl(.18, .5, 1.6, c, x, SEA_Y + .5, z, 7); k.pane(.3, .3, x, SEA_Y + 2.1, z, 0, '#ffd0a0'); }
 }
+// Keep the original countryside, harbour and shoreline together outside the
+// ring road. The interior always uses the same street and pavement geometry.
+export function citySurface({grid,rings}) {
+  const k=new Kit, g=new Ground;
+  for(const b of grid) {
+    blockTop(g,b);
+    if(b.edge && b.code==='.') {
+      const random=rng((b.c+50)*313+b.r);
+      const style=hash(b.c,b.r,97);
+      if(style<.22) {
+        k.at(b.x,0,b.z,Math.floor(random()*4)*Math.PI/2,random.pick([PARKS.court,PARKS.pond,PARKS.playground,PARKS.garden]));
+        continue;
+      }
+      k.at(b.x,0,b.z,0,()=>{
+        if(style<.6) {
+          k.box(1.8,.05,19.4,'#eadabb');
+          for(const sign of [-1,1]) {
+            for(let i=0;i<9;i++) k.at(sign*random.range(2.6,8.3),0,random.range(-8,8),random()*6,
+              random.pick([TREES.olive,TREES.pine,TREES.linden]),random.range(.65,1.12));
+            k.at(sign*1.6,0,0,-sign*Math.PI/2,bench);
+          }
+          return;
+        }
+        k.box(18,.05,1.6,'#eadabb');
+        k.box(1.6,.05,18,'#eadabb');
+        for(const x of [-6,-3,3,6]) for(const z of [-6,-3,3,6]){
+          if(random()<.22) continue;
+          const h=1.5+random()*2;
+          k.cyl(.12,.2,h,'#785339',x,0,z,6);
+          k.ball(1.3,random.pick(['#43865a','#a3bd55','#86ab51','#db9755']),x,h,z,1,1.5,1,7);
+        }
+      });
+    }
+  }
+  streets(g,N+2*rings);
+  g.into(k);
+  return meshes(k);
+}
+
 export function land() {
   const o = new T.Group, k = new Kit, g = new Ground; o.name = 'land';
-  for (const b of blocks) blockTop(g, b); streets(g); margins(g, k); const { xs, zs } = terrain(g); countryRoads(g); g.into(k); landmarks(k, g); o.add(...meshes(k, { lit: true }).children);
+  margins(g, k); const { xs, zs } = terrain(g); countryRoads(g); g.into(k); landmarks(k, g); o.add(...meshes(k, { lit: true }).children);
   const r = rng(12), fir = [], wood = [], bush = [];
   for (let n = 0; n < 9000 && fir.length + wood.length < 1080; n++) { const x = r.range(-245, 245), z = r.range(-245, 135), s = inland(x, z), d = dCity(x, z), q = noise(x * .035, z * .035, 14); if (s < 9 || d < 7 || q < .5 || farm(x, z) > .25 || Math.abs(x - 117.1) < 9 && z > -178 || roadDist(x, z) < 5) continue; const y = height(x, z); if (y > 29) continue; const f = r.range(.75, 1.4), v = r.range(.8, 1.18); (noise(x * .05, z * .05, 15) + (y > 9 ? .3 : 0) > .55 ? fir : wood).push({ x, y: y - .5, z, ry: r() * 6, s: f, c: [v * r.range(.92, 1.12), v, v * .95] }); }
   // hedges between the fields, tufts on the verges
@@ -416,7 +457,8 @@ export function car(k, seed, look) {
 }
 
 /* ═════════ STREET LIFE ═════════ */
-export function streetLife() {
+export function streetLife(grid=blocks,rings=0,outer=false) {
+  const LAMPS=lamps(grid,rings,outer);
   const o = new T.Group, k = new Kit, r = rng(33), spots = Object.fromEntries(Object.keys(TREES).map(n => [n, []])), benches = [], bins = [], hydrants = [], bollards = [], taken = [...LAMPS];
   o.name = 'streetLife';
   const free = (x, z, d) => { for (const t of taken) if (Math.hypot(t.x - x, t.z - z) < d) return false; taken.push({ x, z }); return true; };
@@ -425,13 +467,16 @@ export function streetLife() {
   const tree = (x, z, kind, s = 1, y = 0, room = 9) => { const v = r.range(.84, 1.14), want = s * r.range(.82, 1.12), fit = Math.min(want, room / wide[kind]); spots[kind].push({ x, y, z, ry: r() * 6.28, s: fit, sy: r.range(.92, 1.14) * Math.sqrt(want / fit), c: [v * r.range(.94, 1.1), v, v * r.range(.9, 1.05)] }); };
   // shelters and kiosks first so that trees keep away from them
   const LOOK = { bus: [[0, 1], [2, 1], [3, 3], [5, 3], [6, 5], [1, 5], [4, 6], [6, 6], [0, 7], [3, 7]] };
-  for (const [c, w] of LOOK.bus) { const b = blocks[w * N + c], x = b.x + 10.22, z = b.z + 2.2; free(x, z, 0); free(x, z - 1.3, 0); free(x, z + 1.3, 0); k.at(x, 0, z, Math.PI / 2, () => { k.box(3, .1, .95, '#2f8f8b', 0, 2.3, 0); k.box(3.04, .06, .99, '#fffaf0', 0, 2.24, 0); for (const s of [-1.4, 1.4]) { k.box(.08, 2.3, .08, '#35525e', s, 0, -.36); k.box(.08, 2.3, .08, '#35525e', s, 0, .36); } k.pane(2.7, 1.5, 0, .5, -.38, 0, '#bfe6ea'); k.box(1.9, .08, .34, '#c98a52', 0, .48, -.14); k.box(.08, .48, .3, '#35525e', -.7, 0, -.14); k.box(.08, .48, .3, '#35525e', .7, 0, -.14); k.box(.08, 2.7, .08, '#35525e', 1.9, 0, .3); k.box(.5, .5, .08, '#f0a03c', 1.9, 2.4, .3); }); }
+  if(!outer) for (const [c, w] of LOOK.bus) { const b = blocks[w * N + c], x = b.x + 10.22, z = b.z + 2.2; free(x, z, 0); free(x, z - 1.3, 0); free(x, z + 1.3, 0); k.at(x, 0, z, Math.PI / 2, () => { k.box(3, .1, .95, '#2f8f8b', 0, 2.3, 0); k.box(3.04, .06, .99, '#fffaf0', 0, 2.24, 0); for (const s of [-1.4, 1.4]) { k.box(.08, 2.3, .08, '#35525e', s, 0, -.36); k.box(.08, 2.3, .08, '#35525e', s, 0, .36); } k.pane(2.7, 1.5, 0, .5, -.38, 0, '#bfe6ea'); k.box(1.9, .08, .34, '#c98a52', 0, .48, -.14); k.box(.08, .48, .3, '#35525e', -.7, 0, -.14); k.box(.08, .48, .3, '#35525e', .7, 0, -.14); k.box(.08, 2.7, .08, '#35525e', 1.9, 0, .3); k.box(.5, .5, .08, '#f0a03c', 1.9, 2.4, .3); }); }
   const kiosk = (x, z, ry, c, i) => { free(x, z, 0); k.at(x, 0, z, ry, () => { k.box(1.9, .8, 1.15, c); k.box(1.8, 1.1, 1.05, '#fffaf0', 0, .8, 0); k.pane(1.4, .8, 0, .95, .54, 0, '#ffe9b0'); k.box(2.1, .08, .4, '#b67a48', 0, .8, .68); k.box(2.1, .16, 1.35, c, 0, 1.9, 0); for (let s = 0; s < 6; s++) k.box(.35, .06, .62, s % 2 ? '#fffaf0' : c, -.875 + s * .35, 1.78, .84, 0, .35); i % 2 ? k.ball(.36, '#f49ab0', 0, 2.06, 0, 1, 1, 1, 7) : k.box(.8, .5, .2, '#f8cf5a', 0, 2.06, 0); }); };
   for (let i = 0; i < 7; i++) kiosk(-84 + i * 28, 107.35, 0, ['#c8573f', '#2f8f8b', '#ee8fa0', '#3f7fb5'][i % 4], i);
-  kiosk(109.7, 50, -Math.PI / 2, '#c8573f', 0); kiosk(109.7, 80, -Math.PI / 2, '#2f8f8b', 1);
+  if(outer) {
+    kiosk(109.7, 50, -Math.PI / 2, '#c8573f', 0);
+    kiosk(109.7, 80, -Math.PI / 2, '#2f8f8b', 1);
+  }
   // trees on the pavements; south and east sides are thinned out so that doors stay in view
   const line = OUT - .4, wide = Object.fromEntries(Object.keys(TREES).map(n => { const q = new Kit; TREES[n](q); let m = 0; for (const g of q.solids) { const a = g.attributes.position; for (let i = 0; i < a.count; i++) m = Math.max(m, Math.hypot(a.getX(i), a.getZ(i))); } return [n, m]; })); // canopy radius per species, so that crowns stay off the lots
-  for (const b of blocks) { const small = SMALL.has(b.code), doors = small ? [-5, 5] : [0], put = (u, side, keep) => { if (r() > keep) return; if (side < 2 && doors.some(d => Math.abs(d - u) < (small ? 2.4 : 4))) return; const [x, z] = side === 0 ? [u, line] : side === 1 ? [u, -line] : side === 2 ? [line, u] : [-line, u]; if (free(b.x + x, b.z + z, 1.7)) tree(b.x + x, b.z + z, r() < .78 ? own[b.code] : r.pick(all), side === 0 || side === 2 ? .85 : 1, 0, line - (small ? 9.72 : 9.52)); };
+  if(!outer) for (const b of grid) { const small = SMALL.has(b.code), doors = small ? [-5, 5] : [0], put = (u, side, keep) => { if (r() > keep) return; if (side < 2 && doors.some(d => Math.abs(d - u) < (small ? 2.4 : 4))) return; const [x, z] = side === 0 ? [u, line] : side === 1 ? [u, -line] : side === 2 ? [line, u] : [-line, u]; if (free(b.x + x, b.z + z, 1.7)) tree(b.x + x, b.z + z, r() < .78 ? own[b.code] : r.pick(all), side === 0 || side === 2 ? .85 : 1, 0, line - (small ? 9.72 : 9.52)); };
     for (const u of [-8.6, 0, 8.6]) put(u, 0, small ? .8 : .7); for (const u of [-8.6, -6.2, 0, 6.2, 8.6]) put(u, 1, .75); for (const u of [-8, -2.6, 8]) put(u, 2, .45); for (const u of [-8.4, -5, -1.6, 1.8, 5.2, 8.6]) put(u, 3, .62);
     // small furniture
     for (let s = 0; s < 2; s++) { const u = r.pick([-7.4, -2.4, 2.4, 7.4]), z = s ? -10.05 : 10.05; if (free(b.x + u, b.z + z, 1.5)) benches.push({ x: b.x + u, z: b.z + z, ry: s ? Math.PI : 0, s: .82 }); }
@@ -439,6 +484,7 @@ export function streetLife() {
     if (r() < .62) { const x = b.x + r.pick([9.2, -9.2]), z = b.z + 10.4; if (free(x, z, .6)) hydrants.push({ x, z }); }
     for (const [x, z] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) for (const a of [.35, 1.22]) bollards.push({ x: b.x + x * (FR + Math.sin(a) * .78), z: b.z + z * (FR + Math.cos(a) * .78) });
   }
+  if(outer) {
   // promenade
   for (let x = -106; x < 107; x += 5.2) if (free(x, 107.9, 1.9)) tree(x, 107.9, 'palm', 1.12); for (let x = -100; x < 106; x += 7.3) if (free(x, 108.1, 1.4)) benches.push({ x, z: 108.05, ry: 0, s: .95 }); for (let x = -97; x < 106; x += 14.6) if (free(x, 107, .8)) bins.push({ x, z: 107 });
   // ring road verges
@@ -447,6 +493,7 @@ export function streetLife() {
   const park = (x, z, ry, look, i) => { const q = new Kit; q.at(x, ROAD_Y, z, ry, () => car(q, i * 7 + 3, look)); k.solids.push(...q.solids, ...q.panes); }, looks = ['hatch', 'estate', 'coupe', 'van', 'pickup', 'hatch', 'taxi', 'truck'];
   let n = 0; for (let i = 0; i < N; i++) for (let s = 0; s < 4; s++) { const u = roadAt(i) + CW + CR + (s + .5) * 19.4 / 4; if (r() < .56) park(u, -107.45, Math.PI / 2 * (r() < .5 ? 1 : -1), looks[n++ % 8], n); if (r() < .56) park(-107.45, u, r() < .5 ? 0 : Math.PI, looks[(n++ + 3) % 8], n); }
   for (const [x, z, a, l] of [[109.6, 91.5, 0, 'truck'], [109.8, 105.5, .1, 'truck'], [172, 74, .4, 'hatch'], [178, 73, .4, 'estate'], [-203, 2, 1.6, 'pickup']]) { const q = new Kit; q.at(x, x > 120 || x < -120 ? height(x, z) + .1 : 0, z, a, () => car(q, n++ * 5, l)); k.solids.push(...q.solids, ...q.panes); }
+  }
   o.add(...meshes(k, { lit: true }).children);
   for (const n of Object.keys(TREES)) o.add(...many(TREES[n], spots[n]).children);
   o.add(...many(lampPost, LAMPS).children, ...many(bench, benches).children);
@@ -504,7 +551,8 @@ export function clouds() {
 }
 
 /* ═════════ LAMP GLOW ═════════ */
-export function lampGlow() {
+export function lampGlow(grid=blocks,rings=0,outer=false) {
+  const LAMPS=lamps(grid,rings,outer);
   const group = new T.Group; group.name = 'lampGlow'; group.visible = false;
   const g = new T.PlaneGeometry(2, 2); g.rotateX(-Math.PI / 2);
   const mat = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8, fog: true, uniforms: T.UniformsUtils.merge([T.UniformsLib.fog, { uN: { value: 0 } }]),
@@ -522,7 +570,7 @@ export function demo() {
   if (only === 'trees') { const k = new Kit; Object.keys(TREES).forEach((n, i) => { plant(k, n, (i - 3) * 3, 0); const p = new Kit; TREES[n](p); console.log(n, p.solids.reduce((s, g) => s + g.attributes.position.count / 3, 0)); }); [...Object.values(FOREST), lampPost, bench].forEach((f, i) => k.at((i - 2) * 4, 0, 5, 0, f)); k.box(24, .1, 12, '#8cc063', 0, -.1, 2); o.add(meshes(k, { lit: true })); return root; }
   if (only?.startsWith('park:')) { const k = new Kit, g = new Ground, n = only.slice(5), key = Object.keys(PARK_AT).find(a => PARK_AT[a] === n), b = { ...blocks.find(b => b.c + ',' + b.r === key), x: 0, z: 0 }; blockTop(g, b); g.into(k); PARKS[n](k); o.add(meshes(k, { lit: true })); }
   else {
-    if (has('land')) o.add(land()); if (has('parks')) o.add(parks()); if (has('street')) o.add(streetLife());
+    if (has('land')) o.add(land(),citySurface({grid:blocks,rings:0})); if (has('parks')) o.add(parks()); if (has('street')) o.add(streetLife());
     if (has('water')) { const w = water(); w.update(t, night); o.add(w.mesh); } if (has('clouds')) { const c = clouds(); c.update(t, night); o.add(c.group); } if (has('glow')) { const l = lampGlow(); l.setNight(night); o.add(l.group); }
   }
   let tris = 0, draws = 0; for (const p of o.children) { let a = 0, d = 0; p.traverse(m => { if (m.isMesh) { const g = m.geometry; a += (g.index ? g.index.count : g.attributes.position.count) / 3 * (m.isInstancedMesh ? m.count : 1); d++; } }); tris += a; draws += d; console.log((p.name || 'part') + ' ' + a + ' triangles ' + d + ' draws'); }

@@ -490,7 +490,7 @@
       "read_only": null,
       "requires_confirmation": false,
       "response_limit": "truncate",
-      "signature": "(*, no_browser: bool = False) -> None",
+      "signature": "(*, no_browser: bool = False, city: bool = False) -> None",
       "warns_unstarted": true
     },
     {

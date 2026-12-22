@@ -40,7 +40,7 @@ def dashboard_open(call: Invocation) -> int | None:
     from brain.interfaces.dashboard_server import serve as serve_dashboard
 
     assert call.root is not None
-    serve_dashboard(call.root, open_browser=not call.args["no_browser"])
+    serve_dashboard(call.root, open_browser=not call.args["no_browser"], city=call.args["city"])
     return 0
 
 
