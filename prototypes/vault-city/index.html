@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vault city</title>
+<meta name="claude:search" content="An interactive 3D miniature city, in the style of a city-builder, where every building is a record from a personal knowledge vault: projects are towers, people are townhouses, sources are libraries. Click a building and it lifts off the ground and separates into floors, each a furnished room whose objects are single notes you can open. Follow links as routes along the streets, search, or switch to night. All records are fictional.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script></head>
+<body class="city">
+<canvas id="view" role="img" aria-label="3D city map. Use the search box to reach any building from the keyboard."></canvas>
+<div id="signs"></div>
+<header id="top"><h1>Vault city</h1><div id="find"><input id="q" type="search" placeholder="Find a note, person or project" aria-label="Find a note, person or project" autocomplete="off"><div id="hits" hidden></div></div><button id="night" aria-pressed="false">Night</button></header>
+<aside id="panel" hidden aria-live="polite"></aside>
+<nav id="route" hidden aria-label="Route"></nav>
+<p id="hint"><span id="how">Click a building to open it. Drag to move, scroll to zoom, right-drag to turn.</span> <span id="lights">The brightest buildings were edited in the last seven days.</span> All records are fictional.</p>
+<div id="wait" role="status">Laying out the streets…</div>
+<script>
+{ const wait = document.getElementById('wait'), fail = () => { if (!wait.isConnected || window.city) return; wait.textContent = 'The city could not be drawn. Your browser may have blocked the 3D library, or 3D graphics may be switched off.'; const b = document.createElement('button'); b.className = 'pill'; b.textContent = 'Try again'; b.onclick = () => location.reload(); wait.append(b); };
+  addEventListener('error', fail, true); addEventListener('unhandledrejection', fail); setTimeout(() => { if (wait.isConnected && !window.city && !wait.querySelector('button')) wait.textContent = 'Still loading. A slow connection can hold this up.'; }, 12000); }
+</script>
+<script type="module" src="main.js"></script>
+</body></html>
