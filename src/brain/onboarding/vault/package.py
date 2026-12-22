@@ -14,6 +14,8 @@ PUBLIC_FILES = (
     "pyproject.toml",
     "uv.lock",
     "setup.cmd",
+    "Open UniBrain City.cmd",
+    "src/brain/interfaces/vault_city.html",
     "setup.command",
     "README.md",
     "CONTRIBUTING.md",

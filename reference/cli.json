@@ -665,6 +665,7 @@
       "value": {
         "_command": "dashboard open",
         "acting_role": null,
+        "city": false,
         "client": null,
         "json": false,
         "no_browser": true,

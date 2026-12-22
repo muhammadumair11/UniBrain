@@ -234,7 +234,16 @@ def test_live_dashboard_all_routes_stay_locked(initialized):
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:
-            for route in ("/", "/record", "/file", "/history", "/activity", "/reflection"):
+            for route in (
+                "/",
+                "/city",
+                "/city-data",
+                "/record",
+                "/file",
+                "/history",
+                "/activity",
+                "/reflection",
+            ):
                 connection = HTTPConnection("127.0.0.1", server.server_port, timeout=10)
                 try:
                     connection.request("GET", "/test" + route)
@@ -310,7 +319,16 @@ def test_dashboard_http_requests_are_blocked_without_network(initialized):
         def sendall(self, data):
             self.outgoing.write(data)
 
-    for route in ("/", "/record", "/file", "/history", "/activity", "/reflection"):
+    for route in (
+        "/",
+        "/city",
+        "/city-data",
+        "/record",
+        "/file",
+        "/history",
+        "/activity",
+        "/reflection",
+    ):
         connection = Connection(
             f"GET /test{route} HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n".encode()
         )
@@ -355,6 +373,8 @@ def test_release_excludes_local_instructions_and_state(local):
         paths = set(package.namelist())
     assert "AGENTS.md" not in paths and "CLAUDE.md" not in paths
     assert "docs/ai/START.md" in paths
+    assert "src/brain/interfaces/vault_city.html" in paths
+    assert "Open UniBrain City.cmd" in paths
     assert ".gitignore" in paths
     assert "src/brain/onboarding/gate.py" in paths
     assert not any("decisions.json" in path or "installations/" in path for path in paths)

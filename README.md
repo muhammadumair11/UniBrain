@@ -409,6 +409,23 @@ Use **Refresh vault** after changes. Atlas displays the underlying vault data; i
 not supply a separate generative AI. Approve consequential changes in your AI chat.
 A standalone Atlas export is a snapshot of the data visible at export time.
 
+### Explore UniBrain City
+
+Choose **Open city** in the live Atlas view or run `uv run unibrain dashboard open --city`.
+On Windows you can double-click **Open UniBrain City.cmd** in this checkout.
+Keep the launcher open while browsing. Press Ctrl+C there to stop the local server.
+
+City uses the same visibility rules as Atlas. Search by title, path or tag, or use
+**Records** to filter by type. Select a building to explore its floors and objects.
+Busy districts group several records in one building. Open a record's links to
+follow connections, or choose **Read original record** to load the note on demand.
+While visible, City checks for saved changes every four seconds. It catches up
+when you return to the tab. Select the change notice to visit a new or edited record.
+New buildings fill nearby vacant lots. When space runs out, the street grid and
+shoreline expand together on the same island. Addresses are stable during live updates. A full
+reload replans the city from the current vault. The city is read-only and needs WebGL 2.
+The live view bundles its graphics and fonts locally. Standalone exports remain Atlas snapshots.
+
 ## Control, privacy, and approvals
 
 UniBrain has two approval modes: **Automatic** and **Ask in chat**. The AI handles routine

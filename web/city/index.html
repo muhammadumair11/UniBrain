@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UniBrain City</title>
+<!-- styles -->
+</head>
+<body class="city">
+<canvas id="view" role="img" aria-label="UniBrain City. Search or use the directory to open a record."></canvas>
+<div id="signs"></div>
+<header id="top"><h1>UniBrain City</h1>
+<div id="find"><input id="q" type="search" placeholder="Find a record, folder or tag" aria-label="Search records" autocomplete="off"><div id="hits" hidden></div></div>
+<button id="directory" class="pill">Records</button>
+<button id="night" aria-pressed="false">Night</button>
+<button id="refresh" class="pill">Refresh</button>
+<a class="pill" href="./">Atlas</a></header>
+<aside id="panel" hidden aria-live="polite"></aside>
+<nav id="route" hidden aria-label="Route"></nav>
+<p id="hint"><span id="sync" role="status">Live</span> &#183; <span id="count"></span> · Read only<br><span id="how">Click a building, drag to move, scroll to zoom.</span> <span id="lights">Lights mark records created or edited in the last seven days.</span></p>
+<button id="news" hidden aria-live="polite"></button>
+<dialog id="library"><button id="dismiss" class="pill">Close</button>
+<h2>Vault records</h2>
+<input id="query" type="search" placeholder="Title, path or tag" autocomplete="off" aria-label="Filter directory">
+<select id="kind" aria-label="Filter by type"></select>
+<div id="shelf"></div></dialog>
+<div id="wait" role="status">Laying out the streets…</div>
+<script type="application/json" id="vault-data"></script>
+<script>
+{
+ const wait = document.getElementById('wait');
+ function fail() {
+   if (!wait.isConnected || wait.querySelector('a')) return;
+   wait.textContent='The 3D view could not start. Open Atlas to browse your records without WebGL. ';
+   const a=document.createElement('a');a.href='./';a.textContent='Open Atlas';a.className='pill';wait.append(a);
+ }
+ addEventListener('error', fail);
+ addEventListener('unhandledrejection',fail);
+ addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+}
+</script>
+<!-- scripts -->
+</body></html>

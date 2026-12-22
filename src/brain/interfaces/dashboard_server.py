@@ -1,6 +1,7 @@
 """Serve the read-only UniBrain Atlas for one local vault."""
 
 import datetime as dt
+import json
 import secrets
 import sqlite3
 import webbrowser
@@ -15,7 +16,7 @@ from brain.app.session import Session
 from brain.features.onboarding.commands import onboarding
 from brain.features.skills.commands import skills_list
 from brain.index.store import Index, IndexUnavailableError
-from brain.interfaces.dashboard_page import render
+from brain.interfaces.dashboard_page import city_snapshot, render, render_city
 from brain.kernel.envelope import encode, json_value
 from brain.kernel.types import Registry
 from brain.kernel.types.resolve import load_registry
@@ -24,6 +25,8 @@ from brain.read import dashboard
 
 _VIEWS = (
     "/",
+    "/city",
+    "/city-data",
     "/record",
     "/activity",
     "/skills",
@@ -112,6 +115,13 @@ def _view_response(
     if blocked := gate.check(root, "dashboard", index=index):
         return 423, encode(blocked), "application/json", None
     registry = load_registry(root)
+    if view == "/city-data":
+        graph = city_snapshot(index, registry)
+        if args.get("version") == [graph["version"]]:
+            return 200, "null", "application/json", None
+        return 200, json.dumps(graph, allow_nan=False), "application/json", None
+    if view == "/city":
+        return 200, render_city(index, registry), "text/html", None
     if view == "/":
         return 200, render(index, registry, live=True), "text/html", None
     path = args.get("path", [""])[0]
@@ -188,7 +198,8 @@ def handler(root: Path, token: str, authority: str) -> type[BaseHTTPRequestHandl
             self.send_header(
                 "Content-Security-Policy",
                 "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; "
-                "img-src data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'",
+                "font-src data:; img-src data:; connect-src 'self'; "
+                "base-uri 'none'; frame-ancestors 'none'",
             )
             self.end_headers()
             self.wfile.write(payload)
@@ -229,14 +240,17 @@ def handler(root: Path, token: str, authority: str) -> type[BaseHTTPRequestHandl
     return Handler
 
 
-def serve(root: Path, *, open_browser: bool = True) -> None:
+def serve(root: Path, *, open_browser: bool = True, city: bool = False) -> None:
     """Bind a loopback-only server for the selected vault until the launcher exits."""
     token = secrets.token_urlsafe(32)
     with ThreadingHTTPServer(("127.0.0.1", 0), BaseHTTPRequestHandler) as server:
         authority = f"127.0.0.1:{server.server_port}"
         server.RequestHandlerClass = handler(root, token, authority)
         url = f"http://{authority}/{token}/"
-        print(f"UniBrain Atlas: {url}\nPress Ctrl+C to close it.", flush=True)
+        if city:
+            url += "city"
+        name = "City" if city else "Atlas"
+        print(f"UniBrain {name}: {url}\nPress Ctrl+C to close it.", flush=True)
         if open_browser:
             webbrowser.open(url)
         with suppress(KeyboardInterrupt):

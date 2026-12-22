@@ -129,7 +129,29 @@ def activity_evidence(
     }
 
 
-def atlas(index: Index, registry: Registry) -> dict[str, Any]:
+CITY_FIELDS = (
+    "kind",
+    "date",
+    "deadline",
+    "due",
+    "completed_on",
+    "phase",
+    "last_contact",
+    "confidence",
+    "probability",
+    "resolve_by",
+    "review_on",
+    "intensity",
+    "energy",
+    "year",
+    "options",
+    "choice",
+    "unconfirmed",
+    "facts",
+)
+
+
+def atlas(index: Index, registry: Registry, *, city: bool = False) -> dict[str, Any]:
     """Return the visible records and their declared links for the atlas."""
     with index.connect(registry) as db:
         db.execute("BEGIN")
@@ -141,6 +163,13 @@ def atlas(index: Index, registry: Registry) -> dict[str, Any]:
             }
             for row in rows
         ]
+        if city:
+            revisions = dict(db.execute("SELECT path, sha256 FROM files WHERE is_note = 1"))
+            # Only the fields used to place and draw objects. Note bodies stay on demand.
+            for row, record in zip(rows, records, strict=True):
+                fields = json.loads(row["frontmatter"])
+                record["revision"] = revisions.get(row["path"])
+                record["details"] = {key: fields[key] for key in CITY_FIELDS if key in fields}
         by_path = {record["path"]: record for record in records}
         for row in db.execute("SELECT path, tag FROM tags ORDER BY path, tag"):
             if row["path"] in by_path:
