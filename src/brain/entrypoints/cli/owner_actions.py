@@ -158,10 +158,8 @@ def _dashboard_open(name: str, args: dict[str, Any], ui: Owner) -> Envelope:
     import sys
 
     if not management.state().get("ready"):
-        raise ValueError("Complete onboarding before opening Atlas.")
+        raise ValueError("Complete onboarding before opening the dashboard.")
     command = [sys.executable, "-m", "brain", "dashboard", "open"]
-    if args.get("city"):
-        command.append("--city")
     subprocess.Popen(
         command,
         stdin=subprocess.DEVNULL,

@@ -6,7 +6,7 @@ from brain.entrypoints.cli.invocation import Invocation
 from brain.entrypoints.cli.output import emit
 from brain.entrypoints.cli.unlock import unlocked_command
 from brain.interfaces.interaction import TERMINAL, ArgumentError
-from brain.kernel.envelope import failure, response
+from brain.kernel.envelope import failure
 from brain.onboarding import gate
 from brain.onboarding.setup import local
 
@@ -40,19 +40,8 @@ def dashboard_open(call: Invocation) -> int | None:
     from brain.interfaces.dashboard_server import serve as serve_dashboard
 
     assert call.root is not None
-    serve_dashboard(call.root, open_browser=not call.args["no_browser"], city=call.args["city"])
+    serve_dashboard(call.root, open_browser=not call.args["no_browser"])
     return 0
-
-
-def atlas(call: Invocation) -> int | None:
-    if call.name != "atlas":
-        return None
-    from brain.interfaces.dashboard_page import export
-    from brain.kernel.types.resolve import load_registry
-
-    assert call.root is not None
-    export(call.root, load_registry(call.root), call.args["output"])
-    return emit(response({"path": str(call.args["output"].resolve())}), compact=call.compact)
 
 
 def setup_ai(call: Invocation) -> int | None:

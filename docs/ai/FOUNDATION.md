@@ -304,7 +304,6 @@ call returns a preview that the owner's words in chat decide (`action decide`).
 - `alignment`: Report work against goals and values.
 - `append`: Append a dated entry under a heading.
 - `archive`: Archive one record while keeping its history. *(local)*
-- `atlas`: Export an Atlas snapshot. *(local)*
 - `authorship`: Report section authorship.
 - `build_zip`: Build a source archive. *(local)*
 - `calibration`: Score resolved predictions overall and by area.

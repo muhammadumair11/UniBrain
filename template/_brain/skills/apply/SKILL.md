@@ -31,7 +31,7 @@ description: "Use when the owner wants to apply for a job, scholarship, grant, f
    use the existing outreach approval procedure if the owner wants to send it.
 5. When asked to register a draft or finished file already in the vault, use the `document`
    template. Record its edition and file link, then link the opportunity, earlier version and
-   supporting records where available. The owner can inspect versions in UniBrain Atlas.
+   supporting records where available. The owner can open each edition in Obsidian.
 
 ## Writes
 `opportunity`, `task`, `document`

@@ -195,7 +195,6 @@ def _main_cases(record_file: Path) -> list[list[str]]:
         ["--json", "vault", "delete", "--dry-run"],
         ["--json", "disconnect"],
         ["--json", "build_zip", "/nonexistent/out.zip", "--repository", "/nonexistent"],
-        ["--json", "atlas", "/nonexistent/dir/atlas.html"],
         ["--client", "opencode", "unlock", "x", "--confidential"],
         ["--acting-role", "gardener", "find", "x"],
         ["--vault", "/elsewhere", "types"],

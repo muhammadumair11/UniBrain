@@ -49,7 +49,7 @@ def normalise(text: str) -> list[str]:
         text = pattern.sub(replacement, text)
     text = text.replace("<tmp>/reference-checkout/", "<repo>/")
     text = re.sub(
-        r"(?i)(?:[a-z]:)?[\\/]+nonexistent[\\/]+(?:template[\\/]+_brain[\\/]+types|dir[\\/]+atlas\.html)",
+        r"(?i)(?:[a-z]:)?[\\/]+nonexistent[\\/]+template[\\/]+_brain[\\/]+types",
         lambda match: re.sub(r"[\\/]+", "/", re.sub(r"^[a-zA-Z]:", "", match[0])),
         text,
     )

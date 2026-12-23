@@ -32,7 +32,7 @@ generative AI API key.
 - [How a conversation becomes connected knowledge](#how-a-conversation-becomes-connected-knowledge)
 - [How the system works](#how-the-system-works)
 - [The philosophy: the witness and the loop](#the-philosophy-the-witness-and-the-loop)
-- [Explore your vault with Atlas](#explore-your-vault-with-atlas)
+- [Explore your vault in UniBrain City](#explore-your-vault-in-unibrain-city)
 - [Control, privacy, and approvals](#control-privacy-and-approvals)
 - [Skills and extensibility](#skills-and-extensibility)
 - [Technical overview](#technical-overview)
@@ -314,7 +314,7 @@ flowchart TD
     E -->|consequential change preview| R["Your decision in chat"]
     R -->|exact approved change| E
     V -->|browse and edit| O["Obsidian"]
-    E -->|read-only views| A["Atlas dashboard"]
+    E -->|read-only views| A["UniBrain City"]
 ```
 
 **Your existing AI client** interprets your request and writes the response. A client
@@ -389,42 +389,34 @@ Missing records remain missing information. The system cannot establish everythi
 did, felt, or meant from a partial vault. Reflection features can be enabled or disabled,
 and the owner retains the final response to interpretations about them.
 
-## Explore your vault with Atlas
+## Explore your vault in UniBrain City
 
-Atlas is the local, read-only dashboard for the records in your vault. After onboarding:
+UniBrain City is the local, read-only dashboard for the records in your vault. After onboarding:
 
 ```sh
 uv run unibrain dashboard open
 ```
 
-Use it to explore connected records, inspect activity, browse projects and documents,
-read a source note, and inspect recorded history. Health, reflection, maintenance, and
-guide views provide other ways to understand the available records.
-
-Document records can connect a file with its version, an earlier edition, an opportunity,
-and supporting evidence. Available previews include PDF, text, and common image formats;
-Word documents download for opening in a suitable app.
-
-Use **Refresh vault** after changes. Atlas displays the underlying vault data; it does
-not supply a separate generative AI. Approve consequential changes in your AI chat.
-A standalone Atlas export is a snapshot of the data visible at export time.
-
-### Explore UniBrain City
-
-Choose **Open city** in the live Atlas view or run `uv run unibrain dashboard open --city`.
 On Windows you can double-click **Open UniBrain City.cmd** in this checkout.
 Keep the launcher open while browsing. Press Ctrl+C there to stop the local server.
 
-City uses the same visibility rules as Atlas. Search by title, path or tag, or use
-**Records** to filter by type. Select a building to explore its floors and objects.
-Busy districts group several records in one building. Open a record's links to
-follow connections, or choose **Read original record** to load the note on demand.
-While visible, City checks for saved changes every four seconds. It catches up
-when you return to the tab. Select the change notice to visit a new or edited record.
-New buildings fill nearby vacant lots. When space runs out, the street grid and
-shoreline expand together on the same island. Addresses are stable during live updates. A full
-reload replans the city from the current vault. The city is read-only and needs WebGL 2.
-The live view bundles its graphics and fonts locally. Standalone exports remain Atlas snapshots.
+The city grows from your records. Projects, people, sources and other main records have their
+own buildings. Notes share a building with their folder, days with their month, and tasks with
+their status. A new record never moves an existing building.
+
+- **Look around.** Buildings are named like places on a map. Point at one to see a fact about it
+  and what it is linked to. Drag to move, Shift-drag to turn, scroll to zoom. The dial shows
+  which way you are facing, and a double-click on it shows the whole city.
+- **Find.** Press `/`, type a title, path or tag, and press Enter to read the first match.
+  **Records** lists everything and filters by type.
+- **Read.** A note opens between the records that lead to it and the records it leads to.
+  Follow a link to go on, and use the left arrow key to return to where you were.
+- **See it grow.** **Replay growth** raises the city again in the order you wrote your records.
+
+While visible, the city checks for saved changes every four seconds. Select the change notice
+to visit a new or edited record. It does not supply a separate generative AI: approve
+consequential changes in your AI chat. The city needs WebGL 2, and its graphics and fonts are
+bundled locally.
 
 ## Control, privacy, and approvals
 
@@ -579,7 +571,7 @@ also depend on the client, the quality of saved information, and its available t
   predictions of acceptance or success.
 - **Automation needs a runner.** Weekly reviews and gardening can be requested in chat.
   Scheduled execution needs a separately configured client or scheduler to run them.
-- **Atlas is read-only.** Ask your assistant to make changes through the engine;
+- **The city is read-only.** Ask your assistant to make changes through the engine;
   consequential decisions are confirmed in chat.
 
 ## Frequently asked questions
@@ -615,7 +607,7 @@ own consequences. Use the health checks and history tools when reconciling chang
 
 ### Is it fully offline?
 
-Vault storage, indexes, the engine, and Atlas are local. Dependencies and embedding
+Vault storage, indexes, the engine, and the city are local. Dependencies and embedding
 models may need downloads. The AI client and any external connectors determine which
 parts of a session use cloud services.
 
