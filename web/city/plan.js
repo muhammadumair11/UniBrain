@@ -149,5 +149,5 @@ const districts = [['P', 'Projects', 'project'], ['H', 'People', 'person'], ['L'
 /** links between two different buildings: these are what the cars drive */
 const trips = []; { const seen = new Set; for (const [a, s] of near) for (const c of s) { const A = home.get(a)?.b, B = home.get(c)?.b; if (!A || !B || A === B || A.kind === 'ship' || B.kind === 'ship') continue; const key = [A.id, B.id].sort().join('|'); if (!seen.has(key)) { seen.add(key); trips.push({ a: A, b: B, from: byId.get(a), to: byId.get(c) }); } } }
 if (home.size !== records.length) throw new Error('Incomplete city layout');
-return {records,TODAY,buildings,home,districts,trips,byId,linked,linkCount,fresh,freshCount,growth};
+return {records,TODAY,buildings,home,districts,trips,byId,near,linkCount,freshCount,growth};
 }

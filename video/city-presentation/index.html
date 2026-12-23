@@ -1,0 +1,854 @@
+<!doctype html>
+<html lang="en" data-resolution="landscape">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1280, height=720" />
+  <title>UniBrain City — Presentation Film v2</title>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <script src="assets/vendor/DrawSVGPlugin.min.js"></script>
+  <script src="assets/vendor/MotionPathPlugin.min.js"></script>
+  <style>
+    @font-face { font-family: "Overpass"; font-style: normal; font-weight: 400; font-display: block; src: url("assets/fonts/overpass-latin-400-normal.woff2") format("woff2"); }
+    @font-face { font-family: "Overpass"; font-style: normal; font-weight: 600; font-display: block; src: url("assets/fonts/overpass-latin-600-normal.woff2") format("woff2"); }
+    @font-face { font-family: "Overpass"; font-style: normal; font-weight: 800; font-display: block; src: url("assets/fonts/overpass-latin-800-normal.woff2") format("woff2"); }
+    :root {
+      --navy:#132a52; --deep:#0b1b38; --card:#fdfcf8; --ink:#14233f; --sun:#ffc93c; --cyan:#38d6ea;
+      --soft:#c9dcf7; --font:"Overpass","Helvetica Neue",Arial,sans-serif;
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    html, body { width:1280px; height:720px; overflow:hidden; background:var(--deep); font-family:var(--font); color:#fff; -webkit-font-smoothing:antialiased; }
+    #root { position:relative; width:1280px; height:720px; overflow:hidden; background:var(--deep); }
+    .clip { position:absolute; inset:0; width:100%; height:100%; }
+    video.scene { object-fit:cover; width:100%; height:100%; background:#0b1b38; }
+    .layer { z-index:80; pointer-events:none; }
+    .fxsvg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; pointer-events:none; }
+    .outline { fill:none; stroke:#38d6ea; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+    .outline.sun { stroke:#ffc93c; }
+    .outline.soft { stroke:rgba(143,233,255,.55); stroke-width:1.4; }
+    .connector { fill:none; stroke:rgba(143,233,255,.75); stroke-width:1.6; stroke-linecap:round; }
+    .connector.sun { stroke:rgba(255,201,60,.75); }
+    .fxgroup { opacity:0; }
+    .callout { opacity:0; }
+    .star { position:absolute; width:4px; height:4px; border-radius:50%; background:#fff; box-shadow:0 0 6px rgba(255,255,255,.8); opacity:0; }
+
+    /* chapter badge */
+    .chapter { position:absolute; left:24px; top:74px; display:flex; align-items:center; gap:10px; padding:7px 14px 7px 9px; border-radius:11px; background:rgba(8,22,48,.9); border:1px solid rgba(255,255,255,.18); box-shadow:0 10px 26px rgba(2,10,25,.32); opacity:0; z-index:110; }
+    .chapNum { font-size:20px; font-weight:800; color:var(--sun); letter-spacing:-.03em; line-height:1; padding:4px 8px 4px; border-radius:7px; background:rgba(255,201,60,.13); border:1px solid rgba(255,201,60,.32); }
+    .chapText { display:flex; flex-direction:column; gap:1px; }
+    .chapLabel { font-size:11.5px; font-weight:800; letter-spacing:.15em; text-transform:uppercase; color:#fff; }
+    .chapSub { font-size:11px; font-weight:600; color:#a9c4eb; }
+
+    /* kinetic captions */
+    .kin-layer { z-index:100; pointer-events:none; }
+    .kin-scrim { position:absolute; left:0; bottom:0; width:830px; height:310px; opacity:0; background:radial-gradient(ellipse at 18% 100%, rgba(4,14,34,.93) 0%, rgba(5,17,40,.7) 38%, rgba(5,17,40,0) 72%); }
+    .kin { position:absolute; left:46px; bottom:40px; width:630px; }
+    .kin-steps { display:flex; gap:5px; margin-bottom:9px; }
+    .kin-steps i { display:block; width:16px; height:3px; border-radius:2px; background:rgba(255,255,255,.25); transform-origin:left center; opacity:0; }
+    .kin-steps i.done { background:rgba(255,201,60,.6); }
+    .kin-steps i.now { width:28px; background:var(--cyan); box-shadow:0 0 10px rgba(56,214,234,.7); }
+    .kin-top { display:flex; align-items:center; gap:8px; font-size:11.5px; font-weight:800; letter-spacing:.16em; text-transform:uppercase; color:var(--sun); margin-bottom:7px; opacity:0; }
+    .kin-top .dot { width:6px; height:6px; border-radius:50%; background:var(--cyan); box-shadow:0 0 0 3px rgba(56,214,234,.18); flex:none; }
+    .kin-title { font-size:33px; line-height:1.12; font-weight:800; letter-spacing:-.015em; color:#fff; text-wrap:balance; text-shadow:0 4px 22px rgba(2,10,25,.55); }
+    .kin-title .w { display:inline-block; opacity:0; will-change:transform,opacity; }
+    .kin-title .hl { color:var(--sun); position:relative; display:inline-block; }
+    .hl-line { position:absolute; left:0; right:0; bottom:-3px; height:4px; border-radius:2px; background:linear-gradient(90deg,var(--sun),#ff9f45); transform-origin:left center; transform:scaleX(0); }
+    .kin-sub { margin-top:8px; font-size:16.5px; line-height:1.36; font-weight:600; color:#d5e4fb; max-width:585px; text-shadow:0 2px 12px rgba(2,10,25,.55); opacity:0; }
+
+    /* opening */
+    #openFx { z-index:150; }
+    .open-scrim { position:absolute; inset:0; opacity:0; background:
+      linear-gradient(90deg, rgba(4,14,34,.95) 0%, rgba(5,18,42,.75) 34%, rgba(5,18,42,.08) 68%),
+      linear-gradient(180deg, rgba(4,14,34,.28) 0%, rgba(4,14,34,.56) 100%); }
+    .open-glow { position:absolute; left:330px; top:190px; width:560px; height:420px; border-radius:50%; background:radial-gradient(circle, rgba(56,214,234,.22) 0%, rgba(56,214,234,.07) 42%, rgba(56,214,234,0) 70%); opacity:0; }
+    .open-network path { fill:none; stroke:rgba(143,233,255,.4); stroke-width:1.3; }
+    .open-network .net-node { fill:#ffc93c; opacity:0; }
+    .open-network .net-node.cyan { fill:#8fe9ff; }
+    .open-content { position:absolute; left:86px; top:162px; width:960px; }
+    .open-eyebrow { display:flex; align-items:center; gap:10px; font-size:12.5px; font-weight:800; letter-spacing:.2em; text-transform:uppercase; color:var(--sun); margin-bottom:15px; }
+    .open-eyebrow .line { display:block; width:32px; height:3px; border-radius:2px; background:var(--cyan); transform-origin:left center; }
+    .open-eyebrow .txt { opacity:0; }
+    .open-title { font-size:110px; line-height:.94; font-weight:800; letter-spacing:-.038em; color:#fff; white-space:nowrap; text-shadow:0 14px 40px rgba(0,0,0,.35); }
+    .open-title .ch { display:inline-block; opacity:0; will-change:transform,opacity; }
+    .open-rule { width:104px; height:5px; border-radius:3px; background:linear-gradient(90deg,var(--sun),#ff9f45); margin:20px 0 17px; transform-origin:left center; transform:scaleX(0); }
+    .open-sub { font-size:29px; font-weight:600; color:#dbe9ff; letter-spacing:-.01em; }
+    .open-sub .w { display:inline-block; opacity:0; }
+    .open-chips { display:flex; gap:9px; margin-top:26px; }
+    .ochip { display:inline-flex; align-items:center; gap:7px; padding:8px 13px 6px; border-radius:22px; background:rgba(9,24,51,.78); border:1px solid rgba(255,255,255,.2); font-size:13px; font-weight:600; color:var(--soft); opacity:0; }
+    .ochip .odot { width:6px; height:6px; border-radius:50%; background:var(--sun); }
+    .open-side { position:absolute; right:26px; top:250px; writing-mode:vertical-rl; font-size:11px; font-weight:800; letter-spacing:.28em; text-transform:uppercase; color:rgba(207,228,255,.55); opacity:0; }
+    .open-arc-dot { position:absolute; left:0; top:0; width:9px; height:9px; margin:-4.5px 0 0 -4.5px; border-radius:50%; background:var(--sun); box-shadow:0 0 14px rgba(255,201,60,.85); opacity:0; }
+
+    /* event card (growth) */
+    .eventCard { position:absolute; left:24px; top:132px; width:252px; padding:11px 13px 10px; border-radius:11px; background:rgba(7,20,43,.94); border:1px solid rgba(56,214,234,.45); box-shadow:0 12px 30px rgba(0,0,0,.4); opacity:0; font-family:monospace; }
+    .ec-head { display:flex; align-items:center; gap:7px; font-size:10px; font-weight:800; letter-spacing:.13em; text-transform:uppercase; color:#9fc0ea; margin-bottom:7px; }
+    .ec-dot { width:6px; height:6px; border-radius:50%; background:#74f0a8; box-shadow:0 0 10px rgba(116,240,168,.9); }
+    .ec-row { font-size:12px; color:#eaf3ff; display:flex; align-items:baseline; gap:6px; margin:3px 0; opacity:0; }
+    .ec-plus { color:var(--sun); font-weight:800; }
+    .ec-file { color:#8fe9ff; }
+    .ec-foot { margin-top:7px; padding-top:6px; border-top:1px solid rgba(255,255,255,.12); font-size:10.5px; color:#90a9d1; opacity:0; }
+    .countChip { position:absolute; display:flex; align-items:center; gap:6px; padding:5px 10px 4px; border-radius:16px; background:rgba(8,22,48,.94); border:1px solid rgba(255,255,255,.22); font-size:12px; font-weight:800; color:#fff; opacity:0; white-space:nowrap; box-shadow:0 8px 20px rgba(0,0,0,.35); }
+    .countChip b { color:var(--sun); }
+    .spark { position:absolute; left:0; top:0; width:6px; height:6px; border-radius:50%; opacity:0; }
+
+    /* callout tags */
+    .pin-tag { position:absolute; display:inline-flex; align-items:center; gap:6px; padding:5px 9px 4px; border-radius:8px; background:rgba(8,22,48,.92); border:1px solid rgba(56,214,234,.55); box-shadow:0 8px 20px rgba(2,10,25,.4); font-size:10.5px; font-weight:800; letter-spacing:.09em; text-transform:uppercase; color:#eaf4ff; white-space:nowrap; }
+    .pin-tag .pdot { width:5px; height:5px; border-radius:50%; background:var(--sun); flex:none; }
+    .pin-tag.sun { border-color:rgba(255,201,60,.6); }
+    .noteTag { position:absolute; padding:8px 9px 8px; border-radius:10px; background:rgba(7,20,43,.95); border:1px solid rgba(56,214,234,.45); box-shadow:0 10px 22px rgba(0,0,0,.35); z-index:120; }
+    .noteTag.sun { border-color:rgba(255,201,60,.5); }
+    .ntNum { font-size:9.5px; font-weight:800; color:var(--sun); letter-spacing:.12em; margin-bottom:3px; }
+    .ntTitle { font-size:12px; line-height:1.2; font-weight:800; color:#fff; }
+    .ntSub { font-size:10px; line-height:1.28; font-weight:600; color:#a9c4eb; margin-top:3px; }
+    .scanline { position:absolute; top:170px; left:112px; width:2px; height:452px; background:linear-gradient(180deg,rgba(56,214,234,0),rgba(56,214,234,.6) 30%,rgba(143,233,255,.9) 50%,rgba(56,214,234,.6) 70%,rgba(56,214,234,0)); opacity:0; }
+    .path-dot { position:absolute; left:0; top:0; width:9px; height:9px; margin:-4.5px 0 0 -4.5px; border-radius:50%; background:var(--sun); box-shadow:0 0 14px rgba(255,201,60,.9), 0 0 4px #fff; opacity:0; z-index:105; }
+
+    /* closing */
+    #closingFx { z-index:150; }
+    .closing-veil { position:absolute; inset:0; opacity:0; background:
+      radial-gradient(circle at 50% 46%, rgba(11,27,56,.38) 0%, rgba(7,18,40,.82) 70%, rgba(5,13,30,.95) 100%),
+      linear-gradient(180deg, rgba(4,13,31,.45), rgba(4,13,31,.88)); }
+    .closing-endfade { position:absolute; inset:0; opacity:0; background:var(--deep); }
+    .closing-bg-glow { position:absolute; width:620px; height:620px; border-radius:50%; background:radial-gradient(circle, rgba(56,214,234,.13) 0%, rgba(56,214,234,0) 70%); left:330px; top:50px; opacity:0; }
+    .constellation { position:absolute; inset:0; transform-origin:center center; }
+    .constellation path { fill:none; stroke:rgba(143,233,255,.3); stroke-width:1.2; }
+    .constellation .cnode { fill:#8fe9ff; opacity:0; }
+    .constellation .cnode.sun { fill:#ffc93c; }
+    .closing-block { position:absolute; left:110px; right:110px; top:194px; text-align:center; display:flex; flex-direction:column; align-items:center; }
+    .closing-mark { width:58px; height:58px; margin-bottom:12px; opacity:0; }
+    .closing-mark circle, .closing-mark path { fill:none; stroke:var(--sun); stroke-width:2; }
+    .closing-mark .m-dot { fill:var(--cyan); stroke:none; }
+    .closing-eyebrow { display:flex; align-items:center; gap:11px; font-size:12.5px; font-weight:800; letter-spacing:.22em; text-transform:uppercase; color:var(--sun); margin-bottom:15px; }
+    .closing-eyebrow .el { display:block; width:30px; height:2px; background:var(--cyan); transform-origin:center; transform:scaleX(0); }
+    .closing-eyebrow .et { opacity:0; }
+    .closing-title { font-size:64px; line-height:1.07; font-weight:800; letter-spacing:-.028em; max-width:1020px; text-wrap:balance; text-shadow:0 10px 34px rgba(0,0,0,.35); }
+    .closing-title .w { display:inline-block; opacity:0; will-change:transform,opacity; }
+    .closing-title .hl { color:var(--sun); position:relative; display:inline-block; }
+    .closing-rule { width:96px; height:4px; border-radius:2px; background:linear-gradient(90deg,var(--sun),#ff9f45); margin:20px 0 17px; transform-origin:center; transform:scaleX(0); }
+    .closing-sub { font-size:25px; font-weight:600; color:#e3eeff; opacity:0; letter-spacing:.01em; }
+    .closing-meta { margin-top:16px; font-size:12.5px; font-weight:600; letter-spacing:.05em; color:#a9c4eb; opacity:0; }
+
+    /* wipes + progress */
+    #wipes { z-index:140; pointer-events:none; }
+    .wipe { position:absolute; left:0; top:-15%; width:150px; height:130%; opacity:0; background:linear-gradient(90deg, rgba(56,214,234,0) 0%, rgba(56,214,234,.42) 42%, rgba(255,255,255,.88) 52%, rgba(255,201,60,.38) 62%, rgba(255,201,60,0) 100%); will-change:transform; }
+    #hud { z-index:160; pointer-events:none; }
+    .progress-track { position:absolute; left:0; right:0; bottom:0; height:3px; background:rgba(255,255,255,.1); }
+    #filmProgress { height:100%; width:100%; transform-origin:left center; transform:scaleX(0); background:linear-gradient(90deg,var(--cyan),var(--sun)); opacity:.9; }
+    .sunmoon { width:34px; height:34px; overflow:visible; margin-right:2px; }
+    .sunmoon .disc { fill:var(--sun); }
+    .sunmoon .ray { stroke:var(--sun); stroke-width:2.2; stroke-linecap:round; transform-origin:20px 20px; }
+    .sunmoon .cut { fill:#0b1b38; }
+  </style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="67" data-width="1280" data-height="720">
+
+  <!-- Footage: real UniBrain City app at 1280x720, captured from the fictional demo vault -->
+  <video id="clipA" class="clip scene" data-start="0" data-duration="7.2" data-track-index="0" src="assets/v2/film/opening_night.mp4" muted playsinline preload="metadata"></video>
+  <video id="clipB" class="clip scene" data-start="6.9" data-duration="9.3" data-track-index="0" src="assets/v2/film/day_overview.mp4" muted playsinline preload="metadata"></video>
+  <video id="clipC" class="clip scene" data-start="15.9" data-duration="14.2" data-track-index="0" src="assets/v2/film/city_open.mp4" muted playsinline preload="metadata"></video>
+  <video id="clipD" class="clip scene" data-start="29.9" data-duration="12.7" data-track-index="0" src="assets/v2/film/reader.mp4" muted playsinline preload="metadata"></video>
+  <video id="clipE" class="clip scene" data-start="42.3" data-duration="9.05" data-track-index="0" src="assets/v2/film/night_demo.mp4" muted playsinline preload="metadata"></video>
+  <video id="clipF" class="clip scene" data-start="51.05" data-duration="6.89" data-track-index="0" src="assets/v2/film/growth.mp4" muted playsinline preload="metadata"></video>
+  <video id="clipG" class="clip scene" data-start="57.65" data-duration="6.64" data-track-index="0" src="assets/v2/film/closing_night.mp4" muted playsinline preload="metadata"></video>
+
+  <!-- ================= OPENING ================= -->
+  <div id="openFx" class="clip layer" data-start="0" data-duration="7.2" data-track-index="2">
+    <div class="open-scrim"></div>
+    <div class="open-glow" id="openGlow"></div>
+    <svg class="fxsvg open-network" viewBox="0 0 1280 720">
+      <path class="net-line" d="M 30 560 C 250 430, 390 330, 620 390 S 980 520, 1260 320" />
+      <path class="net-line" d="M 20 300 C 260 210, 420 240, 610 310 S 950 430, 1250 240" />
+      <path class="net-line" d="M 90 660 C 340 590, 560 600, 760 480 S 1080 330, 1260 420" />
+      <path class="net-line" d="M 620 390 C 720 470, 840 600, 1010 660" />
+      <path id="openArc" d="M 940 180 C 1080 230, 1170 320, 1110 470 S 880 600, 780 520" fill="none" stroke="none" />
+      <circle class="net-node" cx="30" cy="560" r="4" />
+      <circle class="net-node cyan" cx="620" cy="390" r="4.5" />
+      <circle class="net-node" cx="1260" cy="320" r="3.5" />
+      <circle class="net-node cyan" cx="20" cy="300" r="3.5" />
+      <circle class="net-node" cx="610" cy="310" r="3.5" />
+      <circle class="net-node cyan" cx="1250" cy="240" r="4" />
+      <circle class="net-node" cx="760" cy="480" r="3.5" />
+      <circle class="net-node cyan" cx="1010" cy="660" r="4" />
+    </svg>
+    <div class="open-content" id="openContent">
+      <div class="open-eyebrow"><span class="line" id="openEyebrowLine"></span><span class="txt" id="openEyebrowTxt">A fictional demo vault</span></div>
+      <h1 class="open-title" id="openTitle">UniBrain City</h1>
+      <div class="open-rule" id="openRule"></div>
+      <p class="open-sub" id="openSub">Your knowledge, made navigable.</p>
+      <div class="open-chips">
+        <div class="ochip"><span class="odot"></span>146 records</div>
+        <div class="ochip"><span class="odot"></span>200 connections</div>
+        <div class="ochip"><span class="odot"></span>Read-only</div>
+      </div>
+    </div>
+    <div class="open-side" id="openSide">Knowledge · As · Place</div>
+    <div class="open-arc-dot" id="openArcDot"></div>
+  </div>
+
+  <!-- ================= DAY OVERVIEW ================= -->
+  <div id="dayFx" class="clip layer" data-start="6.9" data-duration="9.3" data-track-index="2">
+    <div class="chapter" id="chapB"><span class="chapNum">01</span><div class="chapText"><div class="chapLabel">The city</div><div class="chapSub">146 records · 200 connections</div></div></div>
+    <svg class="fxsvg" viewBox="0 0 1280 720">
+      <g id="gDayPin1" class="fxgroup">
+        <rect id="pinProjRect" class="outline" x="657" y="144" width="116" height="49" rx="24" />
+        <rect id="pinProjPulse" class="outline soft" x="653" y="140" width="124" height="57" rx="28" />
+        <path class="connector" d="M 715 193 L 715 201" />
+      </g>
+      <g id="gDayPin2" class="fxgroup">
+        <rect id="pinPeopleRect" class="outline sun" x="343" y="221" width="112" height="49" rx="24" />
+        <path class="connector sun" d="M 399 270 L 399 277" />
+      </g>
+      <g id="gDayPin3" class="fxgroup">
+        <rect id="pinSourcesRect" class="outline" x="842" y="342" width="113" height="49" rx="24" />
+        <path class="connector" d="M 955 366 L 960 366" />
+      </g>
+      <g id="gDayRoute" class="fxgroup">
+        <path id="dayRoute" d="M 110 320 C 300 210, 520 240, 700 320 S 1040 430, 1205 320" fill="none" stroke="rgba(143,233,255,.55)" stroke-width="1.8" stroke-linecap="round" />
+        <circle class="cnode-s" cx="110" cy="320" r="3.5" fill="#ffc93c" opacity="0" />
+        <circle class="cnode-s" cx="700" cy="320" r="3.5" fill="#8fe9ff" opacity="0" />
+        <circle class="cnode-s" cx="1205" cy="320" r="3.5" fill="#ffc93c" opacity="0" />
+      </g>
+    </svg>
+    <div class="pin-tag" id="tagPin1" style="left:632px;top:201px"><span class="pdot"></span>Projects → towers</div>
+    <div class="pin-tag sun" id="tagPin2" style="left:318px;top:278px"><span class="pdot"></span>People → homes</div>
+    <div class="pin-tag" id="tagPin3" style="left:960px;top:352px"><span class="pdot"></span>Sources → libraries</div>
+    <div class="path-dot" id="dayDot"></div>
+  </div>
+  <div id="capDay" class="clip kin-layer" data-start="9.65" data-duration="6.15" data-track-index="3">
+    <div class="kin-scrim"></div>
+    <div class="kin">
+      <div class="kin-top"><span class="dot"></span>One island · one map</div>
+      <div class="kin-title">A living map of <span class="hl">everything<span class="hl-line"></span></span> you know.</div>
+      <div class="kin-sub">Projects, people, sources, ideas — every record has a place on the island.</div>
+    </div>
+  </div>
+
+  <!-- ================= OPEN BUILDING → RECORD ================= -->
+  <div id="cityFx" class="clip layer" data-start="15.9" data-duration="14.2" data-track-index="2">
+    <div class="chapter" id="chapC"><span class="chapNum">02</span><div class="chapText"><div class="chapLabel">Inside the city</div><div class="chapSub">Search → floors → record</div></div></div>
+    <svg class="fxsvg" viewBox="0 0 1280 720">
+      <g id="gSearchBox" class="fxgroup">
+        <rect id="searchRect" class="outline sun" x="204" y="8" width="342" height="58" rx="14" />
+      </g>
+      <g id="gHitBox" class="fxgroup">
+        <rect id="hitRect" class="outline sun" x="209" y="65" width="382" height="73" rx="14" />
+        <path class="connector sun" d="M 591 101 L 606 101" />
+      </g>
+      <g id="gBlueprint" class="fxgroup">
+        <path class="outline bp" d="M 108 202 L 108 166 L 146 166" />
+        <path class="outline bp" d="M 754 166 L 792 166 L 792 202" />
+        <path class="outline bp" d="M 108 592 L 108 628 L 146 628" />
+        <path class="outline bp" d="M 754 628 L 792 628 L 792 592" />
+        <rect class="outline soft bp-soft" x="108" y="166" width="684" height="462" rx="12" />
+        <path class="connector" d="M 118 166 L 118 144" />
+      </g>
+      <g id="gFloorSign" class="fxgroup">
+        <rect id="floorRect" class="outline" x="389" y="486" width="124" height="46" rx="22" />
+        <path class="connector" d="M 513 509 L 528 510" />
+      </g>
+      <g id="gRoom" class="fxgroup">
+        <path class="outline room-bp" d="M 96 184 L 96 148 L 134 148" />
+        <path class="outline room-bp" d="M 850 148 L 888 148 L 888 184" />
+        <path class="outline room-bp" d="M 96 618 L 96 654 L 134 654" />
+        <path class="outline room-bp" d="M 850 654 L 888 654 L 888 618" />
+        <rect class="outline soft room-soft" x="96" y="148" width="792" height="506" rx="12" />
+      </g>
+      <g id="gNoteRow" class="fxgroup">
+        <rect id="noteRowRect" class="outline sun" x="926" y="499" width="328" height="53" rx="10" />
+        <path class="connector sun" d="M 900 518 L 926 518" />
+      </g>
+      <g id="gReaderCard" class="fxgroup">
+        <rect id="readerCardRect" class="outline" x="926" y="242" width="328" height="76" rx="14" />
+        <rect id="readerCardPulse" class="outline soft" x="921" y="237" width="338" height="86" rx="18" />
+        <path class="connector" d="M 902 276 L 926 280" />
+      </g>
+    </svg>
+    <div class="pin-tag sun" id="tagHit" style="left:612px;top:87px"><span class="pdot"></span>City of Becoming</div>
+    <div class="pin-tag" id="blueprintTag" style="left:118px;top:130px"><span class="pdot"></span>Living blueprint · 6 floors</div>
+    <div class="scanline" id="scanline"></div>
+    <div class="pin-tag" id="tagFloor" style="left:534px;top:496px"><span class="pdot"></span>Research · 19 records</div>
+    <div class="pin-tag sun" id="tagNote" style="left:742px;top:508px"><span class="pdot"></span>Open this note</div>
+    <div class="pin-tag" id="tagRead" style="left:706px;top:258px"><span class="pdot"></span>Open the original →</div>
+  </div>
+  <div id="capC1" class="clip kin-layer" data-start="16.15" data-duration="3.9" data-track-index="3">
+    <div class="kin-scrim"></div>
+    <div class="kin">
+      <div class="kin-steps"><i class="now"></i><i></i><i></i><i></i></div>
+      <div class="kin-top"><span class="dot"></span>Step 01 · Search</div>
+      <div class="kin-title">Find a record. The city opens the way.</div>
+      <div class="kin-sub">Search for a project, a person or a note — the island knows where it lives.</div>
+    </div>
+  </div>
+  <div id="capC2" class="clip kin-layer" data-start="20.4" data-duration="3.1" data-track-index="3">
+    <div class="kin-scrim"></div>
+    <div class="kin">
+      <div class="kin-steps"><i class="done"></i><i class="now"></i><i></i><i></i></div>
+      <div class="kin-top"><span class="dot"></span>Step 02 · Open the tower</div>
+      <div class="kin-title">Every project is a <span class="hl">tower<span class="hl-line"></span></span>.</div>
+      <div class="kin-sub">Open it and its floors unfold like a living blueprint.</div>
+    </div>
+  </div>
+  <div id="capC3" class="clip kin-layer" data-start="23.6" data-duration="2.8" data-track-index="3">
+    <div class="kin-scrim"></div>
+    <div class="kin">
+      <div class="kin-steps"><i class="done"></i><i class="done"></i><i class="now"></i><i></i></div>
+      <div class="kin-top"><span class="dot"></span>Step 03 · Pick a floor</div>
+      <div class="kin-title">Work. Research. People. Purpose.</div>
+      <div class="kin-sub">Each floor gathers one part of the project.</div>
+    </div>
+  </div>
+  <div id="capC4" class="clip kin-layer" data-start="26.62" data-duration="3.18" data-track-index="3">
+    <div class="kin-scrim"></div>
+    <div class="kin">
+      <div class="kin-steps"><i class="done"></i><i class="done"></i><i class="done"></i><i class="now"></i></div>
+      <div class="kin-top"><span class="dot"></span>Step 04 · Open a record</div>
+      <div class="kin-title">Open a record. Then open the original.</div>
+      <div class="kin-sub">Details, connections and the reading room stay together.</div>
+    </div>
+  </div>
+
+  <!-- ================= READING ROOM ================= -->
+  <div id="readerFx" class="clip layer" data-start="29.9" data-duration="12.7" data-track-index="2">
+    <svg class="fxsvg" viewBox="0 0 1280 720">
+      <g id="gRProps" class="fxgroup">
+        <rect id="rPropsRect" class="outline" x="180" y="151" width="570" height="37" rx="10" />
+        <path class="connector" d="M 150 154 L 180 168" />
+      </g>
+      <g id="gRToc" class="fxgroup">
+        <rect id="rTocRect" class="outline sun" x="204" y="224" width="174" height="166" rx="12" />
+        <path class="connector sun" d="M 150 312 L 176 312 L 176 300 L 204 300" />
+      </g>
+      <g id="gRProgress" class="fxgroup">
+        <rect id="rProgRect" class="outline sun" x="160" y="192" width="960" height="14" rx="7" />
+        <path class="connector sun" d="M 1130 164 L 1112 164 L 1112 199 L 1120 199" />
+      </g>
+      <g id="gRBody" class="fxgroup">
+        <path class="outline rb" d="M 388 258 L 388 222 L 424 222" />
+        <path class="outline rb" d="M 1048 222 L 1084 222 L 1084 258" />
+        <path class="outline rb" d="M 388 624 L 388 660 L 424 660" />
+        <path class="outline rb" d="M 1048 660 L 1084 660 L 1084 624" />
+        <path class="connector" d="M 1130 362 L 1084 362" />
+      </g>
+      <g id="gRFooter" class="fxgroup">
+        <path class="connector" d="M 1130 592 L 1112 592 L 1112 678 L 1120 678" />
+      </g>
+    </svg>
+    <div class="noteTag" id="rTag1" style="left:14px;top:124px;width:136px"><div class="ntNum">01 / HEADER</div><div class="ntTitle">Tidy record details</div><div class="ntSub">frontmatter becomes chips</div></div>
+    <div class="noteTag sun" id="rTag2" style="left:12px;top:286px;width:138px"><div class="ntNum">02 / SECTIONS</div><div class="ntTitle">A navigator for the note</div><div class="ntSub">follow the headings</div></div>
+    <div class="noteTag sun" id="rTag3" style="left:1130px;top:136px;width:134px"><div class="ntNum">03 / PROGRESS</div><div class="ntTitle">Know where you are</div><div class="ntSub">reading progress stays visible</div></div>
+    <div class="noteTag" id="rTag4" style="left:1130px;top:326px;width:134px"><div class="ntNum">04 / DOCUMENT</div><div class="ntTitle">Real Markdown</div><div class="ntSub">headings · lists · tables · links</div></div>
+    <div class="noteTag sun" id="rTag5" style="left:1130px;top:556px;width:134px"><div class="ntNum">05 / LIVE</div><div class="ntTitle">Read-only, always fresh</div><div class="ntSub">updates flow in while you read</div></div>
+  </div>
+
+  <!-- ================= NIGHT ================= -->
+  <div id="nightFx" class="clip layer" data-start="42.3" data-duration="9.05" data-track-index="2">
+    <div class="chapter" id="chapE"><span class="chapNum">04</span><div class="chapText"><div class="chapLabel">Day &amp; night</div><div class="chapSub">Recent edits light the windows</div></div></div>
+    <svg class="fxsvg" viewBox="0 0 1280 720">
+      <g id="gNightBtn" class="fxgroup">
+        <rect id="nightBtnRect" class="outline sun" x="1009" y="7" width="92" height="58" rx="29" />
+      </g>
+      <g id="gNightRoute" class="fxgroup">
+        <path id="nightRoute" d="M 140 560 C 330 430, 520 470, 690 390 S 1000 280, 1140 210" fill="none" stroke="rgba(143,233,255,.7)" stroke-width="1.8" stroke-linecap="round" />
+        <circle id="nrN1" cx="330" cy="470" r="3.5" fill="#ffc93c" opacity="0" />
+        <circle id="nrN2" cx="690" cy="390" r="3.5" fill="#8fe9ff" opacity="0" />
+        <circle id="nrN3" cx="1000" cy="288" r="3.5" fill="#ffc93c" opacity="0" />
+      </g>
+    </svg>
+    <div class="star" style="left:214px;top:104px"></div>
+    <div class="star" style="left:322px;top:188px"></div>
+    <div class="star" style="left:452px;top:96px"></div>
+    <div class="star" style="left:596px;top:132px"></div>
+    <div class="star" style="left:708px;top:84px"></div>
+    <div class="star" style="left:884px;top:118px"></div>
+    <div class="star" style="left:1086px;top:142px"></div>
+    <div class="star" style="left:1152px;top:238px"></div>
+    <div class="star" style="left:172px;top:282px"></div>
+    <div class="star" style="left:1068px;top:430px"></div>
+    <div class="star" style="left:286px;top:636px"></div>
+    <div class="star" style="left:448px;top:676px"></div>
+    <div class="star" style="left:930px;top:614px"></div>
+    <div class="star" style="left:1148px;top:574px"></div>
+    <div class="path-dot" id="nightDot"></div>
+  </div>
+  <div id="capE1" class="clip kin-layer" data-start="44.35" data-duration="2.9" data-track-index="3">
+    <div class="kin-scrim"></div>
+    <div class="kin">
+      <div class="kin-top">
+        <svg class="sunmoon" viewBox="0 0 40 40">
+          <g class="rays">
+            <line class="ray" x1="20" y1="3" x2="20" y2="8" />
+            <line class="ray" x1="20" y1="32" x2="20" y2="37" />
+            <line class="ray" x1="3" y1="20" x2="8" y2="20" />
+            <line class="ray" x1="32" y1="20" x2="37" y2="20" />
+            <line class="ray" x1="8" y1="8" x2="11.5" y2="11.5" />
+            <line class="ray" x1="28.5" y1="28.5" x2="32" y2="32" />
+            <line class="ray" x1="32" y1="8" x2="28.5" y2="11.5" />
+            <line class="ray" x1="11.5" y1="28.5" x2="8" y2="32" />
+          </g>
+          <circle class="disc" cx="20" cy="20" r="8" />
+          <circle class="cut" id="moonCut" cx="39" cy="15" r="7" />
+        </svg>
+        Day → night
+      </div>
+      <div class="kin-title">One click changes the <span class="hl">light<span class="hl-line"></span></span>.</div>
+      <div class="kin-sub">The same city, seen after dark.</div>
+    </div>
+  </div>
+  <div id="capE2" class="clip kin-layer" data-start="47.45" data-duration="3.6" data-track-index="3">
+    <div class="kin-scrim"></div>
+    <div class="kin">
+      <div class="kin-top"><span class="dot"></span>Alive</div>
+      <div class="kin-title">Recent edits light the windows.</div>
+      <div class="kin-sub">Links become streets. Relationships drive the traffic.</div>
+    </div>
+  </div>
+
+  <!-- ================= LIVE GROWTH ================= -->
+  <div id="growthFx" class="clip layer" data-start="51.05" data-duration="6.89" data-track-index="2">
+    <div class="chapter" id="chapF"><span class="chapNum">05</span><div class="chapText"><div class="chapLabel">Live growth</div><div class="chapSub">Write in the vault · watch the city</div></div></div>
+    <div class="eventCard" id="eventCard">
+      <div class="ec-head"><span class="ec-dot"></span>vault change</div>
+      <div class="ec-row"><span class="ec-plus">+1</span><span>record</span><span class="ec-file">Lantern Festival</span></div>
+      <div class="ec-row"><span class="ec-plus">+2</span><span>links</span></div>
+      <div class="ec-foot">city.rebuild() →</div>
+    </div>
+    <svg class="fxsvg" viewBox="0 0 1280 720">
+      <g id="gGrowthArrow" class="fxgroup">
+        <path id="growthArrow" class="connector" d="M 270 244 C 430 340, 720 500, 962 668" />
+      </g>
+      <g id="gNewsBox" class="fxgroup">
+        <rect id="newsRect" class="outline sun" x="967" y="646" width="305" height="60" rx="16" />
+      </g>
+      <g id="gProjCount" class="fxgroup">
+        <rect id="projCountRect" class="outline" x="677" y="142" width="112" height="49" rx="24" />
+        <rect id="projCountPulse" class="outline soft" x="673" y="138" width="120" height="57" rx="28" />
+        <path class="connector" d="M 789 148 L 806 136" />
+      </g>
+    </svg>
+    <div class="countChip" id="countChip" style="left:806px;top:108px">Projects <b>6 → 7</b></div>
+    <div class="pin-tag sun" id="tagNews" style="left:846px;top:610px"><span class="pdot"></span>Live update arrives</div>
+    <div id="sparks"></div>
+  </div>
+  <div id="capF1" class="clip kin-layer" data-start="51.55" data-duration="2.7" data-track-index="3">
+    <div class="kin-scrim"></div>
+    <div class="kin">
+      <div class="kin-top"><span class="dot"></span>Live update</div>
+      <div class="kin-title">Add a note. Watch the city <span class="hl">grow<span class="hl-line"></span></span>.</div>
+      <div class="kin-sub">A new record rises in real time — no reload.</div>
+    </div>
+  </div>
+  <div id="capF2" class="clip kin-layer" data-start="54.45" data-duration="3" data-track-index="3">
+    <div class="kin-scrim"></div>
+    <div class="kin">
+      <div class="kin-top"><span class="dot"></span>One island</div>
+      <div class="kin-title">Every addition finds its place.</div>
+      <div class="kin-sub">New records fill nearby lots before the island expands.</div>
+    </div>
+  </div>
+
+  <!-- ================= CLOSING ================= -->
+  <div id="closingFx" class="clip layer" data-start="57.65" data-duration="9.35" data-track-index="4">
+    <div class="closing-veil" id="closingVeil"></div>
+    <div class="closing-endfade" id="closingEndfade"></div>
+    <div class="closing-bg-glow" id="closingGlow"></div>
+    <svg class="fxsvg constellation" id="constellation" viewBox="0 0 1280 720">
+      <g id="gConst"><path d="M 140 180 L 300 110" />
+        <path d="M 300 110 L 500 148" />
+        <path d="M 500 148 L 720 92" />
+        <path d="M 720 92 L 930 140" />
+        <path d="M 930 140 L 1120 110" />
+        <path d="M 1120 110 L 1190 290" />
+        <path d="M 1190 290 L 1210 470" />
+        <path d="M 1210 470 L 1120 620" />
+        <path d="M 1120 620 L 920 640" />
+        <path d="M 920 640 L 700 610" />
+        <path d="M 700 610 L 500 648" />
+        <path d="M 500 648 L 300 610" />
+        <path d="M 300 610 L 130 550" />
+        <path d="M 130 550 L 92 380" />
+        <path d="M 92 380 L 140 180" />
+        <path d="M 300 110 L 92 380" />
+        <path d="M 500 148 L 700 610" />
+        <path d="M 720 92 L 1210 470" />
+        <path d="M 930 140 L 920 640" />
+        <path d="M 1120 110 L 1120 620" />
+        <path d="M 1190 290 L 920 640" />
+        <path d="M 500 148 L 300 610" />
+        <path d="M 700 610 L 130 550" />
+        <path d="M 930 140 L 1210 470" />
+        <path d="M 720 92 L 700 610" />
+        <path d="M 1190 290 L 1120 620" />
+        <path d="M 92 380 C 240 250, 430 205, 640 230 S 1030 310, 1210 470" />
+        <path d="M 130 550 C 300 470, 520 640, 720 560 S 1040 420, 1190 290" />
+        <circle class="cnode sun" cx="140" cy="180" r="4.5" />
+        <circle class="cnode" cx="300" cy="110" r="3.2" />
+        <circle class="cnode" cx="500" cy="148" r="3.2" />
+        <circle class="cnode sun" cx="720" cy="92" r="3.2" />
+        <circle class="cnode" cx="930" cy="140" r="4.5" />
+        <circle class="cnode" cx="1120" cy="110" r="3.2" />
+        <circle class="cnode sun" cx="1190" cy="290" r="3.2" />
+        <circle class="cnode" cx="1210" cy="470" r="3.2" />
+        <circle class="cnode" cx="1120" cy="620" r="4.5" />
+        <circle class="cnode sun" cx="920" cy="640" r="3.2" />
+        <circle class="cnode" cx="700" cy="610" r="3.2" />
+        <circle class="cnode" cx="500" cy="648" r="3.2" />
+        <circle class="cnode sun" cx="300" cy="610" r="4.5" />
+        <circle class="cnode" cx="130" cy="550" r="3.2" />
+        <circle class="cnode" cx="92" cy="380" r="3.2" />
+        <circle cx="500" cy="148" r="13" fill="none" stroke="rgba(255,201,60,.35)" stroke-width="1.2" />
+        <circle cx="1210" cy="470" r="13" fill="none" stroke="rgba(255,201,60,.35)" stroke-width="1.2" />
+        <circle cx="500" cy="648" r="13" fill="none" stroke="rgba(255,201,60,.35)" stroke-width="1.2" /></g>
+      <path id="cRoute1" d="M 140 180 C 420 120, 820 180, 1160 260 S 1000 620, 760 520" fill="none" stroke="none" />
+      <path id="cRoute2" d="M 960 620 C 700 680, 360 520, 170 560 S 120 280, 280 120" fill="none" stroke="none" />
+    </svg>
+    <div class="path-dot" id="constDot1"></div>
+    <div class="path-dot" id="constDot2" style="background:#38d6ea;box-shadow:0 0 14px rgba(56,214,234,.9),0 0 4px #fff"></div>
+    <div class="closing-block" id="closingBlock">
+      <svg class="closing-mark" id="closingMark" viewBox="0 0 64 64">
+        <circle class="m-ring" cx="32" cy="32" r="25" />
+        <path class="m-cross" d="M 32 10 L 32 22 M 32 42 L 32 54 M 10 32 L 22 32 M 42 32 L 54 32" />
+        <path class="m-diamond" d="M 32 18 L 46 32 L 32 46 L 18 32 Z" />
+        <circle class="m-dot" cx="32" cy="32" r="4" />
+      </svg>
+      <div class="closing-eyebrow"><span class="el"></span><span class="et">UniBrain City</span><span class="el"></span></div>
+      <div class="closing-title" id="closingTitle">A living map of <span class="hl">everything<span class="hl-line"></span></span> you know.</div>
+      <div class="closing-rule" id="closingRule"></div>
+      <div class="closing-sub">Read-only · Local · Yours</div>
+      <div class="closing-meta">Fictional demo vault · 146 records · 200 connections</div>
+    </div>
+  </div>
+
+  <!-- ================= HUD / WIPES ================= -->
+  <div id="wipes" class="clip" data-start="0" data-duration="67" data-track-index="5">
+    <div class="wipe" id="w1"></div>
+    <div class="wipe" id="w2" style="width:90px"></div>
+    <div class="wipe" id="w3"></div>
+    <div class="wipe" id="w4" style="width:90px"></div>
+    <div class="wipe" id="w5"></div>
+    <div class="wipe" id="w6" style="width:90px"></div>
+  </div>
+  <div id="hud" class="clip" data-start="0" data-duration="67" data-track-index="5">
+    <div class="progress-track"><div id="filmProgress"></div></div>
+  </div>
+
+  <audio id="music" data-start="0" data-duration="67" data-volume="0.5" data-fade-in="2" data-fade-out="4" data-track-index="6" src="assets/v2/audio/city-ambient.wav"></audio>
+</div>
+
+<script>
+  gsap.registerPlugin(DrawSVGPlugin, MotionPathPlugin);
+  window.__timelines = window.__timelines || {};
+  const tl = gsap.timeline({ paused: true });
+
+  function splitWords(root) {
+    const walk = node => {
+      for (const child of [...node.childNodes]) {
+        if (child.nodeType === 3) {
+          const text = child.textContent;
+          if (!text.trim()) continue;
+          const frag = document.createDocumentFragment();
+          for (const part of text.split(/(\s+)/)) {
+            if (!part) continue;
+            if (/^\s+$/.test(part)) frag.append(document.createTextNode(part));
+            else {
+              const s = document.createElement('span');
+              s.className = 'w';
+              s.textContent = part;
+              frag.append(s);
+            }
+          }
+          child.replaceWith(frag);
+        } else if (child.nodeType === 1) walk(child);
+      }
+    };
+    walk(root);
+    return [...root.querySelectorAll('.w')];
+  }
+  function splitChars(el) {
+    const text = el.textContent;
+    el.textContent = '';
+    const out = [];
+    for (const ch of text) {
+      if (ch === ' ') { el.append(document.createTextNode(' ')); continue; }
+      const s = document.createElement('span');
+      s.className = 'ch';
+      s.textContent = ch;
+      el.append(s);
+      out.push(s);
+    }
+    return out;
+  }
+
+  // ----- footage crossfades -----
+  tl.fromTo('#clipB', { opacity: 0 }, { opacity: 1, duration: 0.3, ease: 'power1.out' }, 6.9);
+  tl.fromTo('#clipC', { opacity: 0 }, { opacity: 1, duration: 0.3, ease: 'power1.out' }, 15.9);
+  tl.fromTo('#clipD', { opacity: 0 }, { opacity: 1, duration: 0.3, ease: 'power1.out' }, 29.9);
+  tl.fromTo('#clipE', { opacity: 0 }, { opacity: 1, duration: 0.3, ease: 'power1.out' }, 42.3);
+  tl.fromTo('#clipF', { opacity: 0 }, { opacity: 1, duration: 0.3, ease: 'power1.out' }, 51.05);
+  tl.fromTo('#clipG', { opacity: 0 }, { opacity: 1, duration: 0.3, ease: 'power1.out' }, 57.65);
+
+  // ----- global HUD -----
+  tl.fromTo('#filmProgress', { scaleX: 0 }, { scaleX: 1, duration: 67, ease: 'none' }, 0);
+  const wipes = [
+    ['w1', 6.9], ['w2', 15.9], ['w3', 29.9], ['w4', 42.3], ['w5', 51.05], ['w6', 57.65],
+  ];
+  for (const [id, t] of wipes) {
+    tl.fromTo(`#${id}`, { x: -320, skewX: -18, opacity: 0 },
+      { x: 1380, skewX: -18, opacity: 0.9, duration: 0.62, ease: 'power2.inOut' }, t - 0.24);
+    tl.to(`#${id}`, { opacity: 0, duration: 0.14, ease: 'power1.in' }, t + 0.28);
+  }
+
+  // ----- opening -----
+  const openChars = splitChars(document.getElementById('openTitle'));
+  const openSubWords = splitWords(document.getElementById('openSub'));
+  tl.fromTo('.open-scrim', { opacity: 0 }, { opacity: 1, duration: 0.7, ease: 'power2.out' }, 0.15);
+  tl.fromTo('#openGlow', { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 1.4, ease: 'power2.out' }, 0.3);
+  tl.fromTo('#openFx .net-line', { drawSVG: '0%' }, { drawSVG: '100%', duration: 1.25, stagger: 0.13, ease: 'power2.inOut' }, 0.3);
+  tl.fromTo('#openFx .net-node', { scale: 0, transformOrigin: 'center center', opacity: 0 },
+    { scale: 1, opacity: 1, duration: 0.45, stagger: 0.07, ease: 'back.out(2.2)' }, 0.85);
+  tl.fromTo('#openEyebrowLine', { scaleX: 0 }, { scaleX: 1, duration: 0.5, ease: 'power2.out' }, 0.55);
+  tl.fromTo('#openEyebrowTxt', { opacity: 0, x: -8 }, { opacity: 1, x: 0, duration: 0.5, ease: 'power2.out' }, 0.65);
+  tl.fromTo(openChars, { yPercent: 115, rotate: 4, opacity: 0 },
+    { yPercent: 0, rotate: 0, opacity: 1, duration: 0.9, stagger: 0.036, ease: 'power4.out' }, 0.8);
+  tl.fromTo('#openRule', { scaleX: 0 }, { scaleX: 1, duration: 0.6, ease: 'power3.out' }, 1.42);
+  tl.fromTo(openSubWords, { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.55, stagger: 0.055, ease: 'power3.out' }, 1.5);
+  tl.fromTo('.ochip', { opacity: 0, y: 16, scale: 0.85 },
+    { opacity: 1, y: 0, scale: 1, duration: 0.5, stagger: 0.12, ease: 'back.out(1.9)' }, 2.0);
+  tl.fromTo('#openSide', { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.7, ease: 'power2.out' }, 2.1);
+  tl.fromTo('#openArc', { drawSVG: '0%' }, { drawSVG: '100%', duration: 1.4, ease: 'power2.inOut' }, 0.9);
+  tl.set('#openArcDot', { opacity: 1 }, 1.05);
+  tl.to('#openArcDot', { duration: 5.3, ease: 'none',
+    motionPath: { path: '#openArc', align: '#openArc', alignOrigin: [0.5, 0.5] } }, 1.15);
+  tl.to(['#openContent', '#openSide'], { opacity: 0, y: -16, duration: 0.5, ease: 'power2.in' }, 6.3);
+  tl.to(['.open-scrim', '#openGlow', '.open-network', '#openArcDot'], { opacity: 0, duration: 0.55, ease: 'power2.in' }, 6.35);
+
+  // ----- chapter badges -----
+  function chapter(id, at) {
+    tl.fromTo(`#${id}`, { opacity: 0, x: -16 }, { opacity: 1, x: 0, duration: 0.42, ease: 'power3.out' }, at);
+    tl.fromTo(`#${id} .chapNum`, { yPercent: 60, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.45, ease: 'power3.out' }, at + 0.05);
+    tl.fromTo(`#${id} .chapSub`, { opacity: 0, x: 8 }, { opacity: 1, x: 0, duration: 0.4, ease: 'power2.out' }, at + 0.16);
+  }
+  chapter('chapB', 7.12);
+  chapter('chapC', 16.12);
+  chapter('chapE', 42.55);
+  chapter('chapF', 51.3);
+
+  // ----- kinetic caption system -----
+  document.querySelectorAll('.kin-layer').forEach(layer => {
+    const start = parseFloat(layer.dataset.start);
+    const dur = parseFloat(layer.dataset.duration);
+    const kin = layer.querySelector('.kin');
+    const scrim = layer.querySelector('.kin-scrim');
+    const words = splitWords(layer.querySelector('.kin-title'));
+    const steps = [...layer.querySelectorAll('.kin-steps i')];
+    const hl = layer.querySelector('.hl-line');
+    tl.fromTo(scrim, { opacity: 0 }, { opacity: 1, duration: 0.4, ease: 'power2.out' }, start);
+    if (steps.length) {
+      tl.fromTo(steps, { scaleX: 0, opacity: 0 }, { scaleX: 1, opacity: 1, duration: 0.3, stagger: 0.06, ease: 'power2.out' }, start + 0.04);
+    }
+    tl.fromTo(layer.querySelector('.kin-top'), { opacity: 0, x: -14 }, { opacity: 1, x: 0, duration: 0.4, ease: 'power3.out' }, start + 0.05);
+    tl.fromTo(words, { opacity: 0, y: 26, rotate: 1.2 },
+      { opacity: 1, y: 0, rotate: 0, duration: 0.5, stagger: 0.032, ease: 'power3.out' }, start + 0.1);
+    if (hl) tl.fromTo(hl, { scaleX: 0 }, { scaleX: 1, duration: 0.5, ease: 'power3.out' }, start + 0.46);
+    tl.fromTo(layer.querySelector('.kin-sub'), { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.44, ease: 'power2.out' }, start + 0.34);
+    tl.to(kin, { opacity: 0, y: -12, duration: 0.28, ease: 'power2.in' }, start + dur - 0.3);
+    tl.to(scrim, { opacity: 0, duration: 0.3, ease: 'power2.in' }, start + dur - 0.3);
+  });
+
+  // ----- day callout pins + route -----
+  function pin(groupSel, tagSel, rectSel, at, outAt) {
+    tl.set([groupSel, tagSel], { opacity: 1 }, at);
+    tl.fromTo(rectSel, { drawSVG: '0%' }, { drawSVG: '100%', duration: 0.34, ease: 'power2.out' }, at);
+    tl.fromTo(tagSel, { opacity: 0, x: -12, scale: 0.92 },
+      { opacity: 1, x: 0, scale: 1, duration: 0.38, ease: 'back.out(1.7)' }, at + 0.08);
+    tl.to([groupSel, tagSel], { opacity: 0, duration: 0.25, ease: 'power2.in' }, outAt);
+  }
+  pin('#gDayPin1', '#tagPin1', '#pinProjRect', 7.35, 9.32);
+  pin('#gDayPin2', '#tagPin2', '#pinPeopleRect', 7.85, 9.32);
+  pin('#gDayPin3', '#tagPin3', '#pinSourcesRect', 8.35, 9.32);
+  tl.fromTo('#pinProjPulse', { scale: 0.92, transformOrigin: 'center center', opacity: 0.55 },
+    { scale: 1.1, opacity: 0.12, duration: 0.75, ease: 'power1.inOut', yoyo: true, repeat: 1 }, 7.55);
+  tl.set('#gDayRoute', { opacity: 1 }, 9.85);
+  tl.fromTo('#dayRoute', { drawSVG: '0%' }, { drawSVG: '100%', duration: 1.7, ease: 'power2.inOut' }, 9.95);
+  tl.fromTo('#gDayRoute .cnode-s', { opacity: 0, scale: 0, transformOrigin: 'center center' },
+    { opacity: 1, scale: 1, duration: 0.35, stagger: 0.5, ease: 'back.out(2)' }, 10.3);
+  tl.set('#dayDot', { opacity: 1 }, 10.45);
+  tl.to('#dayDot', { duration: 5.25, ease: 'none',
+    motionPath: { path: '#dayRoute', align: '#dayRoute', alignOrigin: [0.5, 0.5] } }, 10.45);
+  tl.to('#gDayRoute', { opacity: 0, duration: 0.3, ease: 'power2.in' }, 15.45);
+  tl.to('#dayDot', { opacity: 0, duration: 0.3 }, 15.45);
+
+  // ----- city_open callouts -----
+  function groupOn(sel, at) { tl.set(sel, { opacity: 1 }, at); }
+  function groupOff(sel, at) { tl.to(sel, { opacity: 0, duration: 0.24, ease: 'power2.in' }, at); }
+
+  // search box + hit dropdown
+  groupOn(['#gSearchBox'], 16.3);
+  tl.fromTo('#searchRect', { drawSVG: '0%' }, { drawSVG: '100%', duration: 0.36, ease: 'power2.out' }, 16.3);
+  groupOff('#gSearchBox', 20.02);
+  groupOn(['#gHitBox', '#tagHit'], 18.72);
+  tl.fromTo('#hitRect', { drawSVG: '0%' }, { drawSVG: '100%', duration: 0.32, ease: 'power2.out' }, 18.72);
+  tl.fromTo('#tagHit', { opacity: 0, x: -10, scale: 0.9 }, { opacity: 1, x: 0, scale: 1, duration: 0.36, ease: 'back.out(1.7)' }, 18.8);
+  groupOff(['#gHitBox', '#tagHit'], 20.08);
+
+  // blueprint brackets during building unfold
+  groupOn(['#gBlueprint', '#blueprintTag', '#scanline'], 20.55);
+  tl.fromTo('#gBlueprint .bp', { drawSVG: '0%' }, { drawSVG: '100%', duration: 0.45, stagger: 0.06, ease: 'power2.out' }, 20.55);
+  tl.fromTo('#gBlueprint .bp-soft', { drawSVG: '0%' }, { drawSVG: '100%', duration: 0.8, ease: 'power2.inOut' }, 20.8);
+  tl.fromTo('#blueprintTag', { opacity: 0, y: -8, scale: 0.9 }, { opacity: 1, y: 0, scale: 1, duration: 0.36, ease: 'back.out(1.7)' }, 20.7);
+  tl.fromTo('#scanline', { opacity: 0, x: 0 }, { opacity: 0.85, duration: 0.2 }, 20.7);
+  tl.to('#scanline', { x: 676, duration: 3.4, ease: 'none' }, 20.85);
+  tl.to('#scanline', { opacity: 0, duration: 0.25 }, 24.1);
+  groupOff(['#gBlueprint', '#blueprintTag'], 24.28);
+
+  // floor sign callout
+  groupOn(['#gFloorSign', '#tagFloor'], 23.6);
+  tl.fromTo('#floorRect', { drawSVG: '0%' }, { drawSVG: '100%', duration: 0.32, ease: 'power2.out' }, 23.6);
+  tl.fromTo('#tagFloor', { opacity: 0, x: -10, scale: 0.9 }, { opacity: 1, x: 0, scale: 1, duration: 0.34, ease: 'back.out(1.7)' }, 23.68);
+  groupOff(['#gFloorSign', '#tagFloor'], 24.6);
+
+  // room callout + note row
+  groupOn('#gRoom', 26.68);
+  tl.fromTo('#gRoom .room-bp', { drawSVG: '0%' }, { drawSVG: '100%', duration: 0.42, stagger: 0.06, ease: 'power2.out' }, 26.7);
+  tl.fromTo('#gRoom .room-soft', { drawSVG: '0%' }, { drawSVG: '100%', duration: 0.7, ease: 'power2.inOut' }, 26.9);
+  groupOff('#gRoom', 29.45);
+
+  groupOn(['#gNoteRow', '#tagNote'], 26.86);
+  tl.fromTo('#noteRowRect', { drawSVG: '0%' }, { drawSVG: '100%', duration: 0.3, ease: 'power2.out' }, 26.86);
+  tl.fromTo('#tagNote', { opacity: 0, x: 8, scale: 0.9 }, { opacity: 1, x: 0, scale: 1, duration: 0.32, ease: 'back.out(1.7)' }, 26.94);
+  groupOff(['#gNoteRow', '#tagNote'], 27.42);
+
+  // reader card callout
+  groupOn(['#gReaderCard', '#tagRead'], 28.15);
+  tl.fromTo('#readerCardRect', { drawSVG: '0%' }, { drawSVG: '100%', duration: 0.34, ease: 'power2.out' }, 28.15);
+  tl.fromTo('#tagRead', { opacity: 0, x: -10, scale: 0.9 }, { opacity: 1, x: 0, scale: 1, duration: 0.36, ease: 'back.out(1.7)' }, 28.24);
+  tl.fromTo('#readerCardPulse', { scale: 0.98, transformOrigin: 'center center', opacity: 0.65 },
+    { scale: 1.06, opacity: 0.15, duration: 0.85, ease: 'power1.inOut', yoyo: true, repeat: 1 }, 28.4);
+  groupOff(['#gReaderCard', '#tagRead'], 29.9);
+
+  // ----- reader annotations -----
+  function noteTag(group, tag, rect, bodyPath, at, outAt, mode) {
+    tl.set([group, tag], { opacity: 1 }, at);
+    if (mode === 'draw') {
+      tl.fromTo(rect, { drawSVG: '0%' }, { drawSVG: '100%', duration: 0.38, ease: 'power2.out' }, at);
+    } else if (mode === 'scale') {
+      tl.fromTo(rect, { scale: 0.9, transformOrigin: 'center center', opacity: 0 },
+        { scale: 1, opacity: 1, duration: 0.36, ease: 'power3.out' }, at);
+    }
+    if (bodyPath) {
+      tl.fromTo(bodyPath, { drawSVG: '0%' }, { drawSVG: '100%', duration: 0.36, ease: 'power2.out' }, at + 0.04);
+    }
+    tl.fromTo(tag, { opacity: 0, x: 0, y: 8, scale: 0.94 },
+      { opacity: 1, x: 0, y: 0, scale: 1, duration: 0.36, ease: 'back.out(1.7)' }, at + 0.1);
+    tl.to([group, tag], { opacity: 0, duration: 0.26, ease: 'power2.in' }, outAt);
+  }
+  noteTag('#gRProps', '#rTag1', '#rPropsRect', '#gRProps .connector', 31.85, 35.0, 'draw');
+  noteTag('#gRToc', '#rTag2', '#rTocRect', '#gRToc .connector', 32.65, 36.5, 'draw');
+  noteTag('#gRProgress', '#rTag3', '#rProgRect', '#gRProgress .connector', 33.8, 38.1, 'draw');
+  groupOn(['#gRBody', '#rTag4'], 35.15);
+  tl.fromTo('#gRBody .rb', { drawSVG: '0%' }, { drawSVG: '100%', duration: 0.4, stagger: 0.05, ease: 'power2.out' }, 35.15);
+  tl.fromTo('#gRBody .connector', { drawSVG: '0%' }, { drawSVG: '100%', duration: 0.36, ease: 'power2.out' }, 35.28);
+  tl.fromTo('#rTag4', { opacity: 0, y: 8, scale: 0.94 }, { opacity: 1, y: 0, scale: 1, duration: 0.36, ease: 'back.out(1.7)' }, 35.3);
+  groupOff(['#gRBody', '#rTag4'], 39.9);
+  noteTag('#gRFooter', '#rTag5', null, '#gRFooter .connector', 37.4, 42.0, 'none');
+
+  // ----- night -----
+  groupOn('#gNightBtn', 43.72);
+  tl.fromTo('#nightBtnRect', { drawSVG: '0%' }, { drawSVG: '100%', duration: 0.34, ease: 'power2.out' }, 43.72);
+  groupOff('#gNightBtn', 45.05);
+
+  // sun moon icon in E1 caption
+  tl.to('.sunmoon .rays', { opacity: 0, scale: 0.4, transformOrigin: '20px 20px', duration: 0.5, ease: 'power2.in' }, 45.45);
+  tl.to('#moonCut', { attr: { cx: 26, cy: 17 }, duration: 0.65, ease: 'power2.inOut' }, 45.45);
+
+  // twinkles
+  tl.fromTo('.star', { opacity: 0, scale: 0.4 }, { opacity: 0.75, scale: 1, duration: 0.7, stagger: 0.08, ease: 'power1.inOut' }, 44.0);
+  tl.to('.star', { opacity: 0.2, duration: 1.6, stagger: { each: 0.06, yoyo: true, repeat: 1 }, ease: 'sine.inOut' }, 44.9);
+  tl.to('.star', { opacity: 0, duration: 0.4, stagger: 0.02 }, 50.85);
+
+  // night route
+  groupOn('#gNightRoute', 46.3);
+  tl.fromTo('#nightRoute', { drawSVG: '0%' }, { drawSVG: '100%', duration: 1.9, ease: 'power2.inOut' }, 46.35);
+  tl.fromTo('#gNightRoute circle', { opacity: 0, scale: 0, transformOrigin: 'center center' },
+    { opacity: 1, scale: 1, duration: 0.35, stagger: 0.55, ease: 'back.out(2)' }, 46.7);
+  tl.set('#nightDot', { opacity: 1 }, 46.95);
+  tl.to('#nightDot', { duration: 4.25, ease: 'none',
+    motionPath: { path: '#nightRoute', align: '#nightRoute', alignOrigin: [0.5, 0.5] } }, 46.95);
+  tl.to('#gNightRoute', { opacity: 0, duration: 0.25, ease: 'power2.in' }, 51.0);
+  tl.to('#nightDot', { opacity: 0, duration: 0.25 }, 51.0);
+
+  // ----- growth -----
+  groupOn('#eventCard', 51.94);
+  tl.fromTo('#eventCard', { opacity: 0, x: -18, y: 6 }, { opacity: 1, x: 0, y: 0, duration: 0.4, ease: 'power3.out' }, 51.94);
+  tl.fromTo('#eventCard .ec-row', { opacity: 0, x: -10 }, { opacity: 1, x: 0, duration: 0.32, stagger: 0.16, ease: 'power2.out' }, 52.15);
+  tl.fromTo('#eventCard .ec-foot', { opacity: 0 }, { opacity: 1, duration: 0.3, ease: 'power2.out' }, 52.55);
+  tl.fromTo('#eventCard .ec-dot', { scale: 0.7, opacity: 0.6 }, { scale: 1.35, opacity: 1, duration: 0.5, ease: 'sine.inOut', yoyo: true, repeat: 3 }, 52.0);
+
+  groupOn(['#gGrowthArrow', '#gNewsBox', '#tagNews'], 53.95);
+  tl.fromTo('#growthArrow', { drawSVG: '0%' }, { drawSVG: '100%', duration: 0.85, ease: 'power2.inOut' }, 53.95);
+  tl.fromTo('#newsRect', { drawSVG: '0%' }, { drawSVG: '100%', duration: 0.42, ease: 'power2.out' }, 54.35);
+  tl.fromTo('#tagNews', { opacity: 0, x: 10, scale: 0.9 }, { opacity: 1, x: 0, scale: 1, duration: 0.36, ease: 'back.out(1.7)' }, 54.3);
+  tl.to(['#eventCard'], { opacity: 0, x: -12, duration: 0.3, ease: 'power2.in' }, 57.05);
+  groupOff(['#gGrowthArrow', '#gNewsBox', '#tagNews'], 57.15);
+
+  groupOn(['#gProjCount', '#countChip'], 54.15);
+  tl.fromTo('#projCountRect', { drawSVG: '0%' }, { drawSVG: '100%', duration: 0.36, ease: 'power2.out' }, 54.15);
+  tl.fromTo('#countChip', { opacity: 0, x: 14, scale: 0.75 }, { opacity: 1, x: 0, scale: 1, duration: 0.42, ease: 'back.out(2)' }, 54.25);
+  tl.fromTo('#projCountPulse', { scale: 0.94, transformOrigin: 'center center', opacity: 0.6 },
+    { scale: 1.12, opacity: 0.12, duration: 0.8, ease: 'power1.inOut', yoyo: true, repeat: 1 }, 54.4);
+  groupOff(['#gProjCount', '#countChip'], 56.85);
+
+  // sparkles around the rising tower
+  const sparkLayer = document.getElementById('sparks');
+  const sparkColors = ['#ffc93c', '#38d6ea', '#ffffff', '#ff9f45'];
+  const sparkDefs = [];
+  for (let i = 0; i < 16; i++) {
+    const s = document.createElement('span');
+    s.className = 'spark';
+    s.style.background = sparkColors[i % sparkColors.length];
+    s.style.boxShadow = `0 0 10px ${sparkColors[i % sparkColors.length]}`;
+    sparkLayer.append(s);
+    sparkDefs.push(s);
+  }
+  tl.set('#sparks', { opacity: 1 }, 54.9);
+  for (let i = 0; i < 16; i++) {
+    const angle = (i * 137.5 * Math.PI) / 180;
+    const radius = 54 + (i % 5) * 22;
+    const dx = Math.cos(angle) * radius;
+    const dy = Math.sin(angle) * radius * 0.72 - 14;
+    tl.fromTo(sparkDefs[i], { x: 708, y: 252, scale: 0, opacity: 1 },
+      { x: 708 + dx, y: 252 + dy, scale: i % 3 === 0 ? 1.5 : 1, opacity: 0, duration: 0.85, ease: 'power2.out' }, 54.92 + (i % 4) * 0.045);
+  }
+
+  // ----- closing -----
+  tl.fromTo('#closingVeil', { opacity: 0 }, { opacity: 1, duration: 1.0, ease: 'power1.out' }, 57.65);
+  tl.fromTo('#closingGlow', { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: 1.5, ease: 'power2.out' }, 58.0);
+  tl.fromTo('#gConst path', { drawSVG: '0%' }, { drawSVG: '100%', duration: 1.5, stagger: 0.045, ease: 'power2.inOut' }, 57.9);
+  tl.fromTo('#gConst .cnode', { scale: 0, transformOrigin: 'center center', opacity: 0 },
+    { scale: 1, opacity: 1, duration: 0.45, stagger: 0.05, ease: 'back.out(2.2)' }, 58.15);
+  tl.to('#constellation', { rotation: 1.8, scale: 1.035, duration: 9.0, ease: 'none' }, 57.75);
+  tl.set('#constDot1', { opacity: 0.9 }, 58.5);
+  tl.to('#constDot1', { duration: 7.7, ease: 'none',
+    motionPath: { path: '#cRoute1', align: '#cRoute1', alignOrigin: [0.5, 0.5] } }, 58.55);
+  tl.set('#constDot2', { opacity: 0.85 }, 58.9);
+  tl.to('#constDot2', { duration: 7.4, ease: 'none',
+    motionPath: { path: '#cRoute2', align: '#cRoute2', alignOrigin: [0.5, 0.5] } }, 59.0);
+  tl.fromTo('#closingMark', { opacity: 0, scale: 0.5, rotate: -35 },
+    { opacity: 1, scale: 1, rotate: 0, duration: 0.8, ease: 'back.out(1.8)' }, 58.1);
+  tl.fromTo('#closingMark .m-ring, #closingMark .m-cross, #closingMark .m-diamond',
+    { drawSVG: '0%' }, { drawSVG: '100%', duration: 0.9, stagger: 0.12, ease: 'power2.inOut' }, 58.15);
+  tl.fromTo('.closing-eyebrow .el', { scaleX: 0 }, { scaleX: 1, duration: 0.5, stagger: 0.1, ease: 'power2.out' }, 58.45);
+  tl.fromTo('.closing-eyebrow .et', { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.5, ease: 'power2.out' }, 58.55);
+  const closeWords = splitWords(document.getElementById('closingTitle'));
+  tl.fromTo(closeWords, { opacity: 0, y: 34, rotate: 1 },
+    { opacity: 1, y: 0, rotate: 0, duration: 0.65, stagger: 0.045, ease: 'power4.out' }, 58.7);
+  tl.fromTo('#closingTitle .hl-line', { scaleX: 0 }, { scaleX: 1, duration: 0.6, ease: 'power3.out' }, 59.35);
+  tl.fromTo('#closingRule', { scaleX: 0 }, { scaleX: 1, duration: 0.55, ease: 'power3.out' }, 59.45);
+  tl.fromTo('.closing-sub', { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.55, ease: 'power2.out' }, 59.55);
+  tl.fromTo('.closing-meta', { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.5, ease: 'power2.out' }, 59.8);
+  tl.to('#closingEndfade', { opacity: 1, duration: 1.9, ease: 'power2.inOut' }, 62.4);
+
+  window.__timelines['main'] = tl;
+  tl.seek(0);
+</script>
+</body>
+</html>

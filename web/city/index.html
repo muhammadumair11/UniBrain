@@ -22,6 +22,31 @@
 <input id="query" type="search" placeholder="Title, path or tag" autocomplete="off" aria-label="Filter directory">
 <select id="kind" aria-label="Filter by type"></select>
 <div id="shelf"></div></dialog>
+<dialog id="reader" aria-labelledby="readerTitle">
+<article class="readerSheet" id="readerSheet">
+<header class="readerHead">
+<div class="readerBar">
+<span class="readerKind" id="readerKind">Original document</span>
+<span class="readerPath" id="readerPath"></span>
+<div class="readerTools">
+<button class="readerTool" id="readerSize" type="button" aria-label="Toggle larger text" aria-pressed="false">Aa</button>
+<button class="readerTool" id="readerClose" type="button">Close</button>
+</div>
+</div>
+<h2 id="readerTitle"></h2>
+<div class="readerMeta" id="readerMeta"></div>
+<div class="readerProps" id="readerProps" hidden></div>
+<div class="readerProgress" aria-hidden="true"><span id="readerBar"></span></div>
+</header>
+<div class="readerScroll" id="readerScroll">
+<div class="readerLayout" id="readerLayout">
+<nav class="readerToc" id="readerToc" aria-label="Sections" hidden></nav>
+<article class="readerBody" id="readerBody"></article>
+</div>
+</div>
+<footer class="readerFoot"><span id="readerFoot"></span><span class="readerKeys">Esc to close</span></footer>
+</article>
+</dialog>
 <div id="wait" role="status">Laying out the streets…</div>
 <script type="application/json" id="vault-data"></script>
 <script>

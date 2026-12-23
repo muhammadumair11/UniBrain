@@ -21,7 +21,9 @@ No personal data enters the build. Never save a rendered page in the repository.
 The server projects visible Atlas rows and resolved links. The vault adapter uses
 paths for identity. The planner gives each record a primary address and collects
 overflow on shared floors. The reader fetches source notes through the dashboard's
-record endpoint. The city-data endpoint checks visibility on each indexed read. The browser
+record endpoint. The reading view renders note Markdown with DOM nodes only,
+including headings, lists, quotes, tables, code and links, with no HTML injection.
+The city-data endpoint checks visibility on each indexed read. The browser
 sends the last visible version and receives null if the graph is unchanged.
 The version includes visible file revisions, so body-only edits count.
 A foreground tab checks every four seconds with backoff on failure.
@@ -38,3 +40,20 @@ reads. It requires the local .brain-runtime and saves no screenshots or records.
 Run `python web/city/check_growth.py` with Playwright and Chrome for the synthetic
 empty, add, edit, remove and growth sequence. Its screenshot in the system temporary
 directory contains fictional data only.
+
+## Rendering performance
+
+Run `python web/city/profile_city.py` from the root with Playwright and Chrome.
+The probe uses 120 fictional records. It reports frame intervals, WebGL draws and
+approximate JavaScript heap usage, then checks shadow reuse during lighting changes
+and after selecting a floor. Draw counts measure submitted work, not GPU time.
+Compare results on the same hardware and viewport.
+
+Interaction, camera damping and city transitions run at the browser's available
+frame rate. Settled views target 30 fps in the city and 20 fps inside a building.
+Reduced motion skips stationary redraws. Hidden tabs stop the rendering loop.
+Mesh detail, antialiasing, pixel ratio and shadow map resolution stay unchanged.
+
+Each scene has its own shadow pass. When a change moves a shadow caster in the
+overlay, set `overlayDirty`. A change to the city uses `R.shadowMap.needsUpdate`.
+Moving objects between the two scenes invalidates both.

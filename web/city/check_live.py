@@ -21,6 +21,12 @@ try:
         browser = pw.chromium.launch(channel="chrome", args=["--enable-unsafe-swiftshader"])
         page = browser.new_page(reduced_motion="reduce", viewport={"width": 1280, "height": 850})
         errors = []
+        page.on(
+            "console",
+            lambda msg: (
+                errors.append("worker fallback") if "City worker unavailable" in msg.text else None
+            ),
+        )
         foreign = []
         page.on(
             "request",
@@ -35,6 +41,7 @@ try:
         res = page.goto(url, timeout=90000)
         assert res.status == 200 and res.headers["cache-control"] == "no-store"
         page.locator("#wait").wait_for(state="detached", timeout=60000)
+        assert any(w.url.startswith("blob:") for w in page.workers)
         print(page.inner_text("#count").encode(), flush=True)
         page.click("#night")
         assert page.get_attribute("#night", "aria-pressed") == "true"
@@ -55,8 +62,13 @@ try:
             page.locator("#panel .sourceRead").wait_for()
             assert page.locator("#panel .sourceRead small").first.text_content() == target, i
             if kind in ("project", "note", "person", "opportunity"):
-                page.locator(".sourceRead summary").first.click()
-                page.locator(".sourceRead details p").first.wait_for()
+                page.locator(".sourceRead .readerOpen").first.click()
+                page.locator("#reader[open]").wait_for()
+                page.locator("#readerBody").locator(
+                    "p, li, h3, h4, h5, pre, blockquote, .readerEmpty"
+                ).first.wait_for()
+                page.locator("#readerClose").click()
+                page.locator("#reader[open]").wait_for(state="detached")
         page.click("a[href='./']")
         page.click("#vault-views a[href=city]")
         page.locator("#wait").wait_for(state="detached", timeout=60000)

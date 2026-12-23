@@ -495,17 +495,22 @@ export function streetLife(grid=blocks,rings=0,outer=false) {
   for (const [x, z, a, l] of [[109.6, 91.5, 0, 'truck'], [109.8, 105.5, .1, 'truck'], [172, 74, .4, 'hatch'], [178, 73, .4, 'estate'], [-203, 2, 1.6, 'pickup']]) { const q = new Kit; q.at(x, x > 120 || x < -120 ? height(x, z) + .1 : 0, z, a, () => car(q, n++ * 5, l)); k.solids.push(...q.solids, ...q.panes); }
   }
   o.add(...meshes(k, { lit: true }).children);
-  for (const n of Object.keys(TREES)) o.add(...many(TREES[n], spots[n]).children);
+  for (const n of Object.keys(TREES)) if(spots[n].length) o.add(...many(TREES[n], spots[n]).children);
   o.add(...many(lampPost, LAMPS).children, ...many(bench, benches).children);
   o.add(...many(q => { q.cyl(.2, .17, .62, '#2f8f8b', 0, .06, 0, 6); q.cyl(.23, .23, .1, '#f8cf5a', 0, .66, 0, 6); }, bins).children, ...many(q => { q.cyl(.12, .15, .42, '#d8503c', 0, 0, 0, 6); q.cyl(.05, .14, .14, '#f0a03c', 0, .42, 0, 6); q.box(.42, .11, .11, '#f0a03c', 0, .22, 0); }, hydrants, { shadow: false }).children, ...many(q => { post(q, .055, .065, .52, '#35525e', 0, 0, 0, 5); q.box(.11, .08, .11, '#fffaf0', 0, .5, 0); }, bollards, { shadow: false }).children);
   return o;
 }
 
 /* ═════════ WATER ═════════ */
-export function water() {
-  const S = 448, H = 300, data = new Uint8Array(S * S);
+const shoreSize=448, shoreRadius=300;
+export function shoreline() {
+  const S = shoreSize, H = shoreRadius, data = new Uint8Array(S * S);
   for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const x = -H + (i + .5) * 2 * H / S, z = -H + (j + .5) * 2 * H / S, city = dCity(x, z); let d = city; if (d > 0 && !(x > X0 && x < X1 && z > Z1)) { const s = inland(x, z); d = Math.min(city, s < -14 ? -s : s > 12 ? -4 : Math.max(-4, -s, (SEA_Y - height(x, z)) / .35)); } else if (z > Z1) d = z - Z1; else d = -4; if (z > 95) d = Math.min(d, breakDist(x, z) - 3.4, Math.hypot(x - 109, z - 161) - 6.6); data[j * S + i] = Math.round(Math.max(0, Math.min(1, (d + 4) / 44)) * 255); }
-  const tex = new T.DataTexture(data, S, S, T.RedFormat); tex.magFilter = tex.minFilter = T.LinearFilter; tex.needsUpdate = true;
+  return data;
+}
+export function water(data=shoreline()) {
+  const H=shoreRadius;
+  const tex = new T.DataTexture(data, shoreSize, shoreSize, T.RedFormat); tex.magFilter = tex.minFilter = T.LinearFilter; tex.needsUpdate = true;
   const U = { uShore: { value: tex }, uT: { value: 0 }, uN: { value: 0 }, cA: { value: new T.Color('#7fdccf') }, cB: { value: new T.Color('#3fa9bd') }, cC: { value: new T.Color('#2b7fa6') } };
   const mat = new T.MeshStandardMaterial({ color: '#ffffff', roughness: .4, metalness: 0, envMapIntensity: .5, transparent: true });
   mat.onBeforeCompile = s => { Object.assign(s.uniforms, U);

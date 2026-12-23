@@ -70,3 +70,52 @@ test('large expansions stay compact with distinct lots and connected roads',asyn
   }
   assert.equal(next.home.size,501);
 });
+
+test('frame pacing follows interaction and returns to ambient rates without drift',async()=>{
+  const {FramePacer}=await import('./pacing.js');
+  for(const hz of [60,90,120,144]){
+    for(const [reading,target] of [[false,30],[true,20]]){
+      const pace=new FramePacer();
+      let draws=0;
+      for(let i=0;i<hz*10;i++) if(pace.due(i*1000/hz,false,reading,false)) draws++;
+      assert.equal(draws,target*10);
+      assert.equal(pace.due(10001,true,reading,true),true);
+      assert.equal(pace.due(10002,false,reading,true),false);
+      pace.wake(10003);
+      assert.equal(pace.due(10004,false,reading,true),true);
+      assert.equal(pace.due(10300,false,reading,true),false);
+    }
+  }
+});
+
+test('spatial picking retains every intersected building bound', async()=>{
+  const {Box3,Ray,Vector3}=await import('three');
+  const {buildingIndex}=await import('./spatial.js');
+  const buildings=city.buildings.map(b=>({...b,box:new Box3().setFromCenterAndSize(
+    new Vector3(b.x,9,b.z),new Vector3(b.size,18,b.size))}));
+  const search=buildingIndex(buildings);
+  for(const b of buildings){
+    const origin=new Vector3(90,150,100);
+    const ray=new Ray(origin,b.box.getCenter(new Vector3()).sub(origin).normalize());
+    const hits=buildings.filter(o=>ray.intersectsBox(o.box));
+    assert.deepEqual(search(ray).map(o=>o.id).sort(),hits.map(o=>o.id).sort());
+  }
+});
+
+test('nearby traffic gives the same right of way as an exhaustive search',async()=>{
+  const {TrafficIndex}=await import('./spatial.js');
+  const cars=Array.from({length:150},(_,i)=>({
+    pos:{x:i%19-9,z:i%7-3},hx:Math.cos(i),hz:Math.sin(i)
+  }));
+  const index=new TrafficIndex();
+  for(let t=0;t<6;t++){
+    index.update(cars);
+    const expected=cars.map((c,i)=>cars.some((o,j)=>{
+      const x=o.pos.x-c.pos.x,z=o.pos.z-c.pos.z,ahead=x*c.hx+z*c.hz;
+      return i!==j && ahead>=0 && ahead<=5.4 && Math.abs(x*c.hz-z*c.hx)<=1 &&
+        o.hx*c.hx+o.hz*c.hz>=.5 && (ahead>.05||j<i);
+    }));
+    assert.deepEqual(cars.map(c=>c.hold),expected);
+    for(const c of cars){ c.pos.x+=c.hx; c.pos.z+=c.hz; }
+  }
+});

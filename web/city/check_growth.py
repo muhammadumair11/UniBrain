@@ -61,15 +61,18 @@ with sync_playwright() as p:
     page.wait_for_timeout(1400)
     page.screenshot(path=Path(tempfile.gettempdir()) / "island-growth-synthetic.png")
     page.click("#news")
-    page.locator(".sourceRead summary").first.click()
+    page.locator(".sourceRead .readerOpen").first.click()
+    page.locator("#reader[open]").wait_for()
     page.get_by_text("Version 2", exact=True).wait_for()
     graph["records"][8]["title"] = "Changed studio"
     graph["version"] = "3"
     page.get_by_text("Version 3", exact=True).wait_for()
+    assert page.locator("#reader").evaluate("d=>d.open")
     graph["records"].pop(8)
     graph["links"] = []
     change(4, 31)
     assert "Changed studio" not in page.inner_text("body")
+    assert not page.locator("#reader").evaluate("d=>d.open")
     graph["records"].clear()
     change(5, 0)
     assert not errors

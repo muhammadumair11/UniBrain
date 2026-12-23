@@ -184,6 +184,7 @@ def handler(root: Path, token: str, authority: str) -> type[BaseHTTPRequestHandl
             media_type: str = "text/plain",
             *,
             disposition: str | None = None,
+            city: bool = False,
         ) -> None:
             payload = body.encode("utf-8") if isinstance(body, str) else body
             self.send_response(status)
@@ -195,11 +196,12 @@ def handler(root: Path, token: str, authority: str) -> type[BaseHTTPRequestHandl
             self.send_header("Cache-Control", "no-store")
             self.send_header("Referrer-Policy", "no-referrer")
             self.send_header("X-Content-Type-Options", "nosniff")
+            worker_policy = "worker-src blob:; " if city else ""
             self.send_header(
                 "Content-Security-Policy",
                 "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; "
                 "font-src data:; img-src data:; connect-src 'self'; "
-                "base-uri 'none'; frame-ancestors 'none'",
+                "base-uri 'none'; frame-ancestors 'none'; " + worker_policy,
             )
             self.end_headers()
             self.wfile.write(payload)
@@ -228,7 +230,7 @@ def handler(root: Path, token: str, authority: str) -> type[BaseHTTPRequestHandl
 
         def read_view(self, view: str, args: dict[str, list[str]], session: Session) -> None:
             status, body, media, disposition = _view_response(root, view, args, session)
-            self.reply(status, body, media, disposition=disposition)
+            self.reply(status, body, media, disposition=disposition, city=view == "/city")
 
         def log_message(self, format: str, *args: object) -> None:
             pass

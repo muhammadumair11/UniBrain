@@ -1,10 +1,14 @@
-import {directory,reader} from './reader.js';
+import {buildingIndex, TrafficIndex} from './spatial.js';
+import {crowd} from './crowd.js';
+import {FramePacer} from './pacing.js';
+import {directory, reader, readingPath, refreshReader, closeReader} from './reader.js';
 import * as T from 'three';
 import {MapControls} from 'three/addons/controls/MapControls.js';
 import {Kit, rng} from './kit.js';
 import {stage, solid, glass, glassLit} from './light.js';
 import * as L from './layout.js';
-import {plan} from './plan.js';
+import {prepareCity,inflate} from './planner.js';
+import {unpack,unpackScene} from './geometry.js';
 
 import * as Rooms from './rooms.js';
 import {thing, drawer, figure, types} from './things.js';
@@ -12,8 +16,18 @@ import * as Sc from './scenery.js';
 import {kinds as kA} from './ext-a.js';
 import {kinds as kB} from './ext-b.js';
 const KINDS = {...kA, ...kB}, $ = i => document.getElementById(i), H = T.MathUtils, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), UP = V(0, 1, 0);
+async function loadShoreline() {
+  if(typeof DecompressionStream==='undefined') return Sc.shoreline();
+  return new Uint8Array(await inflate(__SHORE__));
+}
+
 export async function start(initial) {
-let P=plan(initial);
+const ready=prepareCity(initial);
+const waterData=loadShoreline();
+const pacing = new FramePacer();
+const wake = () => pacing.wake(performance.now());
+let overlayDirty = true;
+let labelsDirty = true;
 const params = new URLSearchParams(location.search), calm = params.has('still') || matchMedia('(prefers-reduced-motion:reduce)').matches;
 const breathe = () => new Promise(r => setTimeout(r));
 await breathe();
@@ -27,22 +41,32 @@ const U = { value: 0 };
 for (const m of [solid, glass, glassLit]) m.onBeforeCompile = s => { s.uniforms.uDim = U; s.fragmentShader = s.fragmentShader.replace('void main() {', 'uniform float uDim;\nvoid main() {').replace('#include <dithering_fragment>', '#include <dithering_fragment>\nfloat lum = dot(gl_FragColor.rgb, vec3(.3,.55,.15)); gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(.03,.075,.2) + vec3(.09,.2,.42) * lum, uDim);'); };
 // city windows: each pane carries its own share of night light
 const cityGlass = glassLit.clone(); cityGlass.onBeforeCompile = s => { glass.onBeforeCompile(s); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float glow; varying float vGlow;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = glow;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vGlow;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= vGlow;'); };
-const gw = rng(23), shine = (k, lit) => k.panes.forEach(p => p.setAttribute('glow', new T.BufferAttribute(new Float32Array(p.attributes.position.count).fill(lit ? 1 : gw() < .34 ? .3 : 0), 1)));
 const S2 = new T.Scene; S2.environment = S.environment; S2.environmentIntensity = .5; S2.add(new T.HemisphereLight('#e6f0ff', '#c49a78', 1.15)); const sun2 = new T.DirectionalLight('#ffe2b4', 2.5); sun2.castShadow = true; sun2.shadow.mapSize.set(3072, 3072); sun2.shadow.bias = -.0005; sun2.shadow.normalBias = .04; sun2.shadow.radius = 2; S2.add(sun2, sun2.target);
-const draw = (k, m = { s: solidUp, g: glassUp }, shadow = true) => { const g = new T.Group, { solid: s, glass: p } = k.build(); if (s) { const o = new T.Mesh(s, m.s); o.castShadow = o.receiveShadow = shadow; g.add(o); } if (p) { const o = new T.Mesh(p, m.g); o.receiveShadow = shadow; g.add(o); } return g; };
+const draw = (k, m, shadow) => renderParts(k.build(),m,shadow);
+const renderParts = ({solid:s,glass:p}, m={s:solidUp,g:glassUp}, shadow=true) => { const g = new T.Group; if (s) { const o = new T.Mesh(s, m.s); o.castShadow = o.receiveShadow = shadow; g.add(o); } if (p) { const o = new T.Mesh(p, m.g); o.receiveShadow = shadow; g.add(o); } return g; };
 
 // ---------- the city ----------
 const countryside=new T.Group();
 const outerGlow=Sc.lampGlow([],0,true);
-countryside.add(Sc.land(), Sc.streetLife([],0,true),outerGlow.group);
-S.add(countryside,Sc.parks()); await breathe();
+const sea = Sc.water(await waterData), sky = Sc.clouds();
+let P=await ready;
+countryside.add(unpackScene(P.landscape),outerGlow.group);
+// These objects only change when a new grid replaces them. The countryside
+// group itself stays mutable so the shoreline follows the grid.
+function fixed(group) {
+  group.traverse(o=>{o.updateMatrix(); o.matrixAutoUpdate=false;});
+  return group;
+}
+S.matrixAutoUpdate = S2.matrixAutoUpdate = false;
+S.add(countryside,fixed(unpackScene(P.parks)));
+delete P.landscape; delete P.parks;
+await breathe();
 const dimmable = m => { if (!m) return; const was = m.onBeforeCompile; m.onBeforeCompile = (s, R) => { was.call(m, s, R); s.uniforms.uDim = U; s.fragmentShader = s.fragmentShader.replace('void main() {', 'uniform float uDim;\nvoid main() {').replace('#include <dithering_fragment>', '#include <dithering_fragment>\nfloat lumD = dot(gl_FragColor.rgb, vec3(.3,.55,.15)); gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(.03,.08,.22) + vec3(.03,.09,.2) * lumD, uDim);'); }; m.needsUpdate = true; };
-const sea = Sc.water(), sky = Sc.clouds();
 countryside.add(sea.mesh);
 S.add(sky.group);
 let streets,glow,streetKey;
-function updateStreets({growth},dusk) {
-  const key=growth.grid.map(b=>b.code).join('');
+function updateStreets(city,dusk) {
+  const {growth,streetKey:key}=city;
   if(streetKey===key) return;
   if(streets) {
     release(streets);
@@ -50,11 +74,13 @@ function updateStreets({growth},dusk) {
   }
   streetKey=key;
   countryside.scale.set(growth.scale,1,growth.scale);
+  fixed(countryside);
   glow=Sc.lampGlow(growth.grid,growth.rings);
   glow.setNight(dusk);
   streets=new T.Group();
-  streets.add(Sc.citySurface(growth),Sc.streetLife(growth.grid,growth.rings),glow.group);
-  S.add(streets);
+  streets.add(unpackScene(city.streets),glow.group);
+  delete city.streets;
+  S.add(fixed(streets));
 }
 updateStreets(P,0);
  sea.mesh.traverse(o => dimmable(o.material));
@@ -64,34 +90,32 @@ function release(group) {
 }
 async function construct(P, previous) {
 const old = new Map(previous?.buildings.map(b=>[b.id,b]));
-for(const b of P.buildings) b.modelKey=JSON.stringify([b.x,b.z,b.kind,b.spec,b.lit]);
-if(previous && P.buildings.length===old.size &&
-   P.buildings.every(b=>old.get(b.id)?.modelKey===b.modelKey)) {
+if(!P.grounds) {
   for (const b of P.buildings) {
     const {body,box,top,up,lift,make}=old.get(b.id);
     Object.assign(b,{body,box,top,up,lift,make});
   }
   return null;
 }
-const grounds = new Kit, outline = [];
+const outline = [];
 
 
 for (const [i, b] of P.buildings.entries()) {
-  const m = b.make = KINDS[b.kind](b.spec), n = b.spec.floors, k = new Kit; b.lift = m.lift || 0;
-  grounds.at(b.x, 0, b.z, b.ry, k => m.base?.(k));
+  const m=b.make=KINDS[b.kind](b.spec), n=b.spec.floors;
   const prior=old.get(b.id);
   if(prior?.modelKey===b.modelKey) {
     Object.assign(b,{body:prior.body,box:prior.box,top:prior.top,up:prior.up});
   } else {
-  k.at(b.x, 0, b.z, b.ry, k => { for (let f = 0; f < n; f++) k.at(0, b.lift + f * m.floorH, 0, 0, k => m.level(k, f, n)); k.at(0, b.lift + n * m.floorH, 0, 0, k => m.roof(k, n)); });
-  shine(k, b.lit); b.body = draw(k, { s: solid, g: cityGlass }); b.body.children.forEach(m => m.userData.keep = true); b.box = new T.Box3().setFromObject(b.body); b.top = b.box.max.y; b.up = 0;
+  const [solidMesh,glassMesh]=b.geometry;
+  b.body=renderParts({solid:unpack(solidMesh),glass:unpack(glassMesh)}, {s:solid,g:cityGlass});
+  delete b.geometry;
+  b.body.children.forEach(m => {m.userData.keep = true; m.matrixAutoUpdate=false;}); b.box = new T.Box3().setFromObject(b.body); b.top = b.box.max.y; b.up = 0;
   }
   const { min: a, max: c } = b.box, e = [[a.x, a.z], [c.x, a.z], [c.x, c.z], [a.x, c.z]], y0 = b.lift, y1 = b.lift + n * m.floorH; e.forEach(([x, z], j) => { const [u, w] = e[(j + 1) % 4]; outline.push(x, y0, z, x, y1, z, x, y1, z, u, y1, w, x, y0, z, u, y0, w); });
   if (i % 18 === 17) { if(!previous) $('wait').textContent = `Raising buildings, ${i + 1} of ${P.buildings.length}…`; await breathe(); }
 }
-const gr = rng(11), leaf = ['#6fae55', '#8cc063', '#4f9a63', '#f0a3b4', '#e8b04a'];
-for (const l of P.growth.grid.filter(b => L.SMALL.has(b.code)).flatMap(L.lots)) if (!P.buildings.some(b => b.x === l.x && b.z === l.z)) grounds.at(l.x, 0, l.z, l.ry, k => { k.box(8.4, .16, 8.4, '#9cc870'); k.box(1.3, .2, 8.4, '#ecd9b2'); k.box(8.4, .2, 1.3, '#ecd9b2'); k.cyl(1.5, 1.6, .24, '#ecd9b2', 0, 0, 0, 16); k.cyl(.7, .8, .8, '#d8d6d0', 0, .2, 0, 10); for (const [x, z] of [[-2.7, -2.7], [2.7, -2.7], [-2.7, 2.7], [2.7, 2.7]]) { const h = 1 + gr() * .8, s = .95 + gr() * .5; k.cyl(.14, .18, h, '#7a4a30', x, .1, z, 6); k.ball(s, gr.pick(leaf), x, h, z, 1, 1.15, 1, 8); for (let i = 0; i < 4; i++) k.ball(.2, gr.pick(['#ffcf4d', '#ee8fa0', '#ffffff', '#e07b4c']), x + (gr() - .5) * 2.4, .16, z + (gr() - .5) * 2.4, 1, 1, 1, 6); } });
-const base=draw(grounds, { s: solid, g: glass });
+const base=fixed(unpackScene(P.grounds));
+delete P.grounds;
 const wire = new T.LineSegments(new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(outline, 3)), new T.LineBasicMaterial({ color: '#4fb4ff', transparent: true, opacity: 0, depthWrite: false })); wire.visible = false;
 return {base,wire};
 }
@@ -100,9 +124,13 @@ S.add(base,wire,...P.buildings.map(b=>b.body));
 
 // ---------- traffic: each car drives one real link; each pedestrian is one real person ----------
 let cars=[],walkers=[],trips=[],N_CARS=0;
+let pedestrians, candidates;
+const lanes=new TrafficIndex();
+const multiDraw=R.extensions.has('WEBGL_multi_draw');
 const path = (a, b) => { const p = L.route(a, b, P.growth.rings).slice(1, -1), out = []; for (let i = 1; i < p.length; i++) { const [x, z] = p[i-1], [u, w] = p[i], d = Math.hypot(u - x, w - z); if (d > .1) out.push({ x, z, dx: (u - x) / d, dz: (w - z) / d, d }); } return { legs: out, len: out.reduce((s, l) => s + l.d, 0) }; };
 const carKinds = Array.from({ length: 8 }, (_, i) => { const k = new Kit; Sc.car(k, i + 1); const { solid: s, glass: g } = k.build(), n = 10, a = new T.InstancedMesh(s, solid, n), b = g && new T.InstancedMesh(g, glassLit, n); a.frustumCulled = false; S.add(a); if (b) { b.frustumCulled = false; S.add(b); } return { a, b, n: 0 }; });
 function traffic() {
+  candidates=buildingIndex(P.buildings);
 const R1=rng(5),looks=8;
 N_CARS=Math.min(80,P.trips.length);
 trips=P.trips.map(t=>[R1(),t]).sort((a,b)=>a[0]-b[0]).map(t=>t[1]);
@@ -112,17 +140,28 @@ for(const k of carKinds) k.n=0;
 for (let i = 0; i < N_CARS; i++) { const k = carKinds[i % looks], c = { k, i: k.n++, trip: trips[i], next: i + N_CARS, v: 5 + R1() * 3, pos: V() }; c.path = path(c.trip.a, c.trip.b); c.s = positions.get(JSON.stringify([c.trip.a.id,c.trip.b.id])) ?? R1() * c.path.len; cars.push(c); }
 for (const k of carKinds) { k.a.count = k.n; if (k.b) k.b.count = k.n; }
 const people=new Map(walkers.map(w=>[w.b.id,w]));
+const earlier=walkers;
 walkers = P.buildings.filter(b => b.type === 'person' && b.rec).map((b, i) => { const prior=people.get(b.id);
 if(prior && prior.b.modelKey===b.modelKey) {people.delete(b.id);prior.b=b;return prior;}
-const k = new Kit; figure(k, { seed: b.seed, pose: 'walk', status: b.status }); const g = draw(k, { s: solid, g: glass }, false), c = P.growth.grid.reduce((m, q) => Math.hypot(q.x - b.x, q.z - b.z) < Math.hypot(m.x - b.x, m.z - b.z) ? q : m); S.add(g); return { b, g, c, s: R1() * 80, v: (.7 + R1() * .5) * (i % 2 ? 1 : -1) }; });
+const k = new Kit; figure(k, { seed: b.seed, pose: 'walk', status: b.status }); const g = draw(k, { s: solid, g: glass }, false), c = {
+  x:(Math.floor(b.x/L.PITCH)+.5)*L.PITCH,
+  z:(Math.floor(b.z/L.PITCH)+.5)*L.PITCH
+};
+return { b, g, c, s: R1() * 80, v: (.7 + R1() * .5) * (i % 2 ? 1 : -1) }; });
 
+if(!pedestrians || earlier.length!==walkers.length || walkers.some((w,i)=>earlier[i]!==w)) {
+  pedestrians?.dispose();
+  pedestrians=crowd(walkers,multiDraw);
+  S.add(pedestrians.group);
+}
 for(const w of people.values()) release(w.g);
 }
 traffic();
 const dummy = new T.Object3D; dummy.rotation.order = 'YXZ';
-function drive(dt) { for (const c of cars) { c.hold = false; if (c.hx !== undefined) for (const o of cars) { if (o === c || o.hx === undefined) continue; const x = o.pos.x - c.pos.x, z = o.pos.z - c.pos.z, ahead = x * c.hx + z * c.hz; if (ahead < 0 || ahead > 5.4 || Math.abs(x * c.hz - z * c.hx) > 1 || o.hx * c.hx + o.hz * c.hz < .5) continue; if (ahead > .05 || cars.indexOf(o) < cars.indexOf(c)) { c.hold = true; break; } } }
+function drive(dt) {
+  lanes.update(cars);
   for (const c of cars) { c.go = (c.go ?? 1) + ((c.hold ? 0 : 1) - (c.go ?? 1)) * Math.min(1, dt * 5); c.s += c.v * dt * c.go; if (c.s >= c.path.len) { c.trip = trips[c.next % trips.length]; c.next += N_CARS; c.path = path(c.trip.a, c.trip.b); c.s = 0; } let s = c.s, l = c.path.legs[0], j = 0; while (l && s > l.d && j < c.path.legs.length - 1) { s -= l.d; l = c.path.legs[++j]; } if (!l) continue; s = Math.min(s, l.d); const nx = c.path.legs[j + 1], pv = c.path.legs[j - 1]; let dx = l.dx, dz = l.dz; const turn = (o, t) => { dx = l.dx * (1 - t) + o.dx * t; dz = l.dz * (1 - t) + o.dz * t; }; if (nx && l.d - s < 2) turn(nx, .5 * (1 - (l.d - s) / 2)); if (pv && s < 2) turn(pv, .5 * (1 - s / 2)); const q = Math.hypot(dx, dz) || 1, side = 1.15, big = Math.min(1, c.s / 2, (c.path.len - c.s) / 2); dummy.position.set(l.x + l.dx * s - dz / q * side, -.12, l.z + l.dz * s + dx / q * side); dummy.rotation.y = Math.atan2(dx, dz); dummy.scale.setScalar(Math.max(.001, big)); dummy.updateMatrix(); c.pos.copy(dummy.position); c.hx = dx / q; c.hz = dz / q; c.big = big; c.k.a.setMatrixAt(c.i, dummy.matrix); c.k.b?.setMatrixAt(c.i, dummy.matrix); } for (const k of carKinds) { k.a.instanceMatrix.needsUpdate = true; if (k.b) k.b.instanceMatrix.needsUpdate = true; } }
-function walk(dt, t) { const E = 10.6, side = 2 * E; for (const w of walkers) { w.s = (w.s + w.v * dt + 8 * side) % (4 * side); const e = w.s / side | 0, f = w.s % side - E, [x, z, a] = [[f, E, 1], [E, -f, 2], [-f, -E, 3], [-E, f, 0]][e]; w.g.position.set(w.c.x + x, Math.abs(Math.sin(t * 6 + w.s)) * .07, w.c.z + z); w.g.rotation.y = a * Math.PI / 2 + (w.v < 0 ? Math.PI : 0); } }
+function walk(dt, t) { const E = 10.6, side = 2 * E; for (const w of walkers) { w.s = (w.s + w.v * dt + 8 * side) % (4 * side); const e = w.s / side | 0, f = w.s % side - E, [x, z, a] = [[f, E, 1], [E, -f, 2], [-f, -E, 3], [-E, f, 0]][e]; w.g.position.set(w.c.x + x, Math.abs(Math.sin(t * 6 + w.s)) * .07, w.c.z + z); w.g.rotation.y = a * Math.PI / 2 + (w.v < 0 ? Math.PI : 0); }  pedestrians.sync(); }
 
 // ---------- camera ----------
 const cam = new T.PerspectiveCamera(24, 1, 2, 2200), ctl = new MapControls(cam, R.domElement); Object.assign(ctl, { enableDamping: true, dampingFactor: .09, zoomToCursor: true, minDistance: 34, maxDistance: 620, minPolarAngle: .35, maxPolarAngle: 1.25, rotateSpeed: .5 });
@@ -132,7 +171,7 @@ const place = v => { ctl.target.copy(v.t); cam.position.setFromSphericalCoords(v
 const setMode = m => { document.body.classList.remove('city', 'open', 'route'); document.body.classList.add(m); };
 const ease = k => k < .5 ? 4 * k ** 3 : 1 - (2 - 2 * k) ** 3 / 2, out = k => 1 - (1 - k) ** 3, back = k => { const c = 1.35; return 1 + (c + 1) * (k - 1) ** 3 + c * (k - 1) ** 2; };
 const turnTo = (from, to) => from + ((to - from + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
-function go(v, ms = 1300) { ctl.enableDamping = false; ctl.update(); ctl.enableDamping = true; v = { ...view(), ...v }; v.d = Math.min(v.d, ctl.maxDistance); const a = view(); v.az = turnTo(a.az, v.az); if (calm) { place(v); fly = null; return; } fly = { a, b: v, s: performance.now(), ms }; }
+function go(v, ms = 1300) { wake(); ctl.enableDamping = false; ctl.update(); ctl.enableDamping = true; v = { ...view(), ...v }; v.d = Math.min(v.d, ctl.maxDistance); const a = view(); v.az = turnTo(a.az, v.az); if (calm) { place(v); fly = null; return; } fly = { a, b: v, s: performance.now(), ms }; }
 const AZ = .72, wide = () => W > 760, room = () => { const on = mode === 'open', w = W - (on && wide() ? 372 : 0), top = 70, end = on && !wide() ? Hh * .56 - 8 : Hh - (mode === 'route' ? 74 : 10); return { w, h: end - top, cx: w / 2, cy: (top + end) / 2 }; };
 const fit = (w, h) => { const r = room(), t = Math.tan(H.degToRad(12)); return Math.max(h * Hh / r.h, w * Hh / r.w) / 2 / t; };
 /** closest view that keeps every point inside the free part of the screen */
@@ -157,7 +196,7 @@ const overview = () => P.growth.rings ? expandedView() : W / Hh > 1.15 ? { t: V(
 let atHome = true;
 function size() { W = innerWidth; Hh = innerHeight; R.setSize(W, Hh, false); cam.aspect = W / Hh; cam.updateProjectionMatrix(); const m = mode; mode = 'city'; ctl.maxDistance = Math.max(620, overview().d * 1.08); mode = m; } size();
 if (matchMedia('(pointer:coarse)').matches) $('how').textContent = 'Tap a building to open it. Drag to move, pinch to zoom, twist to turn.';
-addEventListener('resize', () => { size(); if (mode === 'city') { if (atHome) { fly = null; place(overview()); } } else if (open) { open.all = frameAll(open.pts, open.az, open.el, 40); focus(open.floor, true); } tags.forEach(t => t.w = 0); });
+addEventListener('resize', () => { size(); if (mode === 'city') { if (atHome) { fly = null; place(overview()); } } else if (open) { open.all = frameAll(open.pts, open.az, open.el, 40); focus(open.floor, true); } labelsDirty = true; tags.forEach(t => t.w = t.h = 0); });
 ctl.addEventListener('start', () => { atHome = false; }); R.domElement.addEventListener('wheel', () => { atHome = false; if (mode === 'city') fly = null; }, { passive: true });
 
 // ---------- tweens ----------
@@ -170,6 +209,7 @@ const levelOf = r => r.confidence ?? r.probability ?? (r.intensity ? r.intensity
 const ROLES = ['archiv', 'research', 'plan', 'coach', 'crit', 'guard'], seedOf = r => r.type === 'person' ? P.home.get(r.id)?.b.seed ?? 1 : r.type === 'role' ? 1 + Math.max(0, ROLES.findIndex(x => (r.id + r.title).toLowerCase().includes(x))) : [...r.id].reduce((s, c) => s * 31 + c.charCodeAt(0) >>> 0, 7) % 9973 + 1;
 const drawerGeo = Object.create(null); const drawerOf = s => drawerGeo[s] ??= (() => { const k = new Kit; drawer(k, { seed: 3, status: s }); return k.build().solid; })();
 function lift(b, floor = -1, id = null) {
+  overlayDirty = true;
   close(true); clearWay(); $('panel').hidden = false; mode = 'open'; setMode('open'); hover(null); dimTo = 1;
   const m = b.make, n = b.floors.length, g = new T.Group; S2.add(g); b.body.visible = false; R.shadowMap.needsUpdate = true;
   // the four quarter-turns: rooms always turn their two open sides to the viewer
@@ -224,6 +264,7 @@ function close(quick) {
   tween(640, e => { const o = Math.min(1, e * 2.4); fadeS.opacity = fadeG.opacity = f0 + (1 - f0) * o; me.rooms.forEach((r, i) => { r.r.position.lerpVectors(from[i], at(r.i), e); r.inside.scale.setScalar(Math.max(.01, 1 - .4 * o)); if (o === 1) r.inside.visible = false; }); me.roof.position.lerpVectors(rf, at(n), e); me.mini.scale.setScalar(Math.max(.001, ms * (1 - o))); }, { done: me.finish });
 }
 function focus(i, keep) {
+  overlayDirty = true;
   if (!open) return; const me = open; me.goal = null; if (i >= me.rooms.length) i = -1; me.floor = i; if (!keep) { me.sel = null; mark(null); }
   if (i < 0) go(me.all, 1500); else { const r = me.rooms[i]; go({ t: r.end.clone().add(V(0, 1, 0)), d: Math.max(30, fit((r.w + r.d) * .8, (r.w + r.d) * .47 + 4)), az: me.az, el: .66 }); }
   if (i < 0 && !calm && performance.now() - me.born < 200) { $('signs').replaceChildren(); tags = []; setTimeout(() => open === me && me.floor < 0 && signs(), 1650); } else signs();
@@ -233,8 +274,8 @@ function select(it) { if (!open || !open.rooms.includes(it.room)) return; const 
 
 // ---------- highlight inside rooms ----------
 const halo = new T.Mesh(new T.RingGeometry(.95, 1.2, 40).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#ffc93c', transparent: true, opacity: .95, depthWrite: false })); halo.visible = false;
-let marked = null, hot = null; const raise = (it, on) => { if (!it) return; if (it.mesh) pullOut(it, on ? 1 : 0); else it.g.position.y = it.y + (on ? .22 : 0); };
-const YEL = new T.Color('#ffb400'), WHI = new T.Color('#ffffff'), tint = (it, c) => { if (it?.mesh) { it.mesh.setColorAt(it.j, c); it.mesh.instanceColor.needsUpdate = true; it.mesh.material.needsUpdate = true; } };
+let marked = null, hot = null; const raise = (it, on) => { if (!it) return; overlayDirty=true; if (it.mesh) pullOut(it, on ? 1 : 0); else it.g.position.y = it.y + (on ? .22 : 0); };
+const YEL = new T.Color('#ffb400'), WHI = new T.Color('#ffffff'), tint = (it, c) => { if (it?.mesh) { it.mesh.setColorAt(it.j, c); it.mesh.instanceColor.needsUpdate = true; } };
 function mark(it) { if (marked !== it) { tint(marked, WHI); tint(it, YEL); } if (marked && marked !== it) raise(marked, false); marked = it; halo.visible = !!(it && !it.mesh); if (it) { raise(it, true); if (it.g) { it.g.parent.add(halo); halo.position.set(it.g.position.x, it.y + .06, it.g.position.z); halo.scale.setScalar(it.g.scale.x); } } }
 function hoverItem(it) { if (it === hot) return; if (hot && hot !== marked) raise(hot, false); hot = it; if (it) raise(it, true); label(it ? itemPos(it) : null, it?.r.title); }
 const itemPos = it => it.mesh ? it.mesh.parent.localToWorld(V(it.p.x, it.p.y + .5, it.p.z)) : it.g.parent.localToWorld(V(it.g.position.x, it.y + it.h + .5, it.g.position.z));
@@ -249,11 +290,12 @@ const ribbons = new T.Group; S2.add(ribbons); let way = null;
 const flow = c => new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { c: { value: new T.Color(c) }, t: { value: 0 }, k: { value: calm ? 1 : 0 } }, vertexShader: 'attribute float s;attribute float e;varying float vs;varying float ve;void main(){vs=s;ve=e;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform vec3 c;uniform float t;uniform float k;varying float vs;varying float ve;void main(){if(vs>k)discard;float a=smoothstep(1.,.6,abs(ve));float p=smoothstep(.7,1.,fract(vs*6.-t*.45));gl_FragColor=vec4(mix(c,vec3(1.),p*.75),a);\n#include <colorspace_fragment>\n}' });
 function ribbon(a, b, width, color, y) { const p = L.route(a, b, P.growth.rings), len = p.reduce((s, q, i) => i ? s + Math.hypot(q[0] - p[i-1][0], q[1] - p[i-1][1]) : 0, 0), v = [], s = [], e = []; let at = 0; for (let i = 1; i < p.length; i++) { const [x, z] = p[i-1], [u, w] = p[i], d = Math.hypot(u - x, w - z) || 1, dx = (u - x) / d, dz = (w - z) / d, n = width / 2, c = [[x - dx * n, z - dz * n], [u + dx * n, w + dz * n]], f = at / len, g = (at + d) / len, A = [c[0][0] - dz * n, y, c[0][1] + dx * n], B = [c[0][0] + dz * n, y, c[0][1] - dx * n], C = [c[1][0] - dz * n, y, c[1][1] + dx * n], D = [c[1][0] + dz * n, y, c[1][1] - dx * n]; v.push(...A, ...C, ...B, ...B, ...C, ...D); s.push(f, g, f, f, g, g); e.push(-1, -1, 1, 1, -1, 1); at += d; } const g = new T.BufferGeometry; g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.setAttribute('s', new T.Float32BufferAttribute(s, 1)); g.setAttribute('e', new T.Float32BufferAttribute(e, 1)); const m = new T.Mesh(g, flow(color)); m.material.side = T.DoubleSide; m.frustumCulled = false; ribbons.add(m); tween(1100, k => m.material.uniforms.k.value = k * 1.001); return m; }
 const glowUp = (b, on) => b.body.children.forEach((m, i) => { m.material = on ? (i ? litUp : solidUp) : i ? cityGlass : solid; });
-function clearWay() { if (!way) return; ribbons.children.slice().forEach(m => { m.geometry.dispose(); m.material.dispose(); ribbons.remove(m); }); [way.from, ...way.stops.map(s => s.b)].forEach(b => { glowUp(b, false); S.add(b.body); }); way = null; $('route').hidden = true; }
+function clearWay() { if (!way) return; R.shadowMap.needsUpdate = true; ribbons.children.slice().forEach(m => { m.geometry.dispose(); m.material.dispose(); ribbons.remove(m); }); [way.from, ...way.stops.map(s => s.b)].forEach(b => { glowUp(b, false); S.add(b.body); }); way = null; $('route').hidden = true; }
 function showWay(from, recs, at = 0) {
   const stops = []; for (const r of recs) { const h = P.home.get(r.id); if (!h || h.b === from) continue; const s = stops.find(s => s.b === h.b); s ? s.recs.push(r) : stops.push({ r, recs: [r], ...h }); } if (!stops.length) return;
   for (const s of stops) { s.name = s.recs.length === 1 ? s.r.title : `${s.b.title} (${s.recs.length})`; }
   remember(); close(true); clearWay(); mode = 'route'; setMode('route'); dimTo = 1; $('panel').hidden = true;
+  R.shadowMap.needsUpdate = overlayDirty = true;
   way = { from, stops, at }; [from, ...stops.map(s => s.b)].forEach(b => { glowUp(b, true); S2.add(b.body); }); stops.forEach(s => ribbon(from, s.b, .8, '#38d6ea', .25)); stepWay(at);
   const box = new T.Box3; [from, ...stops.map(s => s.b)].forEach(b => box.union(b.box)); const c = box.getCenter(V()), s = box.getSize(V()), r = Math.hypot(s.x, s.z); c.y = 0; sun2.target.position.copy(c); sun2.position.copy(c).add(V(-80, 88, 62)); Object.assign(sun2.shadow.camera, { left: -150, right: 150, top: 150, bottom: -150, near: 1, far: 420 }); sun2.shadow.camera.updateProjectionMatrix();
   go({ t: c, d: Math.min(fit(262, 178) * 1.05, Math.max(120, fit(r * 1.02 + 24, r * .62 + 44))), az: view().az, el: .68 }, 1500);
@@ -280,13 +322,20 @@ function details(r) { const d = document.createElement('dl'), row = (k, v) => { 
   if (r.type === 'source') { row('Kind', cap(r.kind)); row('By', r.author); row('Year', r.year); } if (r.type === 'claim') row('How sure', r.confidence == null ? 'You have not said' : Math.round(r.confidence * 100) + '%'); if (r.type === 'prediction') { if(r.probability != null)row('Chance', Math.round(r.probability * 100) + '%'); row('Check on', date(r.resolveBy)); row('Outcome', r.outcome == null ? '' : { true: 'It happened', false: 'It did not happen' }[String(r.outcome)] || cap(String(r.outcome))); }
   if (r.type === 'decision') { row('Chosen', r.choice); row('Because', r.reason); row('Look again', date(r.reviewOn)); } if (r.type === 'opportunity') { row('Offered by', r.provider); row('Deadline', date(r.deadline)); row('Stage', r.stage && r.stage !== r.status ? cap(r.stage) : ''); } if (r.type === 'arising') { row('Feeling', cap(r.status)); row('Strength', r.intensity && `${r.intensity} of 5`); } if (r.type === 'journal') row('Energy', r.energy && `${r.energy} of 5`);
   row('Due', date(r.due)); row('Finished', date(r.completedOn)); if (r.type === 'task') row('Reason', r.reason); row('Standard', r.standard); row('Review', r.review); if (!['person', 'source', 'area', 'value', 'role', 'rule'].includes(r.type)) row(r.type === 'fact' ? 'Noted' : 'Record date', date(r.date)); return d.children.length ? d : ''; }
+const resolveRecord = name => {
+  const key = String(name || '').trim().toLowerCase();
+  if (!key) return null;
+  return P.records.find(r =>
+    r.title.toLowerCase() === key || r.path.toLowerCase() === key ||
+    r.path.toLowerCase() === key + '.md') || null;
+};
 function panel() {
   const p = $('panel'), me = open, had = p.contains(document.activeElement); p.hidden = !me; if (!me) return; const b = me.b, r = b.rec; p.replaceChildren(); if (had) queueMicrotask(() => p.querySelector('.back')?.focus()); p.scrollTop = 0; const add = (...x) => p.append(...x.filter(Boolean));
   if (trail.length) add(btn('‹ Back to ' + trail.at(-1).title, goBack, 'back trail'));
   const kind = r ? `${kindName(r.type)}${QUIET.includes(r.type) ? '' : r.status ? ', ' + state(r).toLowerCase() : ''}` : '';
-  if (me.sel) { const x = me.sel.r, h = P.home.get(x.id), more = P.linked(x.id).map(i => P.byId.get(i)).filter(y => y.id !== r?.id); add(btn('‹ ' + me.rooms[me.floor].f.name, () => focus(me.floor), 'back'), txt('div', x.type === 'fact' && P.byId.get(x.parent)?.type === 'decision' ? 'Option' : kindName(x.type), 'what'), txt('h2', x.title), x.text && txt('p', x.text), details(x),reader(x,openRecord)); const a = txt('div', '', 'acts'); if (h && h.b !== b) a.append(btn('Go to its building', () => showWay(b, [x]), 'pill')); if (a.children.length) add(a); if (me.sel.mesh) add(txt('p', 'Filed in a drawer, because this floor is full.', 'what')); else if (types[x.type]?.says) add(txt('p', `In this room: ${(x.type === 'source' ? SAYS[x.status] || 'a thick open book on a stand' : types[x.type].says[0].toLowerCase() + types[x.type].says.slice(1)).replace(/\.$/, '')}.`, 'what')); if (more.length) add(txt('h3', 'Linked to'), list(more, y => { const it = me.rooms.flatMap(q => q.items).find(q => q.r.id === y.id); it ? select(it) : openRecord(y); }, null)); return; }
+  if (me.sel) { const x = me.sel.r, h = P.home.get(x.id), more = [...(P.near.get(x.id)||[])].map(i => P.byId.get(i)).filter(y => y.id !== r?.id); add(btn('‹ ' + me.rooms[me.floor].f.name, () => focus(me.floor), 'back'), txt('div', x.type === 'fact' && P.byId.get(x.parent)?.type === 'decision' ? 'Option' : kindName(x.type), 'what'), txt('h2', x.title), x.text && txt('p', x.text), details(x),reader(x,openRecord,resolveRecord)); const a = txt('div', '', 'acts'); if (h && h.b !== b) a.append(btn('Go to its building', () => showWay(b, [x]), 'pill')); if (a.children.length) add(a); if (me.sel.mesh) add(txt('p', 'Filed in a drawer, because this floor is full.', 'what')); else if (types[x.type]?.says) add(txt('p', `In this room: ${(x.type === 'source' ? SAYS[x.status] || 'a thick open book on a stand' : types[x.type].says[0].toLowerCase() + types[x.type].says.slice(1)).replace(/\.$/, '')}.`, 'what')); if (more.length) add(txt('h3', 'Linked to'), list(more, y => { const it = me.rooms.flatMap(q => q.items).find(q => q.r.id === y.id); it ? select(it) : openRecord(y); }, null)); return; }
   if (me.floor >= 0) { const { f } = me.rooms[me.floor], far = f.items.filter(i => { const h = P.home.get(i.id); return h && h.b !== b; }); add(btn('‹ ' + b.title, () => focus(-1), 'back'), txt('h2', `${f.name}`), txt('p', f.items.length ? f.note : b.sealed ? b.text : f.empty || 'Nothing here yet.')); { const a = txt('div', '', 'acts'), up = me.rooms[me.floor + 1], dn = me.rooms[me.floor - 1]; if (far.length) a.append(btn('Show routes', () => showWay(b, far), 'pill')); if (up) a.append(btn('↑ ' + up.f.name, () => focus(up.i), 'pill alt', `Up to ${up.f.name}`)); if (dn) a.append(btn('↓ ' + dn.f.name, () => focus(dn.i), 'pill alt', `Down to ${dn.f.name}`)); if (a.children.length) add(a); } if (f.items.length) add(list(f.items, i => { const it = me.rooms[me.floor].items.find(x => x.r === i); if (it) select(it); })); return; }
-  add(btn('‹ Whole city', city, 'back'), kind && txt('div', kind, 'what'), txt('h2', b.title), !r && txt('p', b.text), r && details(r), reader(r,openRecord), txt('h3', b.floors.length > 1 ? 'Floors, top to bottom' : 'Inside'));
+  add(btn('‹ Whole city', city, 'back'), kind && txt('div', kind, 'what'), txt('h2', b.title), !r && txt('p', b.text), r && details(r), reader(r,openRecord,resolveRecord), txt('h3', b.floors.length > 1 ? 'Floors, top to bottom' : 'Inside'));
   const u = document.createElement('ul'); u.className = 'rows'; [...me.rooms].reverse().forEach(({ f, i }) => { const l = document.createElement('li'), x = btn('', () => focus(i)); x.append(txt('span', f.name), txt('em', b.sealed ? 'Sealed' : f.items.length ? f.items.length : 'Empty')); l.append(x); u.append(l); }); add(u);
 }
 
@@ -295,36 +344,45 @@ const tip = txt('div', '', 'sign name'); tip.hidden = true; let tipAt = null; $(
 function label(pos, s) { tipAt = pos; tip.hidden = !pos; if (pos) tip.textContent = s; }
 const tag = (s, n, pos, f, c = '') => { const e = btn(s, f, 'sign ' + c); if (n != null) e.append(txt('b', n)); $('signs').append(e); tags.push({ e, pos, w: 0, must: c.includes('on') }); return e; };
 function signs() {
+  labelsDirty = true; wake();
   $('signs').replaceChildren(); tags = []; label(null);
   if (mode === 'city') for (const d of P.districts) tag(d.name, d.n, () => V(d.x, d.h ??= ({ X: 'home', B: 'bank', E: 'hall', I: 'station' })[d.code] ? P.buildings.find(b => b.kind === { X: 'home', B: 'bank', E: 'hall', I: 'station' }[d.code]).top + 5 : d.code === 'P' ? 46 : 17, d.z), () => { atHome = false; const v = view(); go({ t: V(d.x, 0, d.z), d: Math.max(120, Math.min(v.d * .5, 190)) }); });
   else if (way) { tag('Start', null, () => V(way.from.x, way.from.top + 3, way.from.z), goBack); const s = way.stops[way.at]; tag(s.name, null, () => V(s.b.x, s.b.top + 6, s.b.z), () => openStop(s), 'on'); way.stops.forEach((s, i) => i !== way.at && tag(s.name, null, () => V(s.b.x, s.b.top + 2.5, s.b.z), () => stepWay(i), 'go thing')); }
   else if (open) { const me = open; if (me.floor < 0) me.rooms.forEach(r => tag(r.f.name, me.b.sealed ? null : r.f.items.length, () => r.r.position.clone().add(V(0, -2.2, 0)).add(V((r.w + r.d) * .24, 0, (r.w + r.d) * .24).applyAxisAngle(UP, me.q)), () => focus(r.i))); else me.rooms[me.floor].items.filter(i => i === me.sel || !i.mesh && wide()).sort((a, b) => (b === me.sel) - (a === me.sel)).forEach(i => tag(i.r.title, null, () => itemPos(i), () => select(i), i === me.sel ? 'thing on' : 'thing')); }
 }
 const P3 = V(); function project(v) { P3.copy(v).project(cam); return P3.z < 1 ? [(P3.x + 1) / 2 * W, (1 - P3.y) / 2 * Hh] : null; }
+const priorView = new T.Matrix4(), priorProjection = new T.Matrix4();
 function layTags() {
+  if (!labelsDirty && !tipAt && priorView.equals(cam.matrixWorldInverse)
+      && priorProjection.equals(cam.projectionMatrix)) return;
+  labelsDirty = false;
+  priorView.copy(cam.matrixWorldInverse);
+  priorProjection.copy(cam.projectionMatrix);
+  // Read sizes in one pass before writing any CSS transforms.
+  for (const t of tags) { t.w ||= t.e.offsetWidth; t.h ||= t.e.offsetHeight; }
   const used = [], edge = room().w;
-  for (const t of tags) { const p = project(t.pos()); t.w ||= t.e.offsetWidth; t.h ||= t.e.offsetHeight; let ok = false; if (p && p[0] > -40 && p[0] < edge + 40) { const x = H.clamp(p[0] - t.w / 2, 6, edge - t.w - 6); for (const dy of [0, -t.h - 4, t.h + 4, -2 * t.h - 8, 2 * t.h + 8]) { const y = p[1] - t.h / 2 + dy; if (y > 62 && y < Hh - 20 && !used.some(u => x < u[0] + u[2] + 3 && x + t.w + 3 > u[0] && y < u[1] + u[3] + 3 && y + t.h + 3 > u[1]) || t.must) { used.push([x, y, t.w, t.h]); t.e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; ok = true; break; } } } t.e.style.visibility = ok ? '' : 'hidden'; }
+  for (const t of tags) { const p = project(t.pos()); let ok = false; if (p && p[0] > -40 && p[0] < edge + 40) { const x = H.clamp(p[0] - t.w / 2, 6, edge - t.w - 6); for (const dy of [0, -t.h - 4, t.h + 4, -2 * t.h - 8, 2 * t.h + 8]) { const y = p[1] - t.h / 2 + dy; if (y > 62 && y < Hh - 20 && !used.some(u => x < u[0] + u[2] + 3 && x + t.w + 3 > u[0] && y < u[1] + u[3] + 3 && y + t.h + 3 > u[1]) || t.must) { used.push([x, y, t.w, t.h]); t.e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; ok = true; break; } } } t.e.style.visibility = ok ? '' : 'hidden'; }
   if (tipAt) { const p = project(typeof tipAt === 'function' ? tipAt() : tipAt); if (p) tip.style.transform = `translate(${p[0]}px,${p[1]}px) translate(-50%,-110%)`; }
 }
 
 // ---------- pointing ----------
-const ray = new T.Raycaster, mouse = new T.Vector2, hitP = V(); let over = null, press = null, lastMove = null, seen = null, multi = false; const down = new Set;
+const ray = new T.Raycaster, mouse = new T.Vector2; let over = null, press = null, lastMove = null, seen = null, multi = false; const down = new Set;
 const aim = e => { mouse.set(e.clientX / W * 2 - 1, 1 - e.clientY / Hh * 2); ray.setFromCamera(mouse, cam); };
-const building = (from = P.buildings) => { let best = null, bd = 1e9; for (const b of from) { const p = ray.ray.intersectBox(b.box, hitP); if (p) { const h = ray.intersectObject(b.body, true)[0]; if (h && h.distance < bd) { bd = h.distance; best = b; } } } building.d = bd; return best; };
+const building = (from) => { let best = null, bd = 1e9; for (const b of from || candidates(ray.ray)) { if (!from || ray.ray.intersectsBox(b.box)) { const h = ray.intersectObject(b.body, true)[0]; if (h && h.distance < bd) { bd = h.distance; best = b; } } } building.d = bd; return best; };
 const item = () => { if (!open) return null; const low = hot && hot !== marked ? hot : null; if (low) { raise(low, false); low.g?.updateMatrixWorld(true); } try { return itemAt(); } finally { if (low) { raise(low, true); low.g?.updateMatrixWorld(true); } } };
 const itemAt = () => { const me = open, rooms = me.floor >= 0 ? [me.rooms[me.floor]] : me.rooms, h = ray.intersectObjects(rooms.map(r => r.inside), true)[0]; if (!h) return null; let o = h.object; if (o.userData.drawers) return { it: o.userData.drawers[h.instanceId] }; while (o && !o.userData.item) { o = o.parent; if (o === me.g) break; } if (o?.userData.item) return { it: o.userData.item }; const r = me.rooms.find(r => { let q = h.object; while (q && q !== r.inside) q = q.parent; return !!q; }); if (r && r.i === me.floor) { const p = r.inside.worldToLocal(h.point.clone()); let near = null, nd = 1; for (const it of r.items) if (it.g) { const q = Math.hypot(it.g.position.x - p.x, it.g.position.z - p.z); if (q < nd) { nd = q; near = it; } } if (near) return { it: near }; const line = ray.ray; nd = .55; for (const it of r.items) if (it.g) { const q = line.distanceToPoint(it.g.parent.localToWorld(V(it.g.position.x, it.y + it.h * .5, it.g.position.z))); if (q < nd) { nd = q; near = it; } } if (near) return { it: near }; } return { room: r }; };
 const deep = p => P3.copy(p).sub(ray.ray.origin).dot(ray.ray.direction);
 /** the car or person under the pointer, unless a building stands in front */
-const mover = () => { building(); const wall = building.d; let best = null, bd = 1; for (const w of walkers) { const d = ray.ray.distanceToPoint(P3.copy(w.g.position).setY(.8)); if (d < Math.min(bd, .9) && deep(w.g.position) < wall) { bd = d; best = { w }; } } if (!best) { bd = 1.2; for (const c of cars) { if (c.big < .9) continue; const d = ray.ray.distanceToPoint(P3.copy(c.pos).setY(.6)); if (d < bd && deep(c.pos) < wall) { bd = d; best = { c }; } } } return best; };
+const mover = () => { const wall = building.d; let best = null, bd = 1; for (const w of walkers) { const d = ray.ray.distanceToPoint(P3.copy(w.g.position).setY(.8)); if (d < Math.min(bd, .9) && deep(w.g.position) < wall) { bd = d; best = { w }; } } if (!best) { bd = 1.2; for (const c of cars) { if (c.big < .9) continue; const d = ray.ray.distanceToPoint(P3.copy(c.pos).setY(.6)); if (d < bd && deep(c.pos) < wall) { bd = d; best = { c }; } } } return best; };
 function hover(b) { if (b === over) return; over = b; label(b ? V(b.x, b.top + 2.6, b.z) : null, b?.title); }
 R.domElement.addEventListener('pointermove', e => { lastMove = e.pointerType === 'mouse' && !e.buttons ? e : null; }); R.domElement.addEventListener('pointerleave', () => { lastMove = null; hover(null); hoverItem(null); });
-function look() { if (!lastMove || fly) return; const e = lastMove; lastMove = null; aim(e); let hand = false; if (mode === 'open') { const h = item(); hoverItem(h?.it || null); hand = !!(h?.it || h?.room && open.floor < 0); } else if (mode === 'city') { const m = view().d < 260 && mover(); if (m) { hover(null); over = undefined; seen = m; label(m.w ? () => V().copy(m.w.g.position).setY(2.6) : () => V().copy(m.c.pos).setY(3), m.w ? m.w.b.title : `${m.c.trip.from.title} → ${m.c.trip.to.title}`); hand = true; } else { seen = null; if (over === undefined) over = null, label(null); const b = building(); hover(b); hand = !!b; } } else if (mode === 'route') { const b = building([way.from, ...way.stops.map(s => s.b)]); hover(b); hand = !!b; } R.domElement.style.cursor = hand ? 'pointer' : 'grab'; }
+function look() { if (!lastMove || fly) return; const e = lastMove; lastMove = null; aim(e); let hand = false; if (mode === 'open') { const h = item(); hoverItem(h?.it || null); hand = !!(h?.it || h?.room && open.floor < 0); } else if (mode === 'city') { const b = building(), m = cam.position.distanceToSquared(ctl.target) < 260*260 && mover(); if (m) { hover(null); over = undefined; seen = m; label(m.w ? () => V().copy(m.w.g.position).setY(2.6) : () => V().copy(m.c.pos).setY(3), m.w ? m.w.b.title : `${m.c.trip.from.title} → ${m.c.trip.to.title}`); hand = true; } else { seen = null; if (over === undefined) over = null, label(null); hover(b); hand = !!b; } } else if (mode === 'route') { const b = building([way.from, ...way.stops.map(s => s.b)]); hover(b); hand = !!b; } R.domElement.style.cursor = hand ? 'pointer' : 'grab'; }
 R.domElement.addEventListener('pointercancel', e => { down.delete(e.pointerId); press = null; });
 R.domElement.addEventListener('pointerdown', e => { down.add(e.pointerId); multi = down.size > 1; press = multi ? null : [e.clientX, e.clientY, e.button]; fly = mode === 'city' ? null : fly; $('hits').hidden = true; });
 R.domElement.addEventListener('pointerup', e => { down.delete(e.pointerId); if (multi) { press = null; return; } if (!press || press[2] || Math.hypot(e.clientX - press[0], e.clientY - press[1]) > 6) return; press = null; aim(e);
   if (mode === 'open') { if (open.floor < 0 && performance.now() - open.born < 1900 && !calm) return; const h = item(); if (h?.it) select(h.it); else if (h?.room) focus(h.room.i); else if (open.sel) focus(open.floor); else if (open.floor >= 0) focus(-1); else if (!ray.intersectObject(open.plot, true)[0]) city(); }
   else if (mode === 'route') { const b = building([way.from, ...way.stops.map(s => s.b)]), i = way.stops.findIndex(s => s.b === b); if (i >= 0) i === way.at ? openStop(way.stops[i]) : stepWay(i); else if (b) goBack(); }
-  else { const m = view().d < 260 && (mover() || seen); if (m?.w) lift(m.w.b); else if (m?.c) showWay(m.c.trip.a, [m.c.trip.b.rec || m.c.trip.to]); else { const b = building(); if (b) lift(b); } } });
+  else { const b = building(), m = cam.position.distanceToSquared(ctl.target) < 260*260 && (mover() || seen); if (m?.w) lift(m.w.b); else if (m?.c) showWay(m.c.trip.a, [m.c.trip.b.rec || m.c.trip.to]); else if (b) lift(b); } });
 addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!$('hits').hidden) { $('hits').hidden = true; return; } if (mode === 'route') goBack(); else if (open?.sel) focus(open.floor); else if (open?.floor >= 0) focus(-1); else if (open) city(); else go(overview()); });
 // search
 const ALSO = { P: 'projects', H: 'people person contacts', L: 'sources books articles podcasts', O: 'organizations companies', A: 'areas of life', M: 'journal diary events conversations feelings actions', T: 'tasks to-do', R: 'reasoning decisions predictions', G: 'ideas notes playbooks', X: 'me home values goals hopes portraits', B: 'archive', E: 'reading hall notes documents claims', I: 'inbox unsorted', W: 'opportunities ships deadlines' };
@@ -336,24 +394,72 @@ const setNight = n => { nightTo = n ? 1 : 0; $('night').setAttribute('aria-press
 
 // ---------- loop ----------
 let last = performance.now(), clock = 0, lastNight = -1; const SKY = new T.Color('#0a1a3c');
+let settling = false;
 function frame(now) {
-  const dt = Math.min(.05, (now - last) / 1000); last = now; if (!calm) clock += dt; const k = calm ? 1 : 1 - Math.exp(-dt * 4);
+  if (document.hidden) return;
+  const animating = fly || down.size || tweens.size || jobs.length || open?.goal ||
+    settling || Math.abs(nightTo-night) > .001 || Math.abs(dimTo-U.value) > .001;
+  if (!pacing.due(now, animating, !!open, calm)) return;
+  settling = false;
+  if (jobs.length || tweens.size) overlayDirty = true;
+  const dt = Math.max(0, Math.min(.1, (now - last) / 1000)); last = now; if (!calm) clock += dt; const k = calm ? 1 : 1 - Math.exp(-dt * 4);
   if (jobs.length) { jobs.shift()(); if (!jobs.length && open?.floor >= 0) signs(); } tick(now); if (open?.goal && !jobs.length && now - open.born > 1750) reach();
   ctl.enabled = !(fly && mode !== 'city');
-  if (open) { const me = open, all = me.floor < 0; for (const r of me.rooms) { const to = all || r.i === me.floor ? 1 : 0; if (r.k !== to) { r.k += (to - r.k) * Math.min(1, k * 2); if (Math.abs(r.k - to) < .01) r.k = to; r.r.scale.setScalar(Math.max(.001, r.k)); r.r.visible = r.k > .02; } } me.plot.visible = me.mini.visible = me.line.visible = all; } if (!calm) { drive(dt); walk(dt, clock); }
-  U.value += (dimTo - U.value) * k; night += (nightTo - night) * k; if (Math.abs(night - lastNight) > .002) { time(night); glow.setNight(night); outerGlow.setNight(night); lastNight = night; R.shadowMap.needsUpdate = true; }
-  time(night); S.background.lerp(SKY, U.value); S.fog.color.copy(S.background); { const d = cam.position.distanceTo(ctl.target); S.fog.near = Math.max(400, d * 1.05); S.fog.far = S.fog.near + 520; } wire.visible = U.value > .02; wire.material.opacity = U.value * .42; const dusk = Math.max(night, U.value * .9); sea.update(clock, night); sky.update(clock, dusk, view().az); cityGlass.emissiveIntensity = glassLit.emissiveIntensity; sky.group.visible = U.value < .5; document.body.style.background = S.background.getStyle();
+  if (open) { const me = open, all = me.floor < 0; for (const r of me.rooms) { const to = all || r.i === me.floor ? 1 : 0; if (r.k !== to) { settling = overlayDirty = true; r.k += (to - r.k) * Math.min(1, k * 2); if (Math.abs(r.k - to) < .01) r.k = to; r.r.scale.setScalar(Math.max(.001, r.k)); r.r.visible = r.k > .02; } } me.plot.visible = me.mini.visible = me.line.visible = all; } if (!calm) { drive(dt); walk(dt, clock); }
+  U.value += (dimTo - U.value) * k; night += (nightTo - night) * k; if (Math.abs(nightTo-night)<.001) night=nightTo;
+  if (night !== lastNight) {
+    glow.setNight(night); outerGlow.setNight(night); lastNight = night;
+  }
+  time(night); S.background.lerp(SKY, U.value); S.fog.color.copy(S.background); { const d = cam.position.distanceTo(ctl.target); S.fog.near = Math.max(400, d * 1.05); S.fog.far = S.fog.near + 520; } wire.visible = U.value > .02; wire.material.opacity = U.value * .42; const dusk = Math.max(night, U.value * .9); sea.update(clock, night); sky.update(clock, dusk, Math.atan2(cam.position.x-ctl.target.x,cam.position.z-ctl.target.z)); cityGlass.emissiveIntensity = glassLit.emissiveIntensity; sky.group.visible = U.value < .5; document.body.style.background = S.background.getStyle();
   if (fly) { const e = Math.min(1, (now - fly.s) / fly.ms), f = ease(e), { a, b } = fly; place({ t: a.t.clone().lerp(b.t, f), d: Math.exp(H.lerp(Math.log(a.d), Math.log(b.d), f)), az: H.lerp(a.az, b.az, f), el: H.lerp(a.el, b.el, f) }); if (e === 1) fly = null; } else ctl.update();
   if (mode === 'city') { ctl.target.x = H.clamp(ctl.target.x, -extent()-12, extent()+12); ctl.target.z = H.clamp(ctl.target.z, -extent()-12, extent()+12); ctl.target.y *= 1 - k; }
-  const free = room(), o = [W / 2 - free.cx, Hh / 2 - free.cy]; off[0] += (o[0] - off[0]) * k; off[1] += (o[1] - off[1]) * k; cam.setViewOffset(W, Hh, off[0], off[1], W, Hh);
-  for (const b of P.buildings) { const to = b === over && mode === 'city' ? 1.1 : 0; if (Math.abs(b.up - to) > .004) { b.up += (to - b.up) * Math.min(1, k * 2.4); b.body.position.y = b.up; } }
+  const free = room(), o = [W / 2 - free.cx, Hh / 2 - free.cy]; off[0] += (o[0] - off[0]) * k; off[1] += (o[1] - off[1]) * k; if (!cam.view || cam.view.fullWidth!==W || cam.view.fullHeight!==Hh ||
+      cam.view.offsetX!==off[0] || cam.view.offsetY!==off[1]) {
+    cam.setViewOffset(W, Hh, off[0], off[1], W, Hh);
+  }
+  for (const b of P.buildings) { const to = b === over && mode === 'city' ? 1.1 : 0; if (Math.abs(b.up - to) > .004) { b.up += (to - b.up) * Math.min(1, k * 2.4); b.body.position.y = b.up;
+    settling = true;
+    if (b.body.parent===S2) overlayDirty=true;
+    else if(Math.abs(b.up-to)<=.004) R.shadowMap.needsUpdate=true; } }
   ribbons.children.forEach(m => m.material.uniforms.t.value = clock); look();
-  R.clear(); R.render(S, cam); if (open || way || closing) { R.clearDepth(); const bg = R.shadowMap.needsUpdate; if (open || closing || bg || ribbons.children.length) sun2.shadow.needsUpdate = true; R.shadowMap.needsUpdate = true; R.render(S2, cam); }
+  // The renderer shares a dirty flag between scenes. Only update the
+  // second depth map after changing an object, floor or overlay light.
+  R.clear();
+  R.render(S, cam);
+  if (open || way || closing) {
+    R.clearDepth();
+    R.shadowMap.needsUpdate = overlayDirty;
+    R.render(S2, cam);
+    if (overlayDirty) labelsDirty = true;
+    overlayDirty = false;
+  }
   layTags();
 }
 directory(openRecord,P.records,initial.links.length);
-place(overview()); drive(0); walk(0, 0); R.shadowMap.needsUpdate = true; signs();
-frame(performance.now()); R.setAnimationLoop(frame);
+place(overview()); drive(0); walk(0, 0); R.shadowMap.needsUpdate = true;
+ctl.addEventListener('change',wake);
+for(const event of ['pointermove','pointerleave','pointerdown','pointerup','wheel']) {
+  R.domElement.addEventListener(event,wake,{passive:true});
+}
+for(const event of ['click','keydown','resize','pageshow']) addEventListener(event,wake,true);
+document.fonts.ready.then(()=>{
+  tags.forEach(t=>t.w=t.h=0);
+  labelsDirty=true;
+  wake();
+});
+function visibility() {
+  last=performance.now();
+  wake();
+  R.setAnimationLoop(document.hidden ? null : frame);
+}
+$('wait').textContent='Lighting the streets...';
+await R.compileAsync(S,cam);
+// Create the labels after compilation so their first paint uses the final
+// transforms instead of compositing layers rasterized at the origin.
+signs();
+document.addEventListener('visibilitychange',visibility);
+visibility();
+frame(performance.now());
 $('wait').style.opacity = 0;
 setTimeout(() => $('wait').remove(), calm ? 0 : 700);
 
@@ -385,23 +491,24 @@ function notice(delta, growth) {
   function pulse(now) {
     const p=(now-born)/6500;
     if(p>=1||P.home.get(target.id)?.b!==b) {
-      release(ring);ring.material.dispose();return;
+      release(ring);ring.material.dispose();wake();return;
     }
+    if (!calm) wake();
     ring.scale.setScalar(b.size*(calm?.7:.6+.36*((p*4)%1)));
-    ring.material.opacity=1-p;
+    ring.material.opacity=calm?1:1-p;
     requestAnimationFrame(pulse);
   }
   requestAnimationFrame(pulse);
 }
 return async function update(graph,delta) {
   // Prepare replacements alongside the visible scene. Commit between frames.
-  const next=plan(graph,P.growth);
+  const next=await prepareCity(graph,P);
   const built=await construct(next,P);
   const replacements=new Map(next.buildings.map(b=>[b.id,b]));
   const origin=open?.b, replacement=replacements.get(origin?.id);
   const selected=open?.sel?.r.id ?? open?.goal?.id;
   const floor=open?.goal?.floor ?? open?.floor;
-  const reading=$('panel').querySelector('.sourceRead details[open]');
+  const reading=readingPath();
   const scroll=$('panel').scrollTop;
   const involved=origin && new Set([origin.rec,...origin.floors.flatMap(f=>f.items)].filter(Boolean).flatMap(r=>[r.path,...(r.edges||[]).map(e=>e.other.path)]));
   const changed=origin && (contents(origin)!==contents(replacement) ||
@@ -433,6 +540,7 @@ return async function update(graph,delta) {
     if(!calm && !origin && !route) {
       const born=performance.now();
       function rise(now) {
+        wake();
         const p=Math.min(1,(now-born)/1050);
         b.body.scale.y=.02+.98*out(p);
         if(p<1) requestAnimationFrame(rise);
@@ -442,7 +550,7 @@ return async function update(graph,delta) {
     }
   }
   bounds();traffic();drive(0);walk(0,clock);
-  R.shadowMap.needsUpdate=true;
+  R.shadowMap.needsUpdate=overlayDirty=true;
   pool=makePool();
   find();
   directory(openRecord,P.records,graph.links.length);
@@ -463,12 +571,12 @@ return async function update(graph,delta) {
       const restore=()=>{
         if(open!==current) return;
         if(open.goal) {requestAnimationFrame(restore);return;}
-        const details=$('panel').querySelector('.sourceRead details');
-        if(details) details.open=true;
+        const path=open.sel?.r.path ?? open.b?.rec?.path;
+        if(path===reading) refreshReader(); else closeReader();
         $('panel').scrollTop=scroll;
       };
       restore();
-    }
+    } else if(reading) closeReader();
   } else if(atHome && !open && extra) go(overview());
   signs();
   notice(delta,extra);
