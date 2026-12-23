@@ -9,7 +9,7 @@ from playwright.sync_api import sync_playwright
 root = Path(__file__).resolve().parents[2]
 runtime = root / ".brain-runtime/Scripts/python.exe"
 server = subprocess.Popen(
-    [runtime, "-m", "brain", "dashboard", "open", "--city", "--no-browser"],
+    [runtime, "-m", "brain", "dashboard", "open", "--no-browser"],
     cwd=root,
     stdout=subprocess.PIPE,
     text=True,
@@ -44,7 +44,7 @@ try:
         assert any(w.url.startswith("blob:") for w in page.workers)
         print(page.inner_text("#count").encode(), flush=True)
         page.click("#night")
-        assert page.get_attribute("#night", "aria-pressed") == "true"
+        assert page.get_attribute("#night", "aria-pressed") == "false"
         page.click("#directory")
         visible = page.locator("#shelf button").count()
         assert visible == int(page.inner_text("#count").split()[0])
@@ -65,12 +65,11 @@ try:
                 page.locator(".sourceRead .readerOpen").first.click()
                 page.locator("#reader[open]").wait_for()
                 page.locator("#readerBody").locator(
-                    "p, li, h3, h4, h5, pre, blockquote, .readerEmpty"
+                    "p, li, h2, h3, h4, h5, pre, blockquote"
                 ).first.wait_for()
                 page.locator("#readerClose").click()
                 page.locator("#reader[open]").wait_for(state="detached")
-        page.click("a[href='./']")
-        page.click("#vault-views a[href=city]")
+        page.reload()
         page.locator("#wait").wait_for(state="detached", timeout=60000)
         assert visible == int(page.inner_text("#count").split()[0])
         assert not foreign and not errors and page.evaluate("localStorage.length") == 0

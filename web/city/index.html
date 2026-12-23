@@ -4,18 +4,24 @@
 <title>UniBrain City</title>
 <!-- styles -->
 </head>
-<body class="city">
+<body class="city dark">
 <canvas id="view" role="img" aria-label="UniBrain City. Search or use the directory to open a record."></canvas>
+<div id="roofs"></div>
 <div id="signs"></div>
 <header id="top"><h1>UniBrain City</h1>
 <div id="find"><input id="q" type="search" placeholder="Find a record, folder or tag" aria-label="Search records" autocomplete="off"><div id="hits" hidden></div></div>
 <button id="directory" class="pill">Records</button>
-<button id="night" aria-pressed="false">Night</button>
-<button id="refresh" class="pill">Refresh</button>
-<a class="pill" href="./">Atlas</a></header>
-<aside id="panel" hidden aria-live="polite"></aside>
+<button id="grow" class="pill" title="Watch the city grow from its first record">Replay growth</button>
+<button id="names" class="pill" aria-pressed="true" title="Show or hide the names of buildings">Names</button>
+<button id="night" aria-pressed="true">Day</button>
+<button id="refresh" class="pill">Refresh</button></header>
+<aside id="panel" hidden aria-label="Details"></aside>
 <nav id="route" hidden aria-label="Route"></nav>
-<p id="hint"><span id="sync" role="status">Live</span> &#183; <span id="count"></span> · Read only<br><span id="how">Click a building, drag to move, scroll to zoom.</span> <span id="lights">Lights mark records created or edited in the last seven days.</span></p>
+<p id="hint"><span id="sync" role="status">Live</span> &#183; <span id="count"></span> · Read only<br><span id="how">Drag to move, Shift-drag to turn, scroll to zoom.</span> <span id="lights">Lights mark records created or edited in the last seven days.</span></p>
+<div id="steer"><button id="mode" type="button" aria-pressed="false" title="What a plain drag does: move the city or turn it">Move</button><div id="zoom"><button id="closer" type="button" aria-label="Zoom in" title="Zoom in (+)">+</button><button id="further" type="button" aria-label="Zoom out" title="Zoom out (−)">−</button></div>
+<button id="left" type="button" aria-label="Turn left" title="Turn left (Q)">↶</button>
+<div id="dial" role="slider" tabindex="0" aria-label="Direction you are looking" aria-valuemin="0" aria-valuemax="359" title="Drag the ring to turn, the middle to tilt. Double-click for the whole city."><svg viewBox="0 0 80 80" aria-hidden="true"><g id="needle"><circle cx="40" cy="40" r="33"/><path class="ticks" d="M40 3v8M77 40h-8M40 77v-8M3 40h8"/><path class="north" d="M40 15l7 13H33z"/></g><g id="ground"><path d="M40 29l12 11-12 11-12-11z"/></g></svg></div>
+<button id="right" type="button" aria-label="Turn right" title="Turn right (E)">↷</button></div>
 <button id="news" hidden aria-live="polite"></button>
 <dialog id="library"><button id="dismiss" class="pill">Close</button>
 <h2>Vault records</h2>
@@ -23,39 +29,36 @@
 <select id="kind" aria-label="Filter by type"></select>
 <div id="shelf"></div></dialog>
 <dialog id="reader" aria-labelledby="readerTitle">
-<article class="readerSheet" id="readerSheet">
-<header class="readerHead">
-<div class="readerBar">
-<span class="readerKind" id="readerKind">Original document</span>
-<span class="readerPath" id="readerPath"></span>
-<div class="readerTools">
-<button class="readerTool" id="readerSize" type="button" aria-label="Toggle larger text" aria-pressed="false">Aa</button>
-<button class="readerTool" id="readerClose" type="button">Close</button>
-</div>
-</div>
-<h2 id="readerTitle"></h2>
-<div class="readerMeta" id="readerMeta"></div>
-<div class="readerProps" id="readerProps" hidden></div>
-<div class="readerProgress" aria-hidden="true"><span id="readerBar"></span></div>
+<svg id="threads" aria-hidden="true"></svg>
+<header id="readerBar">
+<div class="readerNav"><button id="readerBack" type="button" aria-label="Back to the previous note" title="Back (←)">←</button><button id="readerForward" type="button" aria-label="Forward" title="Forward (→)">→</button></div>
+<nav id="readerTrail" aria-label="Notes you came through"></nav>
+<div class="readerTools"><button id="readerVisit" type="button">Show in city</button><button id="readerSize" type="button" aria-label="Larger text" aria-pressed="false">Aa</button><button id="readerClose" type="button" title="Esc">Close</button></div>
 </header>
-<div class="readerScroll" id="readerScroll">
-<div class="readerLayout" id="readerLayout">
-<nav class="readerToc" id="readerToc" aria-label="Sections" hidden></nav>
-<article class="readerBody" id="readerBody"></article>
+<nav id="readerIn" class="readerSide" aria-labelledby="readerInTitle"><h3 id="readerInTitle">Leads here</h3><div class="neurons"></div></nav>
+<article id="readerSheet">
+<div id="readerScroll" tabindex="0" aria-labelledby="readerTitle">
+<header id="readerHead"><p id="readerKind"></p><h1 id="readerTitle" dir="auto"></h1><p id="readerMeta"></p><div id="readerProps"></div></header>
+<div id="readerBody"></div>
+<footer id="readerFoot"></footer>
 </div>
-</div>
-<footer class="readerFoot"><span id="readerFoot"></span><span class="readerKeys">Esc to close</span></footer>
+<nav id="readerSpine" aria-label="Sections"></nav>
+<div id="readerProgress" aria-hidden="true"></div>
 </article>
+<nav id="readerOut" class="readerSide" aria-labelledby="readerOutTitle"><h3 id="readerOutTitle">Leads to</h3><div class="neurons"></div></nav>
 </dialog>
+<button id="thought" hidden></button>
+<button id="return" type="button" hidden>Back to the city</button>
+<p id="era" hidden aria-live="off"></p>
 <div id="wait" role="status">Laying out the streets…</div>
 <script type="application/json" id="vault-data"></script>
 <script>
 {
  const wait = document.getElementById('wait');
  function fail() {
-   if (!wait.isConnected || wait.querySelector('a')) return;
-   wait.textContent='The 3D view could not start. Open Atlas to browse your records without WebGL. ';
-   const a=document.createElement('a');a.href='./';a.textContent='Open Atlas';a.className='pill';wait.append(a);
+   if (!wait.isConnected || wait.dataset.failed) return;
+   wait.dataset.failed='yes';
+   wait.textContent='The 3D view could not start. The city needs WebGL 2: try a current browser with graphics acceleration turned on.';
  }
  addEventListener('error', fail);
  addEventListener('unhandledrejection',fail);

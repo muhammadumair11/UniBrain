@@ -11,13 +11,12 @@ import {pack,packScene} from './geometry.js';
 const kinds={...a,...b};
 const gw = rng(23), shine = (k, lit) => k.panes.forEach(p => p.setAttribute('glow', new T.BufferAttribute(new Float32Array(p.attributes.position.count).fill(lit ? 1 : gw() < .34 ? .3 : 0), 1)));
 
-export function prepare({graph,previous,models,streetKey},buffers) {
-  const P=plan(graph,previous);
-  if(!previous) {
+export function prepare({graph,update,models,streetKey},buffers) {
+  const P=plan(graph);
+  if(!update) {
     P.landscape=packScene([Sc.land(),Sc.streetLife([],0,true)],buffers);
-    P.parks=packScene([Sc.parks()],buffers);
   }
-  P.streetKey=P.growth.grid.map(b=>b.code).join('');
+  P.streetKey=P.growth.rings+P.growth.grid.map(b=>b.code).join('');
   if(P.streetKey!==streetKey) {
     const {grid,rings}=P.growth;
     P.streets=packScene([Sc.citySurface(P.growth),Sc.streetLife(grid,rings)],buffers);

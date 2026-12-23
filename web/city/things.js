@@ -162,7 +162,7 @@ function book(k, w, h, t, cover, ribbon, writing) {
   });
   if (ribbon) { k.box(.05, h * .98, .03, ribbon, 0, .02, t * 1.25); k.box(.05, .26, .025, ribbon, 0, -.23, t * .9, 0, -.12); }
 }
-const SOURCES = {
+const SOURCES = { __proto__: null,
   podcast(k, r) {
     const c = r.pick([P.brick, P.teal, P.plum, P.blue]);
     k.cyl(.36, .4, .07, P.ink, 0, 0, 0, 16); k.cyl(.1, .16, .06, STEEL, 0, .07, 0, 10); k.cyl(.035, .035, .88, STEEL, 0, .1, 0, 8); k.cyl(.055, .055, .08, P.ink, 0, .6, 0, 8);
@@ -501,6 +501,20 @@ function parcel(k, r) {
     let n = 0; const q = (x, y, w, h) => k.box(w, h, .025 + n++ % 2 * .008, P.ink, x, y, .022); q(0, .5, .2, .06); q(.1, .36, .06, .16); q(-.1, .43, .06, .09); q(.05, .32, .14, .06); q(0, .24, .06, .1); q(0, .13, .065, .065); });
   limb(k, [-.18, h + .06, .04], [.24, h + .67, -.03], .01, s, 4);
 }
+function note(k, r) {
+  const c = r.pick([P.teal, P.blue, HOT, P.plum, P.pine, P.orange]), band = r.pick([P.yellow, P.cream]);
+  k.cyl(.42, .5, .1, P.darkwood, 0, 0, 0, 12); k.cyl(.07, .09, .62, P.wood, 0, .1, 0, 8);
+  // an open notebook on a reading stand, with written lines and a ribbon
+  turn(k, { y: .74, z: .02, rx: .62 }, () => {
+    k.box(1.36, .05, .96, c, 0, 0, 0);
+    for (const q of [-1, 1]) turn(k, { x: q * .33, y: .05, rz: q * .07 }, () => {
+      k.box(.6, .07, .86, P.paper, 0, 0, 0);
+      const lines = 4 + (r() * 3 | 0); for (let i = 0; i < lines; i++) k.box(r.range(.24, .46), .008, .035, i ? '#8fa0bb' : c, -.02, .07, -.32 + i * .11);
+    });
+    k.box(.05, .012, 1.06, band, .1, .14, .06);
+  });
+  limb(k, [.62, .92, -.1], [.78, 1.3, -.2], .022, band, 6); k.cyl(.022, .003, .08, P.ink, .612, .845, -.075, 6);
+}
 function rule(k, r) {
   const [a, b] = r.pick([[HOT, P.white], [P.blue, P.white], [P.pine, P.yellow]]);
   k.box(1.6, .025, .2, b, 0, 0, .0); for (let i = 0; i < 4; i++) k.box(.2, .036, .22, a, -.6 + i * .4, 0, 0);
@@ -510,7 +524,7 @@ function rule(k, r) {
   let l = [-.12, .76, 0]; for (let i = 1; i <= 6; i++) { const t = i / 6, q = [-.12 + .64 * t, .76 - .16 * t - .2 * 4 * t * (1 - t) * .8, 0]; limb(k, l, q, .024, i % 2 ? BRASS : P.ink, 4); l = q; }
 }
 
-const draw = { person, task, source, claim, decision, prediction, idea, playbook, project, organization, area, goal, value, aspiration, journal, event, conversation, action, arising, pattern, portrait, opportunity, role, fact, secret, parcel, rule };
+const draw = { note, document: note, person, task, source, claim, decision, prediction, idea, playbook, project, organization, area, goal, value, aspiration, journal, event, conversation, action, arising, pattern, portrait, opportunity, role, fact, secret, parcel, rule };
 export function thing(k, type, { seed = 1, status = '', level } = {}) { (Object.hasOwn(draw,type) ? draw[type] : parcel)(k, rng(seed), { seed, status, level }); }
 
 export const types = {
@@ -539,6 +553,8 @@ export const types = {
   role: { label: 'Role', plural: 'Roles', says: 'A friendly robot at its console, holding the tool of its trade' },
   fact: { label: 'Fact', plural: 'Facts', says: 'An index card on a small brass stand' },
   secret: { label: 'Secret', plural: 'Secrets', says: 'A small safe, shut and locked' },
+  note: { label: 'Note', plural: 'Notes', says: 'An open notebook on a reading stand' },
+  document: { label: 'Document', plural: 'Documents', says: 'An open notebook on a reading stand' },
   parcel: { label: 'Inbox item', plural: 'Inbox items', says: 'A brown paper parcel nobody has opened yet, with a question on its tag' },
   rule: { label: 'Rule', plural: 'Rules', says: 'A painted boundary post that marks a line' },
 };

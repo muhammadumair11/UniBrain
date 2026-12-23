@@ -18,9 +18,24 @@ export function pack(geometry, buffers) {
 export function unpack(attributes) {
   if (!attributes) return null;
   const geometry = new T.BufferGeometry();
-  for(const [name,args] of Object.entries(attributes))
-    geometry.setAttribute(name,new T.BufferAttribute(...args));
+  for(const [name,args] of Object.entries(attributes)) {
+    const attribute=new T.BufferAttribute(...args);
+    // Picking only needs positions. The rest lives on the GPU once it has been sent there.
+    if(name!=='position') attribute.onUpload(function() { this.array=null; });
+    geometry.setAttribute(name,attribute);
+  }
   return geometry;
+}
+
+/** Let a mesh be picked by its positions alone, since its other data is only on the GPU. */
+export function pickable(mesh) {
+  const shape=new T.BufferGeometry().setAttribute('position',mesh.geometry.attributes.position);
+  mesh.raycast=(ray,hits)=>{
+    const drawn=mesh.geometry;
+    mesh.geometry=shape;
+    T.Mesh.prototype.raycast.call(mesh,ray,hits);
+    mesh.geometry=drawn;
+  };
 }
 
 export function packScene(groups,buffers) {
