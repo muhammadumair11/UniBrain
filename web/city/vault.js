@@ -1,3 +1,11 @@
+const ULID = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+/** When the note was made: from its ULID when it has one, otherwise its created date. */
+function born(data, date) {
+  if (/^[0-7][0-9A-HJKMNP-TV-Z]{25}$/.test(data.id || ''))
+    return [...data.id.slice(0, 10)].reduce((n, ch) => n * 32 + ULID.indexOf(ch), 0);
+  return Date.parse(date) || 0;
+}
+
 // Internal keys come from visible paths, never a title or a possibly missing note ID.
 export function project(graph) {
   if (graph.schema_version !== 1) throw new Error('Unsupported UniBrain graph');
@@ -9,6 +17,8 @@ export function project(graph) {
     const strings = v => Array.isArray(v) ? v.filter(x => typeof x === 'string') : [];
     const r = {
       id: 'note:' + data.path, path: data.path, type, title: data.title || data.path,
+      revision: data.revision || '', born: born(data, date(data.created)) || Number.MAX_SAFE_INTEGER, // undated: after everything dated
+      made: Date.parse(date(data.created)) || born(data, ''),
       edited: date(data.updated || data.created), date: date(f.date || data.created),
       status: data.status || '', kind: typeof f.kind === 'string' ? f.kind : '',
       tags: strings(data.tags), links: [], edges: [],

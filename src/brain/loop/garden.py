@@ -72,7 +72,6 @@ def plan(
     due_only: bool = False,
     access: Access = LOCKED,
     today: dt.date | None = None,
-    purpose: str = PURPOSE,
 ) -> dict[str, Any]:
     root = index.root
     today = today or dt.date.today()
@@ -83,7 +82,7 @@ def plan(
         return {"budget": limit, "schedule": timing, "work": work, "total": 0}
     embedder = meaning.refresh(index, registry)
     with index.connect(registry, refresh_first=False) as db:
-        notes, metadata = _visible_notes(db, access, purpose)
+        notes, metadata = _visible_notes(db, access)
         sources = {
             r["dst"]
             for r in db.execute(
@@ -110,9 +109,9 @@ def plan(
 
 
 def _visible_notes(
-    db: sqlite3.Connection, access: Access, purpose: str
+    db: sqlite3.Connection, access: Access
 ) -> tuple[dict[str, Any], dict[str, dict[str, Any]]]:
-    """Notes the gardener may read for this purpose, with their parsed properties."""
+    """Notes the gardener may read, with their parsed properties."""
     notes: dict[str, Any] = {}
     metadata: dict[str, dict[str, Any]] = {}
     for row in db.execute("SELECT * FROM notes ORDER BY path"):
@@ -122,8 +121,6 @@ def _visible_notes(
             and not props.get("encrypted")
             and visibility(row["sensitivity"], access) is Visibility.FULL
             and not denied(props.get("use_limits"), PURPOSE)
-            and not denied(props.get("use_limits"), purpose)
-            and (purpose == PURPOSE or row["problem"] is None)
         ):
             notes[row["path"]] = row
             metadata[row["path"]] = props

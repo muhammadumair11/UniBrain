@@ -5047,9 +5047,6 @@
     "archive": {
       "description": "Archive one record while keeping its history."
     },
-    "atlas": {
-      "description": "Export an Atlas snapshot."
-    },
     "backup create": {
       "description": "Create a verified encrypted backup outside the vault."
     },

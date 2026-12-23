@@ -39,7 +39,6 @@ def build_zip(repository: Path, output: Path) -> int:
     sources = [repository / name for name in PUBLIC_FILES]
     sources += sorted((repository / "src/brain").rglob("*.py"))
     sources += sorted((repository / "src/brain").rglob("*.yaml"))
-    sources += sorted((repository / "src/brain/interfaces").glob("vault_atlas.html"))
     sources += sorted((repository / "src/brain/interfaces").glob("*.tcss"))
     sources += sorted((repository / "src/brain/interfaces").glob("*.css"))
     skill_root = repository / "template/_brain/skills"

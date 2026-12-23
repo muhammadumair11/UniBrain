@@ -9,8 +9,6 @@ async function show(next,delta) {
   const wait=document.getElementById('wait');
   if(!next.records.length) {
     wait.textContent='No visible records yet. City will open automatically when your first record arrives.';
-    const link=document.querySelector('#top a').cloneNode(true);
-    wait.append(link);
     return;
   }
   const {start}=await import('./main.js');

@@ -18,7 +18,11 @@ async function run(request) {
   }
   return new Promise((resolve,reject)=>{
     const timer=setTimeout(()=>reject(Error('City worker timed out')),60000);
-    worker.onmessage=event=>{clearTimeout(timer);resolve(event.data);};
+    worker.onmessage=({data:city})=>{
+      clearTimeout(timer);
+      for(const r of city.records) r.edges=r.edges.map(([out,edge,i])=>({out,edge,other:city.records[i]}));
+      resolve(city);
+    };
     worker.onerror=worker.onmessageerror=event=>{
       event.preventDefault();
       clearTimeout(timer);
@@ -29,7 +33,7 @@ async function run(request) {
 }
 
 export async function prepareCity(graph,prior) {
-  const request={graph, previous:prior?.growth, streetKey:prior?.streetKey,
+  const request={graph, update:!!prior, streetKey:prior?.streetKey,
     models:prior && new Map(prior.buildings.map(b=>[b.id,b.modelKey]))};
   if(!disabled) {
     try { return await run(request); }

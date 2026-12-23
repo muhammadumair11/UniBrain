@@ -1,14 +1,18 @@
 import {buildingIndex, TrafficIndex} from './spatial.js';
 import {crowd} from './crowd.js';
 import {FramePacer} from './pacing.js';
-import {directory, reader, readingPath, refreshReader, closeReader} from './reader.js';
+import {directory} from './directory.js';
+import {connect, read, readButton, readingPath, refreshReader, closeReader} from './reader.js';
+import {network, HUES} from './synapse.js';
+import {names} from './names.js';
+import {steering, springBack, EIGHTH} from './steer.js';
 import * as T from 'three';
 import {MapControls} from 'three/addons/controls/MapControls.js';
 import {Kit, rng} from './kit.js';
 import {stage, solid, glass, glassLit} from './light.js';
 import * as L from './layout.js';
 import {prepareCity,inflate} from './planner.js';
-import {unpack,unpackScene} from './geometry.js';
+import {unpack,unpackScene,pickable} from './geometry.js';
 
 import * as Rooms from './rooms.js';
 import {thing, drawer, figure, types} from './things.js';
@@ -58,8 +62,8 @@ function fixed(group) {
   return group;
 }
 S.matrixAutoUpdate = S2.matrixAutoUpdate = false;
-S.add(countryside,fixed(unpackScene(P.parks)));
-delete P.landscape; delete P.parks;
+S.add(countryside);
+delete P.landscape;
 await breathe();
 const dimmable = m => { if (!m) return; const was = m.onBeforeCompile; m.onBeforeCompile = (s, R) => { was.call(m, s, R); s.uniforms.uDim = U; s.fragmentShader = s.fragmentShader.replace('void main() {', 'uniform float uDim;\nvoid main() {').replace('#include <dithering_fragment>', '#include <dithering_fragment>\nfloat lumD = dot(gl_FragColor.rgb, vec3(.3,.55,.15)); gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(.03,.08,.22) + vec3(.03,.09,.2) * lumD, uDim);'); }; m.needsUpdate = true; };
 countryside.add(sea.mesh);
@@ -82,7 +86,7 @@ function updateStreets(city,dusk) {
   delete city.streets;
   S.add(fixed(streets));
 }
-updateStreets(P,0);
+updateStreets(P,1);
  sea.mesh.traverse(o => dimmable(o.material));
 function release(group) {
   group.removeFromParent();
@@ -109,7 +113,7 @@ for (const [i, b] of P.buildings.entries()) {
   const [solidMesh,glassMesh]=b.geometry;
   b.body=renderParts({solid:unpack(solidMesh),glass:unpack(glassMesh)}, {s:solid,g:cityGlass});
   delete b.geometry;
-  b.body.children.forEach(m => {m.userData.keep = true; m.matrixAutoUpdate=false;}); b.box = new T.Box3().setFromObject(b.body); b.top = b.box.max.y; b.up = 0;
+  b.body.children.forEach(m => {m.userData.keep = true; m.matrixAutoUpdate=false; pickable(m);}); b.box = new T.Box3().setFromObject(b.body); b.top = b.box.max.y; b.up = 0;
   }
   const { min: a, max: c } = b.box, e = [[a.x, a.z], [c.x, a.z], [c.x, c.z], [a.x, c.z]], y0 = b.lift, y1 = b.lift + n * m.floorH; e.forEach(([x, z], j) => { const [u, w] = e[(j + 1) % 4]; outline.push(x, y0, z, x, y1, z, x, y1, z, u, y1, w, x, y0, z, u, y0, w); });
   if (i % 18 === 17) { if(!previous) $('wait').textContent = `Raising buildings, ${i + 1} of ${P.buildings.length}…`; await breathe(); }
@@ -121,6 +125,9 @@ return {base,wire};
 }
 let {base,wire}=await construct(P);
 S.add(base,wire,...P.buildings.map(b=>b.body));
+const mind=network();
+mind.build(P);
+S.add(mind.group);
 
 // ---------- traffic: each car drives one real link; each pedestrian is one real person ----------
 let cars=[],walkers=[],trips=[],N_CARS=0;
@@ -164,21 +171,22 @@ function drive(dt) {
 function walk(dt, t) { const E = 10.6, side = 2 * E; for (const w of walkers) { w.s = (w.s + w.v * dt + 8 * side) % (4 * side); const e = w.s / side | 0, f = w.s % side - E, [x, z, a] = [[f, E, 1], [E, -f, 2], [-f, -E, 3], [-E, f, 0]][e]; w.g.position.set(w.c.x + x, Math.abs(Math.sin(t * 6 + w.s)) * .07, w.c.z + z); w.g.rotation.y = a * Math.PI / 2 + (w.v < 0 ? Math.PI : 0); }  pedestrians.sync(); }
 
 // ---------- camera ----------
-const cam = new T.PerspectiveCamera(24, 1, 2, 2200), ctl = new MapControls(cam, R.domElement); Object.assign(ctl, { enableDamping: true, dampingFactor: .09, zoomToCursor: true, minDistance: 34, maxDistance: 620, minPolarAngle: .35, maxPolarAngle: 1.25, rotateSpeed: .5 });
-let tags = [], W, Hh, off = [0, 0], fly = null, mode = 'city', dimTo = 0, night = 0, nightTo = 0;
+const cam = new T.PerspectiveCamera(24, 1, 1, 3600), ctl = new MapControls(cam, R.domElement); Object.assign(ctl, { enableDamping: true, dampingFactor: .065, zoomToCursor: true, minDistance: 13, maxDistance: 620, minPolarAngle: .03, maxPolarAngle: 1.49, rotateSpeed: .5 });
+let reading = null, growing = null, tagBoxes = [];
+let tags = [], W, Hh, off = [0, 0], fly = null, mode = 'city', dimTo = 0, night = 1, nightTo = 1;
 const view = () => { const d = cam.position.clone().sub(ctl.target), s = new T.Spherical().setFromVector3(d); return { t: ctl.target.clone(), d: s.radius, az: s.theta, el: Math.PI / 2 - s.phi }; };
 const place = v => { ctl.target.copy(v.t); cam.position.setFromSphericalCoords(v.d, Math.PI / 2 - v.el, v.az).add(v.t); cam.lookAt(v.t); };
 const setMode = m => { document.body.classList.remove('city', 'open', 'route'); document.body.classList.add(m); };
 const ease = k => k < .5 ? 4 * k ** 3 : 1 - (2 - 2 * k) ** 3 / 2, out = k => 1 - (1 - k) ** 3, back = k => { const c = 1.35; return 1 + (c + 1) * (k - 1) ** 3 + c * (k - 1) ** 2; };
 const turnTo = (from, to) => from + ((to - from + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
 function go(v, ms = 1300) { wake(); ctl.enableDamping = false; ctl.update(); ctl.enableDamping = true; v = { ...view(), ...v }; v.d = Math.min(v.d, ctl.maxDistance); const a = view(); v.az = turnTo(a.az, v.az); if (calm) { place(v); fly = null; return; } fly = { a, b: v, s: performance.now(), ms }; }
-const AZ = .72, wide = () => W > 760, room = () => { const on = mode === 'open', w = W - (on && wide() ? 372 : 0), top = 70, end = on && !wide() ? Hh * .56 - 8 : Hh - (mode === 'route' ? 74 : 10); return { w, h: end - top, cx: w / 2, cy: (top + end) / 2 }; };
+const AZ = .72, wide = () => W > 760, room = () => { const on = mode === 'open' && !reading, w = W - (on && wide() ? 372 : 0), top = 70, end = on && !wide() ? Hh * .56 - 8 : Hh - (mode === 'route' ? 74 : 10); return { w, h: end - top, cx: w / 2, cy: (top + end) / 2 }; };
 const fit = (w, h) => { const r = room(), t = Math.tan(H.degToRad(12)); return Math.max(h * Hh / r.h, w * Hh / r.w) / 2 / t; };
 /** closest view that keeps every point inside the free part of the screen */
 const frameAll = (pts, az, el, min) => { const a = room(), t = Math.tan(H.degToRad(12)), ty = t * a.h / Hh, tx = t * a.w / Hh, dir = V().setFromSphericalCoords(1, Math.PI / 2 - el, az), rt = V(Math.cos(az), 0, -Math.sin(az)), up = V().crossVectors(dir, rt), c = V(); pts.forEach(p => c.add(p)); c.divideScalar(pts.length); let d = min; for (let k = 0; k < 40; k++) { let x0 = 9, x1 = -9, y0 = 9, y1 = -9; for (const p of pts) { const v = p.clone().sub(c), z = d - v.dot(dir), x = v.dot(rt) / z, y = v.dot(up) / z; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } c.addScaledVector(rt, (x0 + x1) / 2 * d).addScaledVector(up, (y0 + y1) / 2 * d); const f = Math.max((x1 - x0) / 2 / tx, (y1 - y0) / 2 / ty); d = Math.max(min, d * (1 + (f - 1) * .7)); } return { t: c, d, az, el }; };
 const extent = () => 128*P.growth.scale;
 function bounds(){
-  ctl.maxDistance=Math.max(900,extent()*5);
+  ctl.maxDistance=Math.max(1100,extent()*9);
   cam.far=ctl.maxDistance+1600;
   cam.updateProjectionMatrix();
   span(Math.max(150,extent()+10));
@@ -194,10 +202,104 @@ function expandedView() {
 }
 const overview = () => P.growth.rings ? expandedView() : W / Hh > 1.15 ? { t: V(4, 0, 12), d: fit(262, 178), az: AZ, el: .62 } : frameAll([-1, 1].flatMap(x => [V(x * 104, 0, -104), V(x * 104, 0, 128), V(x * 60, 44, -60)]), .2, .74, 200);
 let atHome = true;
-function size() { W = innerWidth; Hh = innerHeight; R.setSize(W, Hh, false); cam.aspect = W / Hh; cam.updateProjectionMatrix(); const m = mode; mode = 'city'; ctl.maxDistance = Math.max(620, overview().d * 1.08); mode = m; } size();
+function size() { W = innerWidth; Hh = innerHeight; R.setSize(W, Hh, false); cam.aspect = W / Hh; cam.updateProjectionMatrix(); const m = mode; mode = 'city'; ctl.maxDistance = Math.max(1100, overview().d * 2); cam.far = ctl.maxDistance + 1800; cam.updateProjectionMatrix(); mode = m; } size();
 if (matchMedia('(pointer:coarse)').matches) $('how').textContent = 'Tap a building to open it. Drag to move, pinch to zoom, twist to turn.';
 addEventListener('resize', () => { size(); if (mode === 'city') { if (atHome) { fly = null; place(overview()); } } else if (open) { open.all = frameAll(open.pts, open.az, open.el, 40); focus(open.floor, true); } labelsDirty = true; tags.forEach(t => t.w = t.h = 0); });
-ctl.addEventListener('start', () => { atHome = false; }); R.domElement.addEventListener('wheel', () => { atHome = false; if (mode === 'city') fly = null; }, { passive: true });
+ctl.addEventListener('start', () => { atHome = false; }); 
+// ---------- steering ----------
+const steer = steering(R.domElement, $('dial'), [
+  [$('closer'), glide => { glide.owed.zoom += .45; }], [$('further'), glide => { glide.owed.zoom -= .45; }],
+  [$('mode'), () => { steer.turns = !steer.turns; $('mode').textContent = steer.turns ? 'Turn' : 'Move'; $('mode').setAttribute('aria-pressed', steer.turns); }],
+  [$('left'), () => eighth(-1)], [$('right'), () => eighth(1)],
+], {
+  free: () => !reading && !growing && !(fly && mode !== 'city'),
+  touched() { atHome = false; fly = null; document.body.classList.add('touched'); wake(); },
+  grab(x, y) { held = under(x, y)?.clone() || null; hold = [x, y]; hauled.length = 0; },
+  drop() { held = hold = null; },
+  /** Ground speed over the last tenth of a second of the drag. */
+  thrown() {
+    const now = performance.now(), last = hauled.filter(h => now - h.at < 110), sum = V();
+    for (const h of last) { sum.x += h.x; sum.z += h.z; }
+    sum.divideScalar(.11).clampLength(0, view().d * .9);
+    return { x: sum.x, z: sum.z };
+  },
+  /** Turn and tilt around the spot that was taken hold of. */
+  spin(az, el) {
+    const v = view(), to = H.clamp(v.el + el, LOW, HIGH);
+    if (held) v.t.sub(held).applyAxisAngle(UP, az).add(held);
+    v.az += az; v.el = to; place(v);
+  },
+  eighth, home: () => mode === 'city' ? (atHome = true, go(overview(), 1100)) : open && go({ az: open.az, el: .6 }, 700),
+});
+/** Turn to the next direction the streets line up with. */
+function eighth(way) {
+  if (reading || growing) return;
+  atHome = false; steer.glide.stop();
+  const v = view(), at = (v.az - AZ) / EIGHTH, next = way > 0 ? Math.floor(at + .35) + 1 : Math.ceil(at - .35) - 1;
+  go({ ...v, az: AZ + next * EIGHTH }, 520);
+}
+// The mouse is steered here. The library's controls still take care of touch.
+ctl.mouseButtons = { LEFT: null, MIDDLE: null, RIGHT: null };
+const FLOOR = new T.Plane(UP), POINT = V(), CAST = new T.Raycaster, hauled = [], LOW = .1, HIGH = 1.52;
+let held = null, hold = null;
+/** The spot of ground under a point of the screen, unless it is off towards the horizon. */
+function under(x, y) {
+  FLOOR.constant = -ctl.target.y;
+  CAST.setFromCamera(new T.Vector2(x / W * 2 - 1, 1 - y / Hh * 2), cam);
+  return CAST.ray.intersectPlane(FLOOR, POINT) && POINT.distanceTo(ctl.target) < cam.position.distanceTo(ctl.target) * 3 ? POINT : null;
+}
+/** How far out the camera may wander: the whole island and the water around it. */
+const roam = () => extent() * 1.9;
+/** Bring the ground that is being held back under the pointer. */
+function haul() {
+  const hand = steer.hand;
+  if (!hand || !hold) return;
+  const spot = held && under(hand.x, hand.y), v = view();
+  let x, z;
+  if (spot) { x = held.x - spot.x; z = held.z - spot.z; }
+  else {
+    // Looking out towards the horizon there is no ground to hold, so move by what the eye sees.
+    const unit = v.d * 2 * Math.tan(H.degToRad(12)) / Hh, dx = (hold[0] - hand.x) * unit, dy = (hold[1] - hand.y) * unit * 1.6;
+    x = Math.cos(v.az) * dx + Math.sin(v.az) * dy; z = -Math.sin(v.az) * dx + Math.cos(v.az) * dy;
+  }
+  hold = [hand.x, hand.y];
+  if (!x && !z) return;
+  // Well out at sea the ground gets heavier.
+  const over = Math.max(0, Math.abs(ctl.target.x + x) - roam(), Math.abs(ctl.target.z + z) - roam());
+  if (mode === 'city' && over) { x /= 1 + over / 60; z /= 1 + over / 60; }
+  ctl.target.x += x; ctl.target.z += z; cam.position.x += x; cam.position.z += z;
+  cam.updateMatrixWorld();
+  if (held && over) held.copy(under(hand.x, hand.y) || held);
+  hauled.push({ at: performance.now(), x, z });
+  if (hauled.length > 40) hauled.shift();
+}
+/** Move the camera by this frame's share of the glide. */
+function steerBy(dt) {
+  if (!steer.glide.moving) return;
+  const m = steer.glide.step(dt, calm), v = view();
+  v.az += m.turn; v.el = H.clamp(v.el + m.tilt, LOW, HIGH);
+  // Ahead is up the screen, whichever way the city is turned.
+  const reach = v.d * .42, sin = Math.sin(v.az), cos = Math.cos(v.az);
+  v.t.x += (-sin * m.ahead + cos * m.aside) * reach; v.t.z += (-cos * m.ahead - sin * m.aside) * reach;
+  v.t.x += m.x; v.t.z += m.z;
+  if (m.zoom) {
+    const d = H.clamp(v.d * Math.exp(-m.zoom), ctl.minDistance, ctl.maxDistance), share = d / v.d;
+    // Keep what is under the pointer under the pointer.
+    const spot = steer.pointer && under(...steer.pointer);
+    if (spot) v.t.lerp(spot, 1 - share);
+    v.d = d;
+  }
+  place(v);
+}
+let faced = null;
+function turnDial() {
+  const v = view(), deg = Math.round((v.az - AZ) * 180 / Math.PI * 2) / 2, lean = Math.round(v.el * 100);
+  if (faced === deg + ',' + lean) return;
+  faced = deg + ',' + lean;
+  $('needle').setAttribute('transform', `rotate(${deg} 40 40)`);
+  $('ground').setAttribute('transform', `translate(40 40) scale(1 ${Math.max(.3, Math.sin(v.el)).toFixed(2)}) rotate(${deg}) translate(-40 -40)`);
+  $('dial').setAttribute('aria-valuenow', ((Math.round(deg) % 360) + 360) % 360);
+}
 
 // ---------- tweens ----------
 const tweens = new Set, tween = (ms, f, { delay = 0, e = ease, done } = {}) => { if (calm) { f(1); done?.(); return; } const t = { s: performance.now() + delay, ms, f, e, done }; tweens.add(t); return t; };
@@ -307,14 +409,16 @@ function stepWay(i) {
 }
 const openStop = s => s.recs.length > 1 ? lift(s.b) : lift(s.b, s.floor, s.r.id);
 function openRecord(r, h = P.home.get(r.id)) { if (!h) return; if (open?.b === h.b) { if(h.floor===-1)return focus(-1); const it = open.rooms.flatMap(q => q.items).find(x => x.r.id === r.id); return it ? select(it) : focus(h.floor); } remember(); lift(h.b, h.floor, r.id); }
-function city() { trail.length = 0; atHome = true; close(); clearWay(); mode = 'city'; setMode('city'); dimTo = 0; $('panel').hidden = true; signs(); go(overview(), 1400); }
+function city() { trail.length = 0; atHome = true; close(); clearWay(); mode = 'city'; setMode('city'); dimTo = 0; $('panel').hidden = true; quieten(); signs(); go(overview(), 1400); }
+/** Let go of whatever was brought forward, except what is still being searched for. */
+function quieten() { const found = recalled(); mind.focus(found); roofs.call(null, found); labelsDirty = true; }
 
 // ---------- words ----------
 const txt = (t, s, c) => { const e = document.createElement(t); e.textContent = s; if (c) e.className = c; return e; }, btn = (s, f, c, a) => { const e = txt('button', s, c); e.onclick = f; if (a) e.setAttribute('aria-label', a); return e; };
 const date = d => d ? new Date(d + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: d.slice(0, 4) === P.TODAY.slice(0, 4) ? undefined : 'numeric' }) : '', cap = s => s ? s[0].toUpperCase() + s.slice(1) : '', kindName = t => types[t]?.label || cap(t);
-const SAYS = { podcast: 'a microphone on a stand', talk: 'a small speaker’s podium', article: 'a newspaper stand', course: 'a blackboard' }, KINDS_OF = ['organization', 'idea', 'claim', 'conversation'], QUIET = ['source', 'person', 'arising', 'journal', 'event', 'action', 'value', 'aspiration', 'role', 'rule', 'parcel', 'area', 'playbook'];
-const STATE = { vetoed: 'You rejected this', proposed: 'Waiting for your answer', standing: 'Accepted', named: 'Named', hypothesis: 'A guess so far', todo: 'To do', doing: 'Under way', done: 'Done', dropped: 'Dropped' }, state = r => STATE[r.status] || cap(r.status || '');
-const tail = r => r.type === 'task' ? state(r) : r.status === 'vetoed' ? 'Rejected' : r.type === 'fact' ? (r.chosen ? 'Chosen' : date(r.date)) : r.type === 'claim' ? (r.confidence == null ? 'Not rated' : Math.round(r.confidence * 100) + '% sure') : r.type === 'prediction' && r.probability != null ? Math.round(r.probability * 100) + '%' : ['journal', 'event', 'conversation', 'action', 'arising'].includes(r.type) ? date(r.date) : kindName(r.type);
+const SAYS = { __proto__: null, podcast: 'a microphone on a stand', talk: 'a small speaker’s podium', article: 'a newspaper stand', course: 'a blackboard' }, KINDS_OF = ['organization', 'idea', 'claim', 'conversation'], QUIET = ['source', 'person', 'arising', 'journal', 'event', 'action', 'value', 'aspiration', 'role', 'rule', 'parcel', 'area', 'playbook'];
+const STATE = { __proto__: null, vetoed: 'You rejected this', proposed: 'Waiting for your answer', standing: 'Accepted', named: 'Named', hypothesis: 'A guess so far', todo: 'To do', doing: 'Under way', done: 'Done', dropped: 'Dropped' }, state = r => STATE[r.status] || cap(r.status || '');
+const tail = r => ['note', 'document', 'idea', 'capture'].includes(r.type) ? date(r.edited) : r.type === 'task' ? state(r) : r.status === 'vetoed' ? 'Rejected' : r.type === 'fact' ? (r.chosen ? 'Chosen' : date(r.date)) : r.type === 'claim' ? (r.confidence == null ? 'Not rated' : Math.round(r.confidence * 100) + '% sure') : r.type === 'prediction' && r.probability != null ? Math.round(r.probability * 100) + '%' : ['journal', 'event', 'conversation', 'action', 'arising'].includes(r.type) ? date(r.date) : kindName(r.type);
 const list = (items, f, on) => { const u = document.createElement('ul'); u.className = 'rows'; for (const i of items) { const l = document.createElement('li'), b = btn('', () => f(i)); b.append(txt('span', i.title), txt('em', tail(i))); if (on === i) b.className = 'mark'; l.append(b); u.append(l); } return u; };
 function details(r) { const d = document.createElement('dl'), row = (k, v) => { if (v !== undefined && v !== null && v !== '') d.append(txt('dt', k), txt('dd', String(v))); };
   if (r.type === 'fact' && P.byId.get(r.parent)?.type === 'decision') { const p = P.byId.get(r.parent); row('Chosen', p.status === 'open' ? 'Not decided yet' : r.chosen ? 'Yes' : 'No'); if (r.chosen) row('Because', p.reason); }
@@ -333,25 +437,30 @@ function panel() {
   const p = $('panel'), me = open, had = p.contains(document.activeElement); p.hidden = !me; if (!me) return; const b = me.b, r = b.rec; p.replaceChildren(); if (had) queueMicrotask(() => p.querySelector('.back')?.focus()); p.scrollTop = 0; const add = (...x) => p.append(...x.filter(Boolean));
   if (trail.length) add(btn('‹ Back to ' + trail.at(-1).title, goBack, 'back trail'));
   const kind = r ? `${kindName(r.type)}${QUIET.includes(r.type) ? '' : r.status ? ', ' + state(r).toLowerCase() : ''}` : '';
-  if (me.sel) { const x = me.sel.r, h = P.home.get(x.id), more = [...(P.near.get(x.id)||[])].map(i => P.byId.get(i)).filter(y => y.id !== r?.id); add(btn('‹ ' + me.rooms[me.floor].f.name, () => focus(me.floor), 'back'), txt('div', x.type === 'fact' && P.byId.get(x.parent)?.type === 'decision' ? 'Option' : kindName(x.type), 'what'), txt('h2', x.title), x.text && txt('p', x.text), details(x),reader(x,openRecord,resolveRecord)); const a = txt('div', '', 'acts'); if (h && h.b !== b) a.append(btn('Go to its building', () => showWay(b, [x]), 'pill')); if (a.children.length) add(a); if (me.sel.mesh) add(txt('p', 'Filed in a drawer, because this floor is full.', 'what')); else if (types[x.type]?.says) add(txt('p', `In this room: ${(x.type === 'source' ? SAYS[x.status] || 'a thick open book on a stand' : types[x.type].says[0].toLowerCase() + types[x.type].says.slice(1)).replace(/\.$/, '')}.`, 'what')); if (more.length) add(txt('h3', 'Linked to'), list(more, y => { const it = me.rooms.flatMap(q => q.items).find(q => q.r.id === y.id); it ? select(it) : openRecord(y); }, null)); return; }
+  if (me.sel) { const x = me.sel.r, h = P.home.get(x.id), more = [...(P.near.get(x.id)||[])].map(i => P.byId.get(i)).filter(y => y.id !== r?.id); add(btn('‹ ' + me.rooms[me.floor].f.name, () => focus(me.floor), 'back'), txt('div', x.type === 'fact' && P.byId.get(x.parent)?.type === 'decision' ? 'Option' : kindName(x.type), 'what'), txt('h2', x.title), x.text && txt('p', x.text), details(x),readButton(x)); const a = txt('div', '', 'acts'); if (h && h.b !== b) a.append(btn('Go to its building', () => showWay(b, [x]), 'pill')); if (a.children.length) add(a); if (me.sel.mesh) add(txt('p', 'Filed in a drawer, because this floor is full.', 'what')); else if (types[x.type]?.says) add(txt('p', `In this room: ${(x.type === 'source' ? SAYS[x.status] || 'a thick open book on a stand' : types[x.type].says[0].toLowerCase() + types[x.type].says.slice(1)).replace(/\.$/, '')}.`, 'what')); if (more.length) add(txt('h3', 'Linked to'), list(more, y => { const it = me.rooms.flatMap(q => q.items).find(q => q.r.id === y.id); it ? select(it) : openRecord(y); }, null)); return; }
   if (me.floor >= 0) { const { f } = me.rooms[me.floor], far = f.items.filter(i => { const h = P.home.get(i.id); return h && h.b !== b; }); add(btn('‹ ' + b.title, () => focus(-1), 'back'), txt('h2', `${f.name}`), txt('p', f.items.length ? f.note : b.sealed ? b.text : f.empty || 'Nothing here yet.')); { const a = txt('div', '', 'acts'), up = me.rooms[me.floor + 1], dn = me.rooms[me.floor - 1]; if (far.length) a.append(btn('Show routes', () => showWay(b, far), 'pill')); if (up) a.append(btn('↑ ' + up.f.name, () => focus(up.i), 'pill alt', `Up to ${up.f.name}`)); if (dn) a.append(btn('↓ ' + dn.f.name, () => focus(dn.i), 'pill alt', `Down to ${dn.f.name}`)); if (a.children.length) add(a); } if (f.items.length) add(list(f.items, i => { const it = me.rooms[me.floor].items.find(x => x.r === i); if (it) select(it); })); return; }
-  add(btn('‹ Whole city', city, 'back'), kind && txt('div', kind, 'what'), txt('h2', b.title), !r && txt('p', b.text), r && details(r), reader(r,openRecord,resolveRecord), txt('h3', b.floors.length > 1 ? 'Floors, top to bottom' : 'Inside'));
+  add(btn('‹ Whole city', city, 'back'), kind && txt('div', kind, 'what'), txt('h2', b.title), !r && txt('p', b.text), r && details(r), readButton(r), txt('h3', b.floors.length > 1 ? 'Floors, top to bottom' : 'Inside'));
   const u = document.createElement('ul'); u.className = 'rows'; [...me.rooms].reverse().forEach(({ f, i }) => { const l = document.createElement('li'), x = btn('', () => focus(i)); x.append(txt('span', f.name), txt('em', b.sealed ? 'Sealed' : f.items.length ? f.items.length : 'Empty')); l.append(x); u.append(l); }); add(u);
 }
 
 // ---------- signs in the scene ----------
 const tip = txt('div', '', 'sign name'); tip.hidden = true; let tipAt = null; $('signs').after(tip);
+const roofs = names($('roofs'), { open: b => { remember(); lift(b); }, point: b => { lastMove = null; aimAt(b); wake(); } });
 function label(pos, s) { tipAt = pos; tip.hidden = !pos; if (pos) tip.textContent = s; }
 const tag = (s, n, pos, f, c = '') => { const e = btn(s, f, 'sign ' + c); if (n != null) e.append(txt('b', n)); $('signs').append(e); tags.push({ e, pos, w: 0, must: c.includes('on') }); return e; };
 function signs() {
   labelsDirty = true; wake();
   $('signs').replaceChildren(); tags = []; label(null);
-  if (mode === 'city') for (const d of P.districts) tag(d.name, d.n, () => V(d.x, d.h ??= ({ X: 'home', B: 'bank', E: 'hall', I: 'station' })[d.code] ? P.buildings.find(b => b.kind === { X: 'home', B: 'bank', E: 'hall', I: 'station' }[d.code]).top + 5 : d.code === 'P' ? 46 : 17, d.z), () => { atHome = false; const v = view(); go({ t: V(d.x, 0, d.z), d: Math.max(120, Math.min(v.d * .5, 190)) }); });
+  // Districts are named only while the city is too far away to name its buildings.
+  if (mode === 'city') for (const d of P.districts.slice(0, 8)) { const e = tag(d.name, d.n, () => V(d.x, d.h ??= Math.max(...P.buildings.filter(b => b.code === d.code && Math.hypot(b.x - d.x, b.z - d.z) < 30).map(b => b.top), 12) + 7, d.z), () => { atHome = false; const v = view(); go({ t: V(d.x, 0, d.z), d: Math.max(120, Math.min(v.d * .5, 190)) }); }); e.style.setProperty('--hue', HUES[d.code]); }
   else if (way) { tag('Start', null, () => V(way.from.x, way.from.top + 3, way.from.z), goBack); const s = way.stops[way.at]; tag(s.name, null, () => V(s.b.x, s.b.top + 6, s.b.z), () => openStop(s), 'on'); way.stops.forEach((s, i) => i !== way.at && tag(s.name, null, () => V(s.b.x, s.b.top + 2.5, s.b.z), () => stepWay(i), 'go thing')); }
   else if (open) { const me = open; if (me.floor < 0) me.rooms.forEach(r => tag(r.f.name, me.b.sealed ? null : r.f.items.length, () => r.r.position.clone().add(V(0, -2.2, 0)).add(V((r.w + r.d) * .24, 0, (r.w + r.d) * .24).applyAxisAngle(UP, me.q)), () => focus(r.i))); else me.rooms[me.floor].items.filter(i => i === me.sel || !i.mesh && wide()).sort((a, b) => (b === me.sel) - (a === me.sel)).forEach(i => tag(i.r.title, null, () => itemPos(i), () => select(i), i === me.sel ? 'thing on' : 'thing')); }
 }
 const P3 = V(); function project(v) { P3.copy(v).project(cam); return P3.z < 1 ? [(P3.x + 1) / 2 * W, (1 - P3.y) / 2 * Hh] : null; }
 const priorView = new T.Matrix4(), priorProjection = new T.Matrix4();
+/** Near enough to name every building: when a house is at least a finger wide on screen. */
+let near = false;
+function closeUp() { if (P.buildings.length <= 60) return near = true; const house = 10 * Hh * cam.projectionMatrix.elements[5] / 2 / cam.position.distanceTo(ctl.target); return near = house > (near ? 24 : 27); }
 function layTags() {
   if (!labelsDirty && !tipAt && priorView.equals(cam.matrixWorldInverse)
       && priorProjection.equals(cam.projectionMatrix)) return;
@@ -360,13 +469,14 @@ function layTags() {
   priorProjection.copy(cam.projectionMatrix);
   // Read sizes in one pass before writing any CSS transforms.
   for (const t of tags) { t.w ||= t.e.offsetWidth; t.h ||= t.e.offsetHeight; }
-  const used = [], edge = room().w;
-  for (const t of tags) { const p = project(t.pos()); let ok = false; if (p && p[0] > -40 && p[0] < edge + 40) { const x = H.clamp(p[0] - t.w / 2, 6, edge - t.w - 6); for (const dy of [0, -t.h - 4, t.h + 4, -2 * t.h - 8, 2 * t.h + 8]) { const y = p[1] - t.h / 2 + dy; if (y > 62 && y < Hh - 20 && !used.some(u => x < u[0] + u[2] + 3 && x + t.w + 3 > u[0] && y < u[1] + u[3] + 3 && y + t.h + 3 > u[1]) || t.must) { used.push([x, y, t.w, t.h]); t.e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; ok = true; break; } } } t.e.style.visibility = ok ? '' : 'hidden'; }
+  const used = tagBoxes = [], edge = room().w;
+  const named = mode === 'city' && closeUp();
+  for (const t of tags) { const p = project(t.pos()); let ok = false; if (p && p[0] > -40 && p[0] < edge + 40) { const x = H.clamp(p[0] - t.w / 2, 6, edge - t.w - 6); for (const dy of [0, -t.h - 4, t.h + 4, -2 * t.h - 8, 2 * t.h + 8]) { const y = p[1] - t.h / 2 + dy; if (y > 62 && y < Hh - 20 && !used.some(u => x < u[0] + u[2] + 3 && x + t.w + 3 > u[0] && y < u[1] + u[3] + 3 && y + t.h + 3 > u[1]) || t.must) { used.push([x, y, t.w, t.h]); t.e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; ok = true; break; } } } t.e.style.visibility = ok ? '' : 'hidden'; if (mode === 'city') { t.e.style.opacity = named ? 0 : 1; t.e.style.pointerEvents = named ? 'none' : ''; } }
   if (tipAt) { const p = project(typeof tipAt === 'function' ? tipAt() : tipAt); if (p) tip.style.transform = `translate(${p[0]}px,${p[1]}px) translate(-50%,-110%)`; }
 }
 
 // ---------- pointing ----------
-const ray = new T.Raycaster, mouse = new T.Vector2; let over = null, press = null, lastMove = null, seen = null, multi = false; const down = new Set;
+const ray = new T.Raycaster, mouse = new T.Vector2; let over = null, press = null, lastMove = null, multi = false; const down = new Set;
 const aim = e => { mouse.set(e.clientX / W * 2 - 1, 1 - e.clientY / Hh * 2); ray.setFromCamera(mouse, cam); };
 const building = (from) => { let best = null, bd = 1e9; for (const b of from || candidates(ray.ray)) { if (!from || ray.ray.intersectsBox(b.box)) { const h = ray.intersectObject(b.body, true)[0]; if (h && h.distance < bd) { bd = h.distance; best = b; } } } building.d = bd; return best; };
 const item = () => { if (!open) return null; const low = hot && hot !== marked ? hot : null; if (low) { raise(low, false); low.g?.updateMatrixWorld(true); } try { return itemAt(); } finally { if (low) { raise(low, true); low.g?.updateMatrixWorld(true); } } };
@@ -374,22 +484,31 @@ const itemAt = () => { const me = open, rooms = me.floor >= 0 ? [me.rooms[me.flo
 const deep = p => P3.copy(p).sub(ray.ray.origin).dot(ray.ray.direction);
 /** the car or person under the pointer, unless a building stands in front */
 const mover = () => { const wall = building.d; let best = null, bd = 1; for (const w of walkers) { const d = ray.ray.distanceToPoint(P3.copy(w.g.position).setY(.8)); if (d < Math.min(bd, .9) && deep(w.g.position) < wall) { bd = d; best = { w }; } } if (!best) { bd = 1.2; for (const c of cars) { if (c.big < .9) continue; const d = ray.ray.distanceToPoint(P3.copy(c.pos).setY(.6)); if (d < bd && deep(c.pos) < wall) { bd = d; best = { c }; } } } return best; };
-function hover(b) { if (b === over) return; over = b; label(b ? V(b.x, b.top + 2.6, b.z) : null, b?.title); }
-R.domElement.addEventListener('pointermove', e => { lastMove = e.pointerType === 'mouse' && !e.buttons ? e : null; }); R.domElement.addEventListener('pointerleave', () => { lastMove = null; hover(null); hoverItem(null); });
-function look() { if (!lastMove || fly) return; const e = lastMove; lastMove = null; aim(e); let hand = false; if (mode === 'open') { const h = item(); hoverItem(h?.it || null); hand = !!(h?.it || h?.room && open.floor < 0); } else if (mode === 'city') { const b = building(), m = cam.position.distanceToSquared(ctl.target) < 260*260 && mover(); if (m) { hover(null); over = undefined; seen = m; label(m.w ? () => V().copy(m.w.g.position).setY(2.6) : () => V().copy(m.c.pos).setY(3), m.w ? m.w.b.title : `${m.c.trip.from.title} → ${m.c.trip.to.title}`); hand = true; } else { seen = null; if (over === undefined) over = null, label(null); hover(b); hand = !!b; } } else if (mode === 'route') { const b = building([way.from, ...way.stops.map(s => s.b)]); hover(b); hand = !!b; } R.domElement.style.cursor = hand ? 'pointer' : 'grab'; }
+// The pointer has to rest on something for a moment before the city turns to it, and to be gone
+// for a moment before it turns away. Sweeping across buildings does not set anything off.
+let aimed = null, aimedAt = 0;
+function aimAt(b) { b ||= null; if (b === aimed) return; aimed = b; aimedAt = performance.now(); }
+function settle(now) { if (aimed !== over && now - aimedAt > (aimed ? over ? 110 : 70 : 200)) hover(aimed); }
+function hover(b) { aimed = b; if (b === over) return; over = b; if (mode === 'city' && !reading) { const found = recalled(); const near = b ? new Set([b.id, ...mind.neighbours(b.id)]) : found; labelsDirty = true; mind.focus(near, b?.id); roofs.call(b?.id, near); }
+  if (mode === 'city') return label(null); label(b ? V(b.x, b.top + 2.6, b.z) : null, b?.title); }
+R.domElement.addEventListener('pointermove', e => { lastMove = e.pointerType === 'mouse' && !e.buttons ? e : null; }); R.domElement.addEventListener('pointerleave', () => { lastMove = null; mode === 'city' ? aimAt(null) : hover(null); hoverItem(null); });
+function look() { if (!lastMove || fly) return; const e = lastMove; lastMove = null; aim(e); let hand = false; if (mode === 'open') { const h = item(); hoverItem(h?.it || null); hand = !!(h?.it || h?.room && open.floor < 0); } else if (mode === 'city') { const b = building(); aimAt(b); hand = !!b; } else if (mode === 'route') { const b = building([way.from, ...way.stops.map(s => s.b)]); hover(b); hand = !!b; } R.domElement.style.cursor = hand ? 'pointer' : 'grab'; }
 R.domElement.addEventListener('pointercancel', e => { down.delete(e.pointerId); press = null; });
-R.domElement.addEventListener('pointerdown', e => { down.add(e.pointerId); multi = down.size > 1; press = multi ? null : [e.clientX, e.clientY, e.button]; fly = mode === 'city' ? null : fly; $('hits').hidden = true; });
+R.domElement.addEventListener('pointerdown', e => { document.body.classList.add('touched'); down.add(e.pointerId); multi = down.size > 1; press = multi ? null : [e.clientX, e.clientY, e.button]; fly = mode === 'city' ? null : fly; $('hits').hidden = true; });
 R.domElement.addEventListener('pointerup', e => { down.delete(e.pointerId); if (multi) { press = null; return; } if (!press || press[2] || Math.hypot(e.clientX - press[0], e.clientY - press[1]) > 6) return; press = null; aim(e);
-  if (mode === 'open') { if (open.floor < 0 && performance.now() - open.born < 1900 && !calm) return; const h = item(); if (h?.it) select(h.it); else if (h?.room) focus(h.room.i); else if (open.sel) focus(open.floor); else if (open.floor >= 0) focus(-1); else if (!ray.intersectObject(open.plot, true)[0]) city(); }
+  if (mode === 'open') { if (open.floor < 0 && performance.now() - open.born < 1900 && !calm) return; const h = item(); if (h?.it) h.it === open.sel && h.it.r.path ? read(h.it.r) : select(h.it); else if (h?.room) focus(h.room.i); else if (open.sel) focus(open.floor); else if (open.floor >= 0) focus(-1); else if (!ray.intersectObject(open.plot, true)[0]) city(); }
   else if (mode === 'route') { const b = building([way.from, ...way.stops.map(s => s.b)]), i = way.stops.findIndex(s => s.b === b); if (i >= 0) i === way.at ? openStop(way.stops[i]) : stepWay(i); else if (b) goBack(); }
-  else { const b = building(), m = cam.position.distanceToSquared(ctl.target) < 260*260 && (mover() || seen); if (m?.w) lift(m.w.b); else if (m?.c) showWay(m.c.trip.a, [m.c.trip.b.rec || m.c.trip.to]); else if (b) lift(b); } });
-addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!$('hits').hidden) { $('hits').hidden = true; return; } if (mode === 'route') goBack(); else if (open?.sel) focus(open.floor); else if (open?.floor >= 0) focus(-1); else if (open) city(); else go(overview()); });
+  else { const b = building(), m = cam.position.distanceToSquared(ctl.target) < 260*260 && mover(); if (m?.w) lift(m.w.b); else if (m?.c) showWay(m.c.trip.a, [m.c.trip.b.rec || m.c.trip.to]); else if (b) lift(b); } });
+addEventListener('keydown', e => { if (e.key !== 'Escape' || document.querySelector('dialog[open]')) return; if (!$('hits').hidden) { $('hits').hidden = true; return; } if (mode === 'route') goBack(); else if (open?.sel) focus(open.floor); else if (open?.floor >= 0) focus(-1); else if (open) city(); else go(overview()); });
 // search
-const ALSO = { P: 'projects', H: 'people person contacts', L: 'sources books articles podcasts', O: 'organizations companies', A: 'areas of life', M: 'journal diary events conversations feelings actions', T: 'tasks to-do', R: 'reasoning decisions predictions', G: 'ideas notes playbooks', X: 'me home values goals hopes portraits', B: 'archive', E: 'reading hall notes documents claims', I: 'inbox unsorted', W: 'opportunities ships deadlines' };
-const flyTo = d => { city(); atHome = false; go({ t: V(d.x, 0, d.z), d: 170, az: AZ, el: .62 }); };
-const q = $('q'), hits = $('hits'); const makePool = () => [...P.districts.map(d => ({ title: d.name, more: ALSO[d.code], sub: 'District', rank: -1, run: () => flyTo(d) })), ...P.buildings.filter(b => !b.rec).map(b => ({ title: b.title, more: '', sub: 'Building', rank: 0, run: () => { remember(); lift(b); } })), ...P.records.map(r => ({ title: r.title, more: r.path+' '+r.tags.join(' '), sub: kindName(r.type), rank: P.home.get(r.id)?.floor === -1 ? 0 : 1, run: () => openRecord(r) })), ...P.buildings.filter(b => b.type === 'person' && b.rec).flatMap(b => b.floors[0].items.filter(i => i.type === 'fact').map(f => ({ title: f.title, more: '', sub: `Known about ${b.title}`, rank: 2, run: () => openRecord(f, { b, floor: 0 }) })))]; let pool=makePool(), hi = 0;
-function find() { const s = q.value.trim().toLowerCase(); hits.hidden = !s; hits.replaceChildren(); if (!s) return; const got = pool.map(p => { const t = p.title.toLowerCase(), i = t.indexOf(s), more = p.more.toLowerCase(); return [i === 0 || p.rank < 0 && more.split(' ').some(w => w.startsWith(s)) ? 0 : i > 0 ? 1 : more.includes(s) ? 2 : 9, p.rank, p]; }).filter(x => x[0] < 9).sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, 12); hi = 0; hits.append(...got.map(([, , p], i) => { const b = btn('', () => { hits.hidden = true; hits.replaceChildren(); q.value = ''; q.blur(); p.run(); }, i ? '' : 'on'); b.append(p.title, txt('small', p.sub)); return b; })); if (!got.length) hits.append(txt('small', 'No match. Try a name or a word from the title.')); }
-q.addEventListener('input', find); q.addEventListener('keydown', e => { if (hits.hidden) return; const b = [...hits.querySelectorAll('button')]; if (!b.length) return; if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); b[hi].className = ''; hi = (hi + (e.key === 'ArrowDown' ? 1 : -1) + b.length) % b.length; b[hi].className = 'on'; b[hi].scrollIntoView({ block: 'nearest' }); } if (e.key === 'Enter') b[hi].click(); });
+const ALSO = { P: 'projects', H: 'people person contacts', L: 'sources books articles podcasts', O: 'organizations companies', A: 'areas of life', M: 'journal diary days months events conversations feelings actions', T: 'tasks to-do', R: 'reasoning decisions predictions', G: 'ideas playbooks', X: 'me home values goals hopes portraits', B: 'archive', E: 'reading hall notes documents claims', I: 'inbox unsorted', W: 'opportunities ships deadlines' };
+const flyTo = d => { const only = P.buildings.filter(b => b.code === d.code); if (only.length === 1) { remember(); return lift(only[0]); } city(); atHome = false; go({ t: V(d.x, 0, d.z), d: 170, az: AZ, el: .62 }); };
+const q = $('q'), hits = $('hits'); const makePool = () => [...P.districts.map(d => ({ title: d.name, more: ALSO[d.code], sub: 'District', rank: -1, run: () => flyTo(d) })), ...P.buildings.filter(b => !b.rec && !P.districts.some(d => d.name === b.title)).map(b => ({ title: b.title, more: '', sub: 'Building', rank: 0, run: () => { remember(); lift(b); } })), ...P.records.map(r => ({ title: r.title, more: r.path+' '+r.tags.join(' '), sub: kindName(r.type), rank: P.home.get(r.id)?.floor === -1 ? 0 : 1, record: r, run: () => openRecord(r) })), ...P.buildings.filter(b => b.type === 'person' && b.rec).flatMap(b => b.floors[0].items.filter(i => i.type === 'fact').map(f => ({ title: f.title, more: '', sub: `Known about ${b.title}`, rank: 2, run: () => openRecord(f, { b, floor: 0 }) })))]; let pool=makePool(), hi = 0;
+/** Buildings that hold a match for what is typed: they light up in the city while you search. */
+function recalled() { const s = q.value.trim().toLowerCase(); return s.length < 2 ? null : new Set(P.records.filter(r => (r.title + ' ' + r.path + ' ' + r.tags.join(' ')).toLowerCase().includes(s)).map(r => P.home.get(r.id).b.id)); }
+function find() { const s = q.value.trim().toLowerCase(); hits.hidden = !s; hits.replaceChildren(); if (mode === 'city' && !reading) { const found = recalled(); mind.focus(found); roofs.call(null, found); labelsDirty = true; } if (!s) return; const got = pool.map(p => { const t = p.title.toLowerCase(), i = t.indexOf(s), more = p.more.toLowerCase(); return [i === 0 || p.rank < 0 && more.split(' ').some(w => w.startsWith(s)) ? 0 : i > 0 ? 1 : more.includes(s) ? 2 : 9, p.rank, p]; }).filter(x => x[0] < 9).sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, 12); hi = 0; hits.append(...got.map(([, , p], i) => { const b = btn('', () => { hits.hidden = true; hits.replaceChildren(); q.value = ''; q.blur(); p.run(); }, i ? '' : 'on'); b.read = p.record; b.style.setProperty('--hue', p.record ? hue(p.record) : 'transparent'); b.append(p.title, txt('small', p.sub)); return b; })); if (got.some(g => g[2].record)) hits.append(txt('small', 'Enter reads it. Click visits it in the city.', 'tip')); if (!got.length) hits.append(txt('small', 'No match. Try a name or a word from the title.')); }
+q.addEventListener('input', find); q.addEventListener('keydown', e => { if (hits.hidden) return; const b = [...hits.querySelectorAll('button')]; if (!b.length) return; if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); b[hi].className = ''; hi = (hi + (e.key === 'ArrowDown' ? 1 : -1) + b.length) % b.length; b[hi].className = 'on'; b[hi].scrollIntoView({ block: 'nearest' }); } if (e.key === 'Enter') { const r = b[hi].read; if (!r) return b[hi].click(); q.value = ''; hits.hidden = true; q.blur(); mind.focus(null); read(r); } });
+addEventListener('keydown', e => { if ((e.key === 'k' && (e.metaKey || e.ctrlKey)) || (e.key === '/' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))) { e.preventDefault(); if (!$('library').open && !readingPath()) { q.focus(); q.select(); } } });
 const setNight = n => { nightTo = n ? 1 : 0; $('night').setAttribute('aria-pressed', !!n); $('night').textContent = n ? 'Day' : 'Night'; document.body.classList.toggle('dark', !!n); if (calm) { night = nightTo; } }; $('night').onclick = () => setNight(!nightTo);
 
 // ---------- loop ----------
@@ -397,7 +516,7 @@ let last = performance.now(), clock = 0, lastNight = -1; const SKY = new T.Color
 let settling = false;
 function frame(now) {
   if (document.hidden) return;
-  const animating = fly || down.size || tweens.size || jobs.length || open?.goal ||
+  const animating = fly || growing || steer.glide.moving || mind.moving || aimed !== over || down.size || tweens.size || jobs.length || open?.goal ||
     settling || Math.abs(nightTo-night) > .001 || Math.abs(dimTo-U.value) > .001;
   if (!pacing.due(now, animating, !!open, calm)) return;
   settling = false;
@@ -411,22 +530,26 @@ function frame(now) {
     glow.setNight(night); outerGlow.setNight(night); lastNight = night;
   }
   time(night); S.background.lerp(SKY, U.value); S.fog.color.copy(S.background); { const d = cam.position.distanceTo(ctl.target); S.fog.near = Math.max(400, d * 1.05); S.fog.far = S.fog.near + 520; } wire.visible = U.value > .02; wire.material.opacity = U.value * .42; const dusk = Math.max(night, U.value * .9); sea.update(clock, night); sky.update(clock, dusk, Math.atan2(cam.position.x-ctl.target.x,cam.position.z-ctl.target.z)); cityGlass.emissiveIntensity = glassLit.emissiveIntensity; sky.group.visible = U.value < .5; document.body.style.background = S.background.getStyle();
+  if (!fly && !reading && !growing) { haul(); steerBy(dt); }
+  turnDial();
   if (fly) { const e = Math.min(1, (now - fly.s) / fly.ms), f = ease(e), { a, b } = fly; place({ t: a.t.clone().lerp(b.t, f), d: Math.exp(H.lerp(Math.log(a.d), Math.log(b.d), f)), az: H.lerp(a.az, b.az, f), el: H.lerp(a.el, b.el, f) }); if (e === 1) fly = null; } else ctl.update();
-  if (mode === 'city') { ctl.target.x = H.clamp(ctl.target.x, -extent()-12, extent()+12); ctl.target.z = H.clamp(ctl.target.z, -extent()-12, extent()+12); ctl.target.y *= 1 - k; }
+  if (mode === 'city' && !reading) { if (!down.size && !fly) { const x = springBack(ctl.target.x, roam(), dt), z = springBack(ctl.target.z, roam(), dt); cam.position.x += x - ctl.target.x; cam.position.z += z - ctl.target.z; ctl.target.x = x; ctl.target.z = z; } ctl.target.y *= 1 - k; }
   const free = room(), o = [W / 2 - free.cx, Hh / 2 - free.cy]; off[0] += (o[0] - off[0]) * k; off[1] += (o[1] - off[1]) * k; if (!cam.view || cam.view.fullWidth!==W || cam.view.fullHeight!==Hh ||
       cam.view.offsetX!==off[0] || cam.view.offsetY!==off[1]) {
     cam.setViewOffset(W, Hh, off[0], off[1], W, Hh);
   }
-  for (const b of P.buildings) { const to = b === over && mode === 'city' ? 1.1 : 0; if (Math.abs(b.up - to) > .004) { b.up += (to - b.up) * Math.min(1, k * 2.4); b.body.position.y = b.up;
-    settling = true;
-    if (b.body.parent===S2) overlayDirty=true;
-    else if(Math.abs(b.up-to)<=.004) R.shadowMap.needsUpdate=true; } }
+  if (mode === 'city' && !reading) settle(now);
+  if (growing) raiseCity(now);
+  if (reading && !fly && !calm) { const v = view(); place({ ...v, az: v.az + dt * .018 }); }
+  think();
+  mind.update(clock, Math.max(night, U.value), mode === 'route' ? .15 : open && !reading ? .5 : 1, W, Hh, calm);
+  mind.marks(near && mode === 'city' && !reading);
   ribbons.children.forEach(m => m.material.uniforms.t.value = clock); look();
   // The renderer shares a dirty flag between scenes. Only update the
   // second depth map after changing an object, floor or overlay light.
   R.clear();
   R.render(S, cam);
-  if (open || way || closing) {
+  if ((open || way || closing) && !reading) {
     R.clearDepth();
     R.shadowMap.needsUpdate = overlayDirty;
     R.render(S2, cam);
@@ -434,7 +557,106 @@ function frame(now) {
     overlayDirty = false;
   }
   layTags();
+  $('return').hidden = mode !== 'city' || !!reading || !!growing || !!fly || !roofs.empty;
+  if (mode === 'city' && !reading) roofs.lay(now, spot, [...(near ? [] : tagBoxes), [0, Hh - 76, 340, 76], [W / 2 - 200, Hh - 76, 400, 76], [W - 250, Hh - 118, 250, 118]], W, Hh, near);
 }
+
+// ---------- the mind of the city ----------
+const hue = r => HUES[P.home.get(r.id)?.b.code] || '#ffffff';
+/** While a note is open the city goes quiet around the buildings it is linked to. */
+function visit(r) {
+  const b = P.home.get(r.id)?.b;
+  if (!b) return;
+  if (!reading) {
+    reading = { v: view(), mode };
+    document.body.classList.add('reading');
+    hover(null);
+  }
+  if (open) { open.b.body.visible = true; R.shadowMap.needsUpdate = true; }
+  dimTo = .8;
+  const near = mind.neighbours(b.id).map(id => P.buildings.find(x => x.id === id));
+  mind.focus(new Set([b.id, ...near.map(x => x.id)]), b.id);
+  if (!calm) mind.fire(b, { hops: 3, width: 40 });
+  const reach = Math.max(60, ...near.slice(0, 12).map(x => Math.hypot(x.x - b.x, x.z - b.z)));
+  go({ t: V(b.x, 8, b.z), d: H.clamp(reach * 3.1, 230, 620), el: .52 }, 1100);
+}
+function leave() {
+  if (!reading) return;
+  const { v, mode: before } = reading;
+  reading = null;
+  document.body.classList.remove('reading');
+  if (open) { open.b.body.visible = false; R.shadowMap.needsUpdate = true; }
+  // The building it was opened from may have closed meanwhile.
+  dimTo = mode === 'city' ? 0 : 1; overlayDirty = true;
+  quieten();
+  go(mode === before ? v : overview(), 800); signs();
+}
+connect({ visit, leave, hue, kind: r => kindName(r.type), find: resolveRecord, goTo: r => openRecord(r) });
+
+// ---------- names ----------
+const SPOT = V();
+/** Where a building's marker is on screen. */
+function spot(b) {
+  SPOT.set(b.x, b.top + 3.2, b.z).project(cam);
+  if (SPOT.z >= 1) return null;
+  return { x: (SPOT.x + 1) / 2 * W, y: (1 - SPOT.y) / 2 * Hh };
+}
+roofs.write(P, date);
+$('return').onclick = () => { atHome = true; go(overview(), 1100); };
+$('names').onclick = () => { $('names').setAttribute('aria-pressed', roofs.toggle()); wake(); };
+
+// Now and then the city recalls something: a real record, sent out along its real links.
+// Records edited lately and records with many links come back more often.
+let nextThought = 4;
+function think() {
+  const chip = $('thought');
+  if (calm || !P.records.length || mode !== 'city' || reading || growing || q.value) { chip.hidden = true; nextThought = Math.max(nextThought, clock + 1.5); return; }
+  if (clock < nextThought) return;
+  nextThought = clock + 6.5;
+  let best = null, top = 0;
+  for (let i = 0; i < 12; i++) {
+    const r = P.records[Math.random() * P.records.length | 0], score = Math.random() * (1 + Math.sqrt(P.near.get(r.id).size) + (r.edited > recent ? 3 : 0));
+    if (P.near.get(r.id).size && score > top) { top = score; best = r; }
+  }
+  if (!best) return;
+  mind.fire(P.home.get(best.id).b, { hops: 1, width: 5 });
+  chip.style.setProperty('--hue', hue(best));
+  chip.replaceChildren(txt('em', 'Recalling'), txt('span', best.title));
+  chip.hidden = true; void chip.offsetWidth; chip.hidden = false;
+  chip.onclick = () => read(best);
+}
+const recent = new Date(Date.parse(P.TODAY) - 6048e5).toISOString().slice(0, 10);
+
+/** Raise the city again in the order its records were written. */
+function grow(ms, caption) {
+  if (calm || P.buildings.length < 2) return;
+  const order = P.buildings.slice().sort((a, b) => a.made - b.made), births = P.records.map(r => r.made).sort((a, b) => a - b);
+  growing = { start: performance.now(), ms, order, births, caption, shown: 0 };
+  document.body.classList.add('growing');
+  $('era').hidden = !caption;
+  raiseCity(growing.start);
+}
+function raiseCity(now) {
+  const g = growing, n = g.order.length, k = (now - g.start) / g.ms, span = Math.max(3, n * .07), front = k * (n + span);
+  g.order.forEach((b, i) => { const p = H.clamp((front - i) / span, 0, 1); b.body.visible = p > 0; b.body.scale.y = Math.max(.01, back(p)); });
+  mind.grown(Math.min(1, Math.max(0, front - span * .6) / n));
+  if (now - g.shown > 60 || k >= 1) { R.shadowMap.needsUpdate = true; g.shown = now; }
+  if (g.caption) {
+    const born = Math.min(Date.parse(P.TODAY), g.order[Math.min(n - 1, front | 0)].made), count = g.births.findLastIndex(t => t <= born) + 1;
+    $('era').replaceChildren(new Date(born).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }), txt('small', count.toLocaleString() + (count === 1 ? ' record' : ' records')));
+  }
+  if (k < 1) return;
+  for (const b of g.order) { b.body.visible = b !== open?.b; b.body.scale.y = 1; }
+  mind.grown(1);
+  growing = null;
+  document.body.classList.remove('growing');
+  setTimeout(() => { if (!growing) $('era').hidden = true; }, 1400);
+  signs();
+}
+$('grow').onclick = () => { city(); atHome = true; grow(H.clamp(P.buildings.length * 60, 6000, 14000), true); };
+$('grow').hidden = calm;
+setNight(1);
+
 directory(openRecord,P.records,initial.links.length);
 place(overview()); drive(0); walk(0, 0); R.shadowMap.needsUpdate = true;
 ctl.addEventListener('change',wake);
@@ -452,7 +674,7 @@ function visibility() {
   wake();
   R.setAnimationLoop(document.hidden ? null : frame);
 }
-$('wait').textContent='Lighting the streets...';
+$('wait').textContent='Waking up the city…';
 await R.compileAsync(S,cam);
 // Create the labels after compilation so their first paint uses the final
 // transforms instead of compositing layers rasterized at the origin.
@@ -460,6 +682,7 @@ signs();
 document.addEventListener('visibilitychange',visibility);
 visibility();
 frame(performance.now());
+grow(2600, false);
 $('wait').style.opacity = 0;
 setTimeout(() => $('wait').remove(), calm ? 0 : 700);
 
@@ -508,7 +731,9 @@ return async function update(graph,delta) {
   const origin=open?.b, replacement=replacements.get(origin?.id);
   const selected=open?.sel?.r.id ?? open?.goal?.id;
   const floor=open?.goal?.floor ?? open?.floor;
-  const reading=readingPath();
+  const path=readingPath(), place_=reading;
+  if(reading) { reading=null; if(open) open.b.body.visible=false; }
+  if(growing) { growing.start=-1e9; raiseCity(performance.now()); }
   const scroll=$('panel').scrollTop;
   const involved=origin && new Set([origin.rec,...origin.floors.flatMap(f=>f.items)].filter(Boolean).flatMap(r=>[r.path,...(r.edges||[]).map(e=>e.other.path)]));
   const changed=origin && (contents(origin)!==contents(replacement) ||
@@ -522,7 +747,7 @@ return async function update(graph,delta) {
   if(!open) $('panel').replaceChildren();
   if(!P.records.length || !next.records.length) trail.length=0;
   if(open) open.b=replacement;
-  hover(null); seen=null; lastMove=null;
+  hover(null); lastMove=null;
   for(const entry of trail) entry.b=replacements.get(entry.b.id);
   for(let i=trail.length-1;i>=0;i--) if(!trail[i].b) trail.splice(i,1);
   const extra=next.growth.blocks.size-P.growth.blocks.size;
@@ -535,6 +760,11 @@ return async function update(graph,delta) {
   }
   updateStreets(next,night);
   P=next;
+  mind.build(P);
+  // New buildings, and ones that took something in, wear a bright sign for a while.
+  roofs.write(P,date,new Set(delta.paths.map(path=>P.records.find(r=>r.path===path)).filter(Boolean).map(r=>P.home.get(r.id).b.id)));
+  clearTimeout(update.fade);
+  update.fade=setTimeout(()=>{roofs.write(P,date);wake();},20000);
   for(const b of P.buildings) if(!bodies.has(b.body)) {
     S.add(b.body);
     if(!calm && !origin && !route) {
@@ -566,18 +796,19 @@ return async function update(graph,delta) {
       lift(h.b,h.floor,selected);
     } else if(replacement) lift(replacement,Math.min(floor,replacement.floors.length-1));
     else city();
-    if(reading && open) {
+    if(open) {
       const current=open;
-      const restore=()=>{
-        if(open!==current) return;
-        if(open.goal) {requestAnimationFrame(restore);return;}
-        const path=open.sel?.r.path ?? open.b?.rec?.path;
-        if(path===reading) refreshReader(); else closeReader();
-        $('panel').scrollTop=scroll;
-      };
+      const restore=()=>{ if(open!==current) return; if(open.goal) requestAnimationFrame(restore); else $('panel').scrollTop=scroll; };
       restore();
-    } else if(reading) closeReader();
+    }
   } else if(atHome && !open && extra) go(overview());
+  if(path) {
+    const now=P.records.find(r=>r.path===path);
+    // Stay on the page, and remember the place in the city it was opened from.
+    reading=place_;
+    if(now) { visit(now); refreshReader(p=>P.records.find(r=>r.path===p)); }
+    else closeReader();
+  }
   signs();
   notice(delta,extra);
 };

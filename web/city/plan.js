@@ -1,23 +1,9 @@
 // Turns the vault into a city plan: which record gets a building, where it stands, and what is on each floor.
 import {project} from './vault.js';
-import {addresses} from './growth.js';
+import {settle, hash, byAge} from './growth.js';
 import * as L from './layout.js';
-export function plan(graph, previous) {
-const records = project(graph), TODAY = graph.today;
-const land = addresses(records, previous);
-const overflow = new Map();
-const primary = new Set(['project','person','organization','area','source','decision','prediction','opportunity']);
-for (const r of records) {
-  if (primary.has(r.type)) continue;
-  const limit = r.type === 'journal' ? 144 : 36;
-  const n = land.index(r) - limit;
-  if (n < 0) continue;
-  const group = Math.floor(n/24), key = JSON.stringify([r.type,group]);
-  if (!overflow.has(key)) overflow.set(key,{type:r.type,group,items:[]});
-  overflow.get(key).items.push(r);
-}
-const extra = new Set([...overflow.values()].flatMap(g=>g.items));
-const core = records.filter(r=>!extra.has(r));
+export function plan(graph) {
+const records = project(graph).sort(byAge), TODAY = graph.today;
 const byId = new Map(records.map(r => [r.id, r]));
 const near = new Map(records.map(r => [r.id, new Set]));
 for (const r of records) for (const l of [...(r.links || []), ...(r.contradicts ? [r.contradicts].flat() : [])]) if (byId.has(l) && l !== r.id) { near.get(r.id).add(l); near.get(l).add(r.id); }
@@ -26,7 +12,7 @@ const linkCount = [...near.values()].reduce((n, s) => n + s.size, 0) / 2;
 const days = d => (Date.parse(TODAY) - Date.parse(d)) / 864e5;
 const fresh = r => r.edited && days(r.edited) < 7 && days(r.edited) >= 0;
 const freshCount = records.filter(fresh).length;
-const of = (...t) => core.filter(r => t.includes(r.type));
+const of = (...t) => records.filter(r => t.includes(r.type));
 const rank = { doing: 0, todo: 1, open: 1, done: 3, dropped: 4 };
 const order = ids => ids.map(i => byId.get(i)).sort((a, b) => (rank[a.status] ?? 2) - (rank[b.status] ?? 2) || (b.edited || '').localeCompare(a.edited || ''));
 const pick = (id, types, test = () => true) => order(linked(id).filter(i => types.includes(byId.get(i).type) && test(byId.get(i))));
@@ -46,108 +32,82 @@ const plans = {
   prediction: r => [keep(F('The forecast', 'observatory', [r], 'What you expected, and how sure you were.')), F('What it is about', 'models', pick(r.id, records.map(x => x.type).filter((t, i, a) => a.indexOf(t) === i)), 'Records it was made from.')],
   opportunity: r => [F('In the hold', 'hold', pick(r.id, records.map(x => x.type).filter((t, i, a) => a.indexOf(t) === i && !['person', 'organization'].includes(t))), 'Work and evidence linked to it.'), F('On board', 'cabin', pick(r.id, ['person', 'organization']), 'Who is involved.'), keep(F('The ticket', 'dock', [r], 'What is on offer and when it sails.'))],
 };
-const KIND = { project: 'tower', person: 'townhouse', organization: 'campus', area: 'wardhall', source: 'library', decision: 'court', prediction: 'observatory', opportunity: 'ship' };
+const KIND = { project: 'tower', person: 'townhouse', organization: 'campus', area: 'wardhall', source: 'library', decision: 'court', prediction: 'observatory' };
+const CODE = { project: 'P', person: 'H', organization: 'O', area: 'A', source: 'L', decision: 'R', prediction: 'R' };
+const LOOKS = 2520; // divisible by every style count, so all variants stay equally likely
 const buildings = [];
-const add = (b, lot) => { b.floors = some(b.floors).flatMap(f => {
-  if (f.items.length <= 80) return [f];
-  return Array.from({length:Math.ceil(f.items.length/80)}, (_,i) =>
-    ({...f, name:f.name+' · '+(i+1), items:f.items.slice(i*80,i*80+80)}));
-}); const ids = b.floors.flatMap(f => f.items); b.lit = b.rec ? fresh(b.rec) : ids.some(fresh); Object.assign(b, { x: lot.x, z: lot.z, ry: lot.ry || 0, size: lot.size || 20, spec: { floors: b.floors.length, seed: b.seed, status: b.status || '' } }); buildings.push(b); return b; };
-const lotsOf = code => L.blocks.filter(b => b.code === code).flatMap(L.lots);
-const central = a => a.sort((p, q) => Math.hypot(p.x, p.z) - Math.hypot(q.x, q.z));
+// Long floors are split, first into storeys of 24 and then into larger ones, 80 at most.
+const storeys = f => { const n = f.items.length, size = Math.max(24, Math.min(80, Math.ceil(n / 3))); return n <= 30 ? [f] : Array.from({ length: Math.ceil(n / size) }, (_, i) => ({ ...f, name: f.name + ' ' + (i + 1), items: f.items.slice(i * size, (i + 1) * size) })); };
+/** A building's look comes from its own identity, never from the plot it stands on. */
+const add = b => {
+  b.floors = some(b.floors).flatMap(storeys);
+  b.seed ??= hash(b.id) % LOOKS + 1;
+  const items = b.rec ? [b.rec] : b.floors.flatMap(f => f.items).sort(byAge);
+  b.born = items[0]?.born ?? 0;
+  b.path = items[0]?.path ?? '';
+  b.made = items.reduce((t, r) => r.made && r.made < t ? r.made : t, Infinity);
+  b.lit = items.some(fresh);
+  b.spec = { floors: b.floors.length, seed: b.seed, status: b.status || '' };
+  buildings.push(b);
+};
 // links that fit no floor above go on the floor for mixed notes, so nothing linked is left out
 const MIXED = { project: 'Research', person: 'Shared work', organization: 'Records', area: 'Notes and people', source: 'Around it', decision: 'What it touches' };
 for (const [t, name] of Object.entries(MIXED)) { const was = plans[t]; plans[t] = r => { const fs = was(r), seen = new Set(fs.flatMap(f => f.items.map(i => i.id))), rest = linked(r.id).filter(i => !seen.has(i)); if (rest.length) fs.find(f => f.name === name).items.push(...order(rest)); return fs; }; }
-// Individual landmarks continue into new blocks. The harbour groups
-// twelve opportunities per ship before opening local exchanges.
-function own(type, lots) {
-  const ships = new Map();
-  for (const r of of(type)) {
-    const i = land.index(r);
-    if (type === 'opportunity') {
-      const n = Math.floor(i/12);
-      if (!ships.has(n)) ships.set(n,[]);
-      ships.get(n).push(r);
-      continue;
-    }
-    const build = lot => add({id:r.id, rec:r, title:r.title, type, kind:KIND[type],
-      seed:i+1, status:r.status, floors:plans[type](r)},lot);
-    if (lots[i]) build(lots[i]);
-    else land.reserve(lots[0].size===10,build);
-  }
-  for (const [n,items] of ships) {
-    const build = lot => add({id:'port-'+n,title:'Opportunities '+(n+1),type,
-      kind:lots[n]?'ship':'campus',seed:n+1,text:'Opportunities by recorded deadline.',
-      floors:[F('Opportunities','hold',items.sort((a,b)=>(a.deadline||'9').localeCompare(b.deadline||'9')),'Select a record to see its details.')]},lot);
-    if (lots[n]) build(lots[n]);
-    else land.reserve(false,build);
-  }
-}
-own('project', central(lotsOf('P'))); own('person', lotsOf('H')); own('organization', lotsOf('O')); own('area', lotsOf('A')); own('source', central(lotsOf('L')));
-const R = lotsOf('R'); own('decision', R.slice(0, 8)); own('prediction', R.slice(8)); own('opportunity', L.piers.map(p => ({ ...p, size: 18 })));
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], monthLots = lotsOf('M').sort((a, b) => a.z - b.z || a.x - b.x);
-MONTHS.forEach((m, i) => { const mine = t => order(core.filter(r => t.includes(r.type) && r.date && +r.date.slice(5, 7) === i + 1).map(r => r.id)); add({ id: 'month-' + (i + 1), title: m, type: 'journal', kind: 'monthhouse', seed: i + 1, text: `Diary pages, talks, events, actions and feelings from ${m} across all years.`, floors: [keep(F('Diary pages', 'scriptorium', mine(['journal']), 'One page per day that was written.')), F('Talks and events', 'cafe', mine(['conversation', 'event']), 'Who you met and what happened.'), F('Things done', 'yard', mine(['action']), 'Actions you recorded.'), F('Feelings', 'quiet', mine(['arising']), 'Feelings you noticed. They pass through; they are not you.')] }, monthLots[i]); });
-const tl = lotsOf('T'); [['doing', 'Under way'], ['todo', 'To do'], ['done', 'Done'], ['dropped', 'Dropped']].forEach(([s, name], i) => {
-  const all = order(of('task').filter(t => t.status === s).map(t => t.id)), by = new Map; for (const t of all) { const p = (t.links || []).map(x => byId.get(x)).find(x => x?.type === 'project'); by.set(p?.id || '', [...(by.get(p?.id || '') || []), t]); }
-  const rooms = s === 'done' || s === 'dropped' ? ['archive', 'postroom', 'library', 'gallery'] : ['workshop', 'yard', 'studio', 'models'];
-  const big = [...by].filter(([p]) => p).sort((a, b) => b[1].length - a[1].length).slice(0, 3), rest = all.filter(t => !big.some(([, l]) => l.includes(t)));
-  add({ id: 'depot-' + s, title: name, type: 'task', kind: 'depot', seed: i + 1, status: s, text: s === 'dropped' ? 'Tasks you chose to stop, each kept with its reason.' : `Every task marked “${s === 'doing' ? 'doing' : s === 'todo' ? 'to do' : 'done'}”, sorted by project.`, floors: [...big.map(([p, l]) => F(byId.get(p).title, rooms[big.findIndex(x => x[0] === p)], l, 'Tasks from this project.')), F('Everything else', rooms[3], rest, 'Tasks from other projects, or none.')] }, tl[i]);
-});
-const ideas = order(of('idea').map(r=>r.id)).sort((a,b)=>a.date.localeCompare(b.date));
-const gl=lotsOf('G'), per=Math.ceil(ideas.length/4);
-for(let i=0;i<4;i++){
-  const rows=ideas.slice(i*per,(i+1)*per);
-  if(!rows.length) continue;
-  add({id:'ideas-'+i,title:'Idea garden '+(i+1),type:'idea',kind:'greenhouse',seed:i+1,
-    text:'Ideas grouped by their recorded kind.', floors:[...new Set(rows.map(r=>r.kind))].map(k=>
-      F(k || 'Unclassified', k==='question'?'studio':k==='plan'?'glasshouse':'terrace',
-        rows.filter(r=>r.kind===k),'Ideas in this collection.'))},gl[i]);
-}
-add({ id: 'playbooks', title: 'Playbooks', type: 'playbook', kind: 'greenhouse', seed: 5, text: 'Ways of doing things that worked before.', floors: [F('Tool chests', 'yard', order(of('playbook').map(r => r.id)), 'Each chest is one playbook.')] }, gl[4]);
-const all = (...t) => order(of(...t).map(r => r.id)), one = c => lotsOf(c)[0];
-add({ id: 'home', title: 'Home', type: 'value', kind: 'home', seed: 1, text: 'You. Only you can change the values and goals kept here.', floors: [F('Portraits', 'mirrors', all('portrait', 'pattern'), 'Descriptions the AI drafted from your notes. You can reject any of them in UniBrain.'), F('Goals', 'hall', all('goal'), 'What you are aiming for.'), F('Hopes', 'studio', all('aspiration'), 'Longer hopes, tethered but not yet landed.'), F('Values', 'terrace', all('value'), 'The compasses you steer by. Only you can set them.')] }, one('X'));
-add({id:'notes',title:'Reading hall',type:'note',kind:'hall',seed:1,
-  text:'Visible notes, documents and claims.',floors:['note','document','claim'].map(type=>
-    F(type[0].toUpperCase()+type.slice(1)+'s','library',all(type),'Open a record to read the original.'))},one('E'));
-add({id:'inbox',title:'Inbox',type:'capture',kind:'station',seed:1,text:'Captured items by status.',
-  floors:[F('New','dock',all('capture').filter(r=>r.status==='new'),'Waiting for review.'),
-  F('Other captures','postroom',all('capture').filter(r=>r.status!=='new'),'Other visible captures.')]},one('I'));
-for (const {type,group,items} of overflow.values()) {
-  land.reserve(true,lot=>add({id:'annex-'+type+'-'+group,
-    title:type[0].toUpperCase()+type.slice(1)+' annex '+(group+1),
-    type: ['task','idea','journal','capture'].includes(type)?type:
-      ['claim','document','note'].includes(type)?'note':'archive',
-    kind:'library',seed:group+1,text:'Neighbourhood collection',
-    floors:[F('Records','library',order(items.map(r=>r.id)),'Select a record to explore its links.')]},lot));
-}
+for (const type of Object.keys(KIND)) for (const r of of(type))
+  add({ id: r.id, rec: r, title: r.title, type, code: CODE[type], kind: KIND[type], status: r.status, floors: plans[type](r) });
 
+// Everything else shares a building with its own kind. A group fills one building before the
+// next one opens, in creation order, so growth only ever adds to the end.
+function shared(rows, groupOf, size, make) {
+  const groups = new Map();
+  for (const r of rows) { const key = groupOf(r); if (key == null) continue; if (!groups.has(key)) groups.set(key, []); groups.get(key).push(r); }
+  for (const [key, all] of groups) for (let v = 0; v * size < all.length; v++) {
+    const b = make(key, order(all.slice(v * size, (v + 1) * size).map(r => r.id)), v);
+    add({ ...b, id: b.id + (v ? '//' + (v + 1) : ''), title: b.title + (v ? ' ' + (v + 1) : '') });
+  }
+}
+const plural = { note: 'Notes', document: 'Documents', claim: 'Claims' };
+const kindsIn = rows => [...new Set(rows.map(r => r.type))].sort();
+// Notes live in the building of their folder. A note that has a folder to itself joins the parent.
+const folder = r => { const at = r.path.split('/'), file = at.pop().replace(/\.md$/, ''); if (at.length > 1 && at.at(-1) === file) at.pop(); return at.join('/'); };
+const spoken = path => (path.split('/').at(-1) || 'Loose notes').replace(/^\d+[\s._-]+/, '');
+shared(of('note', 'document', 'claim'), folder, 72, (key, rows) => ({ id: 'hall:' + key, title: spoken(key), type: 'note', code: 'E', kind: 'hall',
+  text: key ? 'Notes kept in ' + key + '.' : 'Notes at the top of the vault.', floors: kindsIn(rows).map(t => F(plural[t], 'library', rows.filter(r => r.type === t), 'Open a record to read the original.')) }));
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+shared(of(...MOMENT), r => /^\d{4}-(?:0[1-9]|1[0-2])/.exec(r.date)?.[0] || '', 160, (key, rows) => { const mine = (...t) => rows.filter(r => t.includes(r.type)), name = key ? MONTHS[+key.slice(5) - 1] + ' ' + key.slice(0, 4) : 'Undated days';
+  return { id: 'month:' + key, title: name, type: 'journal', code: 'M', kind: 'monthhouse', seed: +key.slice(5) || 12, text: `Diary pages, talks, events, actions and feelings from ${name}.`, floors: [F('Diary pages', 'scriptorium', mine('journal'), 'One page per day that was written.'), F('Talks and events', 'cafe', mine('conversation', 'event'), 'Who you met and what happened.'), F('Things done', 'yard', mine('action'), 'Actions you recorded.'), F('Feelings', 'quiet', mine('arising'), 'Feelings you noticed. They pass through; they are not you.')] }; });
+const STAGE = { doing: 'Under way', todo: 'To do', done: 'Done', dropped: 'Dropped' };
+shared(of('task'), r => Object.hasOwn(STAGE, r.status) ? r.status : 'todo', 120, (key, rows, v) => {
+  const by = new Map(), ended = key === 'done' || key === 'dropped', themes = ended ? ['archive', 'postroom', 'library', 'gallery'] : ['workshop', 'yard', 'studio', 'models'];
+  for (const t of rows) { const p = t.links.map(x => byId.get(x)).find(x => x?.type === 'project')?.id || ''; by.set(p, [...(by.get(p) || []), t]); }
+  const big = [...by].filter(([p]) => p).sort((a, b) => b[1].length - a[1].length).slice(0, 3), rest = rows.filter(t => !big.some(([, l]) => l.includes(t)));
+  return { id: 'depot:' + key, title: STAGE[key], type: 'task', code: 'T', kind: 'depot', seed: ['doing', 'todo', 'done', 'dropped'].indexOf(key) + 1 + v * 4, status: key, text: key === 'dropped' ? 'Tasks you chose to stop, each kept with its reason.' : `Tasks marked “${STAGE[key].toLowerCase()}”, sorted by project.`, floors: [...big.map(([p, l], i) => F(byId.get(p).title, themes[i], l, 'Tasks from this project.')), F('Everything else', themes[3], rest, 'Tasks from other projects, or none.')] }; });
+shared(of('idea', 'playbook'), r => r.type === 'playbook' ? 'playbook' : r.kind || 'idea', 48, (key, rows) => ({ id: 'garden:' + key, title: key === 'playbook' ? 'Playbooks' : key[0].toUpperCase() + key.slice(1) + 's', type: 'idea', code: 'G', kind: 'greenhouse',
+  text: key === 'playbook' ? 'Ways of doing things that worked before.' : 'Ideas of this kind, newest first.', floors: [F(key === 'playbook' ? 'Tool chests' : 'Seed beds', key === 'question' ? 'studio' : key === 'plan' ? 'glasshouse' : key === 'playbook' ? 'yard' : 'terrace', rows, 'Pick one to read it.')] }));
+shared(of('opportunity'), () => '', 12, (key, rows, v) => ({ id: 'port', title: 'Opportunities', type: 'opportunity', code: 'W', kind: v < L.piers.length ? 'ship' : 'campus', ...(v < L.piers.length ? { ...L.piers[v], size: 18 } : {}), text: 'Opportunities by recorded deadline.',
+  floors: [F('Opportunities', 'hold', rows.sort((a, b) => (a.deadline || '9').localeCompare(b.deadline || '9')), 'Select a record to see its details.')] }));
+shared(of('capture'), () => '', 96, (key, rows) => ({ id: 'inbox', title: 'Inbox', type: 'capture', code: 'I', kind: 'station', text: 'Captured items by status.',
+  floors: [F('New', 'dock', rows.filter(r => r.status === 'new'), 'Waiting for review.'), F('Other captures', 'postroom', rows.filter(r => r.status !== 'new'), 'Other visible captures.')] }));
+const SELF = ['profile', 'portrait', 'pattern', 'goal', 'aspiration', 'value', 'constitution'];
+add({ id: 'home', title: 'Home', type: 'value', code: 'X', kind: 'home', text: 'You. The city grows outward from here.', floors: [F('Portraits', 'mirrors', order(of('profile', 'portrait', 'pattern', 'constitution').map(r => r.id)), 'Who you are, in your words and in drafts you can reject.'), F('Goals', 'hall', order(of('goal').map(r => r.id)), 'What you are aiming for.'), F('Hopes', 'studio', order(of('aspiration').map(r => r.id)), 'Longer hopes, tethered but not yet landed.'), keep(F('Values', 'terrace', order(of('value').map(r => r.id)), 'The compasses you steer by. Only you can set them.'))] });
 // No secret counts or placeholders. All remaining visible types live in the archive.
-const assigned = new Set(buildings.flatMap(b=>b.rec?[b.rec.id]:b.floors.flatMap(f=>f.items.map(r=>r.id))));
-const remainder = records.filter(r=>!assigned.has(r.id));
-const groups = [...new Set(remainder.map(r=>r.type))].map(type=>
-  F(type,'archive',remainder.filter(r=>r.type===type),'Visible records filed by type.'));
-add({id:'archive',title:'Archive',type:'archive',kind:'bank',seed:1,text:'Additional record types in your vault.',
-  floors:groups.length?groups:[F('Archive','archive',[],'')]},one('B'));
-const growth = land.finish(buildings);
+const housed = new Set([...Object.keys(KIND), ...Object.keys(plural), ...MOMENT, ...SELF, 'task', 'idea', 'playbook', 'opportunity', 'capture']);
+shared(records.filter(r => !housed.has(r.type)), () => '', 120, (key, rows) => ({ id: 'archive', title: 'Archive', type: 'archive', code: 'B', kind: 'bank', text: 'Additional record types in your vault.',
+  floors: kindsIn(rows).map(t => F(t[0].toUpperCase() + t.slice(1).replaceAll('_', ' '), 'archive', rows.filter(r => r.type === t), 'Visible records filed by type.')) }));
+const growth = settle(buildings);
 /** record id -> building that is its own home, or the collection building that shelves it */
 const home = new Map; for (const b of buildings) { if (b.rec) home.set(b.rec.id, { b, floor: -1 }); } for (const b of buildings) if (!b.rec) b.floors.forEach((f, i) => f.items.forEach(r => { if (!home.has(r.id)) home.set(r.id, { b, floor: i }); }));
-// claims have no building of their own: they live with the source that taught them, or else the first building that shelves them
-for (const pass of [b => b.kind === 'library', () => true]) for (const b of buildings) if (pass(b)) b.floors.forEach((f, i) => f.items.forEach(r => { if (byId.has(r.id) && !home.has(r.id)) home.set(r.id, { b, floor: i }); }));
 // Count primary addresses only. A link may also put a copy on a project floor.
-const counts = new Map();
-for (const {b} of home.values()) {
-  const type = b.type === 'prediction' ? 'decision' : b.type === 'playbook' ? 'idea' : b.type;
-  counts.set(type,(counts.get(type) || 0)+1);
-}
-const districts = [['P', 'Projects', 'project'], ['H', 'People', 'person'], ['L', 'Sources', 'source'], ['O', 'Organizations', 'organization'], ['A', 'Areas', 'area'], ['M', 'Journal', 'journal'], ['T', 'Tasks', 'task'], ['R', 'Reasoning', 'decision'], ['G', 'Ideas', 'idea'], ['X', 'Me', 'value'], ['B', 'Archive', 'archive'], ['E', 'Reading hall', 'note'], ['I', 'Inbox', 'capture'], ['W', 'Opportunities', 'opportunity']].map(([code, name, type]) => {
-  const blocks = code === 'W' ? L.piers : code === 'A' ? [L.blockAt(2,5)] : L.blocks.filter(b => b.code === code);
-  const sites=buildings.filter(b=>b.type===type || (type==='decision'&&b.type==='prediction'));
-  const center = axis => sites.length ? sites.reduce((sum,b)=>sum+b[axis],0)/sites.length :
-    blocks.reduce((sum,p) => sum+p[axis],0) / blocks.length;
-  return {code,name,x:center('x'),z:center('z'),n:counts.get(type) || 0};
-});
-/** links between two different buildings: these are what the cars drive */
-const trips = []; { const seen = new Set; for (const [a, s] of near) for (const c of s) { const A = home.get(a)?.b, B = home.get(c)?.b; if (!A || !B || A === B || A.kind === 'ship' || B.kind === 'ship') continue; const key = [A.id, B.id].sort().join('|'); if (!seen.has(key)) { seen.add(key); trips.push({ a: A, b: B, from: byId.get(a), to: byId.get(c) }); } } }
+const NAMES = { P: 'Projects', H: 'People', L: 'Sources', O: 'Organizations', A: 'Areas', M: 'Days', T: 'Tasks', R: 'Reasoning', G: 'Ideas', X: 'You', B: 'Archive', E: 'Notes', I: 'Inbox', W: 'Opportunities' };
+const areas = new Map();
+for (const b of buildings) { if (!areas.has(b.code)) areas.set(b.code, { code: b.code, name: NAMES[b.code], n: 0, sites: [] }); areas.get(b.code).sites.push(b); }
+for (const { b } of home.values()) areas.get(b.code).n++;
+const middle = (list, axis) => list.map(b => b[axis]).sort((a, b) => a - b)[list.length >> 1];
+const districts = [...areas.values()].filter(d => d.n).sort((a, b) => b.n - a.n).map(({ sites, ...d }) => ({ ...d, x: middle(sites, 'x'), z: middle(sites, 'z') }));
+/** every pair of buildings joined by at least one link: the city's synapses. Cars drive the ones on land. */
+const joined = new Map();
+for (const [a, s] of near) for (const c of s) { if (a > c) continue; const A = home.get(a).b, B = home.get(c).b; if (A === B) continue; const key = A.id < B.id ? A.id + '|' + B.id : B.id + '|' + A.id, known = joined.get(key); if (known) known.n++; else joined.set(key, { a: A, b: B, from: byId.get(a), to: byId.get(c), n: 1 }); }
+const synapses = [...joined.values()], trips = synapses.filter(t => t.a.kind !== 'ship' && t.b.kind !== 'ship');
 if (home.size !== records.length) throw new Error('Incomplete city layout');
-return {records,TODAY,buildings,home,districts,trips,byId,near,linkCount,freshCount,growth};
+return {records,TODAY,buildings,home,districts,synapses,trips,byId,near,linkCount,freshCount,growth};
 }

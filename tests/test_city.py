@@ -1,11 +1,10 @@
-"""City uses the Atlas visibility boundary, including for links and tags."""
+"""City shows only records the dashboard may show, including for links and tags."""
 
 import json
 import sqlite3
 from types import SimpleNamespace
 
 from brain.interfaces.dashboard_page import MARKER, render_city
-from brain.read.dashboard import atlas
 
 
 def test_city_projection():
@@ -36,7 +35,6 @@ def test_city_projection():
         )
     db.commit()
     index = SimpleNamespace(connect=lambda _: db)
-    assert "details" not in atlas(index, None)["records"][0]
     page = render_city(index, None)
     from brain.interfaces.dashboard_page import city_snapshot
 
@@ -69,7 +67,7 @@ def test_city_detects_engine_capture_without_restarting(initialized):
     def snapshot(version):
         session = Session(initialized, "ai:dashboard")
         with session.indexing():
-            status, body, _, _ = _view_response(
+            status, body, _ = _view_response(
                 initialized, "/city-data", {"version": [version]}, session
             )
         assert status == 200

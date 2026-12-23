@@ -106,8 +106,7 @@ Local CLI/stdio retrieval returns a local-file descriptor. HTTP MCP currently re
 unsupported delivery instead of returning a server-local path as a downloadable file. It does
 not create a public URL. Tool annotations distinguish reads from import, indexing and temporary
 delivery; client approval policies still apply. Sending a document to an external service is
-a separate authorized action. The dashboard retains its existing 25 MiB supported-format limit;
-local document descriptors support originals up to the 100 MiB import limit.
+a separate authorized action. Local document descriptors support originals up to the 100 MiB import limit.
 
 ## Batches, recovery and existing vaults
 

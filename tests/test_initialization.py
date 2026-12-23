@@ -239,10 +239,6 @@ def test_live_dashboard_all_routes_stay_locked(initialized):
                 "/city",
                 "/city-data",
                 "/record",
-                "/file",
-                "/history",
-                "/activity",
-                "/reflection",
             ):
                 connection = HTTPConnection("127.0.0.1", server.server_port, timeout=10)
                 try:
@@ -324,10 +320,6 @@ def test_dashboard_http_requests_are_blocked_without_network(initialized):
         "/city",
         "/city-data",
         "/record",
-        "/file",
-        "/history",
-        "/activity",
-        "/reflection",
     ):
         connection = Connection(
             f"GET /test{route} HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n".encode()

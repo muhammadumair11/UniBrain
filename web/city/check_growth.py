@@ -36,7 +36,7 @@ with sync_playwright() as p:
     page.route("http://city.test/**", respond)
     page.goto("http://city.test/city")
     page.evaluate("window.original=document.querySelector('canvas')")
-    page.wait_for_selector("#wait a")
+    page.get_by_text("No visible records yet").wait_for()
 
     def change(n, count):
         graph["version"] = str(n)
@@ -49,13 +49,13 @@ with sync_playwright() as p:
 
     graph["records"] = [dict(path=f"{i}.md", title=f"Studio {i}", type="project") for i in range(8)]
     change(1, 8)
-    page.click("#night")
+    page.click("#night")  # the city opens at night
     graph["records"].extend(
         dict(path=f"{i}.md", title=f"Studio {i}", type="project") for i in range(8, 32)
     )
     graph["links"] = [dict(src="8.md", dst="1.md")]
     change(2, 32)
-    assert page.get_attribute("#night", "aria-pressed") == "true"
+    assert page.get_attribute("#night", "aria-pressed") == "false"
     page.click("#night")
     page.wait_for_selector("#news")
     page.wait_for_timeout(1400)

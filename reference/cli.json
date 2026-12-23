@@ -161,16 +161,6 @@
     },
     {
       "argv": [
-        "--json",
-        "atlas",
-        "/nonexistent/dir/atlas.html"
-      ],
-      "error": null,
-      "output": "{\n  \"ok\": false,\n  \"data\": null,\n  \"warnings\": [],\n  \"errors\": [\n    {\n      \"code\": \"arguments\",\n      \"message\": \"[Errno 2] No such file or directory: '/nonexistent/dir/atlas.html'\",\n      \"fix\": \"Run unibrain --help or check the input file.\",\n      \"field\": null\n    }\n  ],\n  \"change_id\": null\n}\n",
-      "value": 1
-    },
-    {
-      "argv": [
         "--client",
         "opencode",
         "unlock",

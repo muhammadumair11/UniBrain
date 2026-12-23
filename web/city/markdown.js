@@ -8,6 +8,7 @@ function el(tag, cls, text) {
   const node = document.createElement(tag);
   if (cls) node.className = cls;
   if (text != null) node.textContent = text;
+  if (/^(p|h[1-6]|li|td|th|blockquote)$/.test(tag)) node.dir = 'auto';
   return node;
 }
 
@@ -31,6 +32,27 @@ function findClose(text, from, delim) {
   return -1;
 }
 
+/** A link to another note. Without a record behind it, it says so instead of pretending. */
+function noteLink(record, label, heading, ctx) {
+  const node = el(record ? 'button' : 'span', 'mdWiki' + (record ? ' link' : ' missing'), label);
+  if (record) {
+    node.type = 'button';
+    node.dataset.to = record.path;
+    node.onclick = () => ctx.activate(record, heading, node);
+  } else node.title = 'This note is not in your visible vault';
+  return node;
+}
+function sectionLink(label, heading, ctx) {
+  const node = el('button', 'mdWiki link', label);
+  node.type = 'button';
+  node.onclick = () => ctx.section?.(heading);
+  return node;
+}
+
+function readable(text) {
+  try { return decodeURI(text); } catch { return text; }
+}
+
 function linkNode(url, label, parent, ctx) {
   if (SAFE_LINK.test(url)) {
     const a = el('a');
@@ -39,11 +61,8 @@ function linkNode(url, label, parent, ctx) {
     a.rel = 'noopener noreferrer';
     inline(a, label, ctx);
     parent.append(a);
-  } else {
-    const span = el('span', 'mdLinkText');
-    inline(span, label, ctx);
-    parent.append(span);
-  }
+  } else if (url.startsWith('#')) parent.append(sectionLink(label, readable(url.slice(1)).replaceAll('-', ' '), ctx));
+  else parent.append(noteLink(ctx.file?.(url), label, url.split('#')[1], ctx));
 }
 
 function inline(parent, text, ctx) {
@@ -102,15 +121,9 @@ function inline(parent, text, ctx) {
         if (raw.trim()) {
           flush();
           const [target, alias] = raw.split('|').map(s => s.trim());
-          const name = target.split('#')[0].trim();
-          const record = ctx.resolve?.(name);
-          const node = el(record ? 'button' : 'span', 'mdWiki' + (record ? ' link' : ''), alias || target);
-          if (record) {
-            node.type = 'button';
-            node.title = 'Open ' + record.title;
-            node.onclick = () => ctx.activate(record);
-          }
-          parent.append(node);
+          const [name, heading] = target.split('#').map(s => s.trim());
+          const label = alias || (name ? name.split('/').pop() : '') + (heading ? (name ? ' › ' : '') + heading.replace(/^\^/, '') : '');
+          parent.append(name ? noteLink(ctx.resolve?.(name), label, heading, ctx) : sectionLink(label, heading, ctx));
           i = end + 2;
           continue;
         }
@@ -229,13 +242,13 @@ function isTable(lines, i) {
 function listMatch(line) {
   const m = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/.exec(line);
   if (!m) return null;
-  return { indent: m[1].length, ordered: /\d/.test(m[2]), text: m[3] };
+  return { indent: m[1].length, ordered: /\d/.test(m[2]), number: parseInt(m[2], 10), text: m[3] };
 }
 
 function isBlockStart(lines, i) {
   const line = lines[i];
   return (
-    /^ {0,3}(`{3,}|~{3,})/.test(line) ||
+    /^ {0,3}(`{3,}(?=[^`]*$)|~{3,})/.test(line) ||
     /^ {0,3}#{1,6}\s/.test(line) ||
     /^ {0,3}([-*_])(?:\s*\1){2,}\s*$/.test(line) ||
     /^ {0,3}>/.test(line) ||
@@ -245,20 +258,21 @@ function isBlockStart(lines, i) {
 }
 
 export function renderMarkdown(text, options = {}) {
-  const ctx = { headings: [], resolve: options.resolve, activate: options.activate };
+  const ctx = { headings: [], ...options };
   const root = document.createDocumentFragment();
   const lines = String(text ?? '')
     .replace(/\r\n?/g, '\n')
     .replace(/\t/g, '    ')
     .split('\n');
 
-  function parseList(start) {
-    const first = listMatch(lines[start]);
+  function parseList(source, start) {
+    const first = listMatch(source[start]);
     const base = first.indent;
     const list = el(first.ordered ? 'ol' : 'ul');
+    if (first.ordered && first.number !== 1) list.start = first.number;
     let i = start;
-    while (i < lines.length) {
-      const m = listMatch(lines[i]);
+    while (i < source.length) {
+      const m = listMatch(source[i]);
       if (!m || m.indent !== base || m.ordered !== first.ordered) break;
       const li = el('li');
       let body = m.text;
@@ -274,13 +288,13 @@ export function renderMarkdown(text, options = {}) {
       }
       inline(li, body, ctx);
       i++;
-      while (i < lines.length) {
-        const line = lines[i];
+      while (i < source.length) {
+        const line = source[i];
         if (!line.trim()) {
           let j = i + 1;
-          while (j < lines.length && !lines[j].trim()) j++;
-          if (j < lines.length) {
-            const next = listMatch(lines[j]);
+          while (j < source.length && !source[j].trim()) j++;
+          if (j < source.length) {
+            const next = listMatch(source[j]);
             if (next && next.indent > base) {
               i = j;
               continue;
@@ -289,7 +303,7 @@ export function renderMarkdown(text, options = {}) {
               i = j;
               break;
             }
-            const indent = lines[j].match(/^\s*/)[0].length;
+            const indent = source[j].match(/^\s*/)[0].length;
             if (indent > base) {
               i = j;
               continue;
@@ -300,7 +314,7 @@ export function renderMarkdown(text, options = {}) {
         const next = listMatch(line);
         if (next) {
           if (next.indent > base) {
-            const sub = parseList(i);
+            const sub = parseList(source, i);
             li.append(sub.node);
             i = sub.next;
             continue;
@@ -329,7 +343,8 @@ export function renderMarkdown(text, options = {}) {
         i++;
         continue;
       }
-      const fence = /^ {0,3}(`{3,}|~{3,})\s*([\w+-]*)\s*$/.exec(line);
+      // Anything after the language, such as a title, belongs to the opening line.
+      const fence = /^ {0,3}(`{3,}(?=[^`]*$)|~{3,})\s*([\w+#.-]*).*$/.exec(line);
       if (fence) {
         const char = fence[1][0];
         const closing = new RegExp('^ {0,3}' + char + '{' + fence[1].length + ',}\\s*$');
@@ -351,12 +366,12 @@ export function renderMarkdown(text, options = {}) {
       const heading = /^ {0,3}(#{1,6})\s+(.*?)\s*#*\s*$/.exec(line);
       if (heading) {
         const depth = heading[1].length;
-        const tag = depth <= 2 ? 'h3' : depth === 3 ? 'h4' : 'h5';
+        const tag = depth === 1 ? 'h2' : depth === 2 ? 'h3' : depth === 3 ? 'h4' : 'h5';
         const node = el(tag, 'mdH');
         const id = 'reader-sec-' + (ctx.headings.length + 1);
         node.id = id;
         inline(node, heading[2], ctx);
-        ctx.headings.push({ id, level: depth, text: node.textContent.trim() });
+        ctx.headings.push({ id, node, level: depth, text: node.textContent.trim() });
         target.append(node);
         i++;
         continue;
@@ -428,7 +443,7 @@ export function renderMarkdown(text, options = {}) {
         continue;
       }
       if (listMatch(line)) {
-        const { node, next } = parseList(i);
+        const { node, next } = parseList(source, i);
         target.append(node);
         i = next;
         continue;

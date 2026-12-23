@@ -1,10 +1,11 @@
-// The street plan. 8 x 8 blocks, each 20 units square, 6-unit roads between them; harbour to the south (+z).
+// Street measures shared by the planner and the scenery. The plan itself is grown from the
+// records in growth.js. An 8 x 8 grid is the size the surrounding landscape was modelled for;
+// cities with more or fewer blocks scale that landscape around them.
 export const BLOCK = 20, ROAD = 6, PITCH = 26, N = 8, HALF = PITCH * N / 2;
-// P projects  H people  L sources  O organizations  A areas  M journal months  T task depots  R decisions+predictions
-// G greenhouses (notes)  X home (me)  B bank (vault)  E agents' hall  I inbox station  . park
-export const MAP = ['OOOGGLLL', 'OOPPP.LL', 'OOPPPRLL', 'OO.PPRLL', 'HHAX.RRB', 'HHAAEAA.', 'HHH.ATTI', 'HH.MMMTT'];
-export const blockAt = (c, r) => ({ x: (c - N / 2 + .5) * PITCH, z: (r - N / 2 + .5) * PITCH, c, r, code: MAP[r][c] });
-export const blocks = MAP.flatMap((row, r) => [...row].map((_, c) => blockAt(c, r)));
+// P projects  H people  L sources  O organizations  A areas  M months  T tasks  R decisions and predictions
+// G ideas and playbooks  X home  B archive  E notes  I inbox  . park
+export const blockAt = (c, r) => ({ x: (c - N / 2 + .5) * PITCH, z: (r - N / 2 + .5) * PITCH, c, r, code: '.' });
+export const blocks = Array.from({ length: N * N }, (_, i) => blockAt(i % N, Math.floor(i / N)));
 // road centre lines run at x or z = -HALF + i*PITCH, i = 0..8
 export const roadAt = i => -HALF + i * PITCH;
 export const SMALL = new Set(['H', 'L', 'M', 'R', 'G']); // four 10x10 lots per block; the others get one 20x20 lot

@@ -34,7 +34,6 @@ STEPS: tuple[Step, ...] = (
     hooks.run,
     with_vault.require_vault,
     with_vault.dashboard_open,
-    with_vault.atlas,
     with_vault.setup_ai,
     check_client_name,
     with_vault.mcp,

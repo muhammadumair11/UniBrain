@@ -142,7 +142,7 @@ const lot = (k, size, w, d, lift, { g = P.grass, plinth = P.stone, tile = P.sand
 };
 
 // ---------------------------------------------------------------- library
-const LIB = { book: ['stack', 'dome', 'stack', 'round'], article: ['page', 'dome', 'page', 'archive'], talk: ['hall', 'hall', 'round', 'hall'], podcast: ['cast', 'cast', 'cast', 'cast'], report: ['archive', 'page', 'archive', 'dome'], course: ['college', 'round', 'college', 'college'] };
+const LIB = { __proto__: null, book: ['stack', 'dome', 'stack', 'round'], article: ['page', 'dome', 'page', 'archive'], talk: ['hall', 'hall', 'round', 'hall'], podcast: ['cast', 'cast', 'cast', 'cast'], report: ['archive', 'page', 'archive', 'dome'], course: ['college', 'round', 'college', 'college'] };
 const library = spec => {
   const { seed, status } = spec, v = mod(seed, 4), r0 = rng(seed + 11), H = 3.4, all = ['stack', 'dome', 'college', 'round', 'page', 'cast', 'hall', 'archive'];
   const shape = (LIB[status] || all)[LIB[status] ? v : mod(seed, 8)], u = mod(Math.floor(seed / 4) + v, 4);

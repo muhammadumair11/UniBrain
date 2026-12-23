@@ -75,7 +75,7 @@ report; historical percentages are not current release evidence:
   through commands; the private window itself needs a manual check on each platform.
 - `attention/` and `reason/`: digests, alignment, predictions. Next: fixed vaults
   with known due dates and outcomes, compared with expected digests.
-- `read/`: dashboards and exports. Next: dashboard pages per view; export and revoke.
+- `read/`: dashboards and exports. Next: the city page and its record endpoint; export and revoke.
 - `interfaces/`, `features/reflection/`, `loop/`, `skills/`:
   owner flows, reflection commands, gardening, skill drafting. Next: one behaviour test per
   command beyond the no-crash check.

@@ -23,12 +23,14 @@ const tone = (c, k) => '#' + col.set(c).multiplyScalar(k).getHexString();
 const blend = (a, b, k) => '#' + col.set(a).lerp(col2.set(b), k).getHexString();
 
 /* ───────── flat ground painter: exact tiles, side by side, so nothing can flicker ───────── */
+const paints = new Map;
+const paint = color => { let p = paints.get(color); if (!p) { col.set(color); paints.set(color, p = [col.r, col.g, col.b].map(v => Math.min(255, v * 255 + .5 | 0))); } return p; };
 class Ground {
   constructor() { this.p = []; this.n = []; this.c = []; }
   tri(a, b, c, color) {
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
     let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
-    col.set(color); const r = Math.min(255, col.r * 255 + .5 | 0), g = Math.min(255, col.g * 255 + .5 | 0), d = Math.min(255, col.b * 255 + .5 | 0);
+    const [r, g, d] = paint(color);
     for (const q of [a, b, c]) { this.p.push(q[0], q[1], q[2]); this.n.push(nx, ny, nz); this.c.push(r, g, d); }
   }
   quad(a, b, c, d, color) { this.tri(a, b, c, color); this.tri(a, c, d, color); }
@@ -137,7 +139,7 @@ const SURF = {
   P: ['#e6cfa6', '#dcc094', '#efdcb8'], O: ['#b9c6cd', '#a4b4be', '#ccd6d9'], E: ['#e9b48c', '#dd9f76', '#f3cda8'], B: ['#efe6cf', '#d9c79c', '#f8f2e0'],
   A: ['#84b45c', '#78a853'], X: ['#8dbb5e', '#80ae55'], '.': ['#82b25c', '#76a652'],
   H: ['#cb9d85', '#c5967e', '#d1a58d', '#bf8f78'], L: ['#c3b196', '#bdaa8f', '#cab99f', '#b6a389'], M: ['#d6b377', '#d0ab6f', '#dcbb82', '#c9a367'],
-  I: ['#f0d3a4', '#d98f63', '#f7e3c0'], T: ['#b7bbba', '#b0b5b5', '#bec1bf'], G: ['#c9c59b', '#c3bf94', '#d0cca4'], R: ['#bfb2b9', '#b9abb3', '#c6bac0'],
+  W: ['#c9c59b', '#c3bf94', '#d0cca4'], I: ['#f0d3a4', '#d98f63', '#f7e3c0'], T: ['#b7bbba', '#b0b5b5', '#bec1bf'], G: ['#c9c59b', '#c3bf94', '#d0cca4'], R: ['#bfb2b9', '#b9abb3', '#c6bac0'],
 };
 function blockTop(g, b) {
   const c = SURF[b.code], F = FR, S = (n, pick) => { const w = 2 * F / n; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) g.rect(b.x - F + i * w, b.z - F + j * w, b.x - F + (i + 1) * w, b.z - F + (j + 1) * w, 0, pick(i, j)); };
@@ -311,7 +313,7 @@ export function citySurface({grid,rings}) {
   const k=new Kit, g=new Ground;
   for(const b of grid) {
     blockTop(g,b);
-    if(b.edge && b.code==='.') {
+    if(b.code==='.') {
       const random=rng((b.c+50)*313+b.r);
       const style=hash(b.c,b.r,97);
       if(style<.22) {
@@ -433,8 +435,6 @@ const PARKS = {
   },
 };
 const W2 = '#fffaf0';
-const PARK_AT = { '5,1': 'court', '2,3': 'garden', '4,4': 'fountain', '7,5': 'pond', '3,6': 'playground', '2,7': 'bandstand' };
-export function parks() { const k = new Kit; for (const b of blocks) { const p = PARK_AT[b.c + ',' + b.r]; if (b.code === '.' && p) k.at(b.x, 0, b.z, 0, PARKS[p]); } const o = meshes(k, { lit: true }); o.name = 'parks'; return o; }
 
 /* ═════════ CARS ═════════ */
 export const CAR_LOOKS = ['hatch', 'taxi', 'van', 'bus', 'bike', 'pickup', 'coupe', 'estate', 'truck'];
@@ -459,17 +459,21 @@ export function car(k, seed, look) {
 /* ═════════ STREET LIFE ═════════ */
 export function streetLife(grid=blocks,rings=0,outer=false) {
   const LAMPS=lamps(grid,rings,outer);
-  const o = new T.Group, k = new Kit, r = rng(33), spots = Object.fromEntries(Object.keys(TREES).map(n => [n, []])), benches = [], bins = [], hydrants = [], bollards = [], taken = [...LAMPS];
+  const o = new T.Group, k = new Kit, r = rng(33), spots = Object.fromEntries(Object.keys(TREES).map(n => [n, []])), benches = [], bins = [], hydrants = [], bollards = [];
   o.name = 'streetLife';
-  const free = (x, z, d) => { for (const t of taken) if (Math.hypot(t.x - x, t.z - z) < d) return false; taken.push({ x, z }); return true; };
+  const cells = new Map, cellOf = v => Math.floor(v / 2), claim = p => { const key = cellOf(p.x) * 65536 + cellOf(p.z); cells.has(key) ? cells.get(key).push(p) : cells.set(key, [p]); };
+  LAMPS.forEach(claim);
+  // d never exceeds the 2 unit cell, so the nine cells around a spot are enough
+  const free = (x, z, d) => { const i = cellOf(x), j = cellOf(z); for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) for (const t of cells.get(a * 65536 + b) || []) if (Math.hypot(t.x - x, t.z - z) < d) return false; claim({ x, z }); return true; };
   // each district has its own street tree, with strays
-  const own = { P: 'linden', O: 'poplar', L: 'maple', G: 'olive', H: 'blossom', A: 'linden', X: 'blossom', E: 'poplar', B: 'pine', R: 'maple', M: 'olive', T: 'pine', I: 'poplar', '.': 'linden' }, all = Object.keys(TREES).filter(n => n !== 'palm');
+  const own = { P: 'linden', O: 'poplar', L: 'maple', G: 'olive', H: 'blossom', A: 'linden', X: 'blossom', E: 'poplar', B: 'pine', R: 'maple', M: 'olive', T: 'pine', I: 'poplar', W: 'linden', '.': 'linden' }, all = Object.keys(TREES).filter(n => n !== 'palm');
   const tree = (x, z, kind, s = 1, y = 0, room = 9) => { const v = r.range(.84, 1.14), want = s * r.range(.82, 1.12), fit = Math.min(want, room / wide[kind]); spots[kind].push({ x, y, z, ry: r() * 6.28, s: fit, sy: r.range(.92, 1.14) * Math.sqrt(want / fit), c: [v * r.range(.94, 1.1), v, v * r.range(.9, 1.05)] }); };
   // shelters and kiosks first so that trees keep away from them
   const LOOK = { bus: [[0, 1], [2, 1], [3, 3], [5, 3], [6, 5], [1, 5], [4, 6], [6, 6], [0, 7], [3, 7]] };
-  if(!outer) for (const [c, w] of LOOK.bus) { const b = blocks[w * N + c], x = b.x + 10.22, z = b.z + 2.2; free(x, z, 0); free(x, z - 1.3, 0); free(x, z + 1.3, 0); k.at(x, 0, z, Math.PI / 2, () => { k.box(3, .1, .95, '#2f8f8b', 0, 2.3, 0); k.box(3.04, .06, .99, '#fffaf0', 0, 2.24, 0); for (const s of [-1.4, 1.4]) { k.box(.08, 2.3, .08, '#35525e', s, 0, -.36); k.box(.08, 2.3, .08, '#35525e', s, 0, .36); } k.pane(2.7, 1.5, 0, .5, -.38, 0, '#bfe6ea'); k.box(1.9, .08, .34, '#c98a52', 0, .48, -.14); k.box(.08, .48, .3, '#35525e', -.7, 0, -.14); k.box(.08, .48, .3, '#35525e', .7, 0, -.14); k.box(.08, 2.7, .08, '#35525e', 1.9, 0, .3); k.box(.5, .5, .08, '#f0a03c', 1.9, 2.4, .3); }); }
+  const reach = (N / 2 + rings) * PITCH;
+  if(!outer) for (const [c, w] of LOOK.bus) { const b = blocks[w * N + c], x = b.x + 10.22, z = b.z + 2.2; if (Math.max(Math.abs(b.x), Math.abs(b.z)) > reach) continue; free(x, z, 0); free(x, z - 1.3, 0); free(x, z + 1.3, 0); k.at(x, 0, z, Math.PI / 2, () => { k.box(3, .1, .95, '#2f8f8b', 0, 2.3, 0); k.box(3.04, .06, .99, '#fffaf0', 0, 2.24, 0); for (const s of [-1.4, 1.4]) { k.box(.08, 2.3, .08, '#35525e', s, 0, -.36); k.box(.08, 2.3, .08, '#35525e', s, 0, .36); } k.pane(2.7, 1.5, 0, .5, -.38, 0, '#bfe6ea'); k.box(1.9, .08, .34, '#c98a52', 0, .48, -.14); k.box(.08, .48, .3, '#35525e', -.7, 0, -.14); k.box(.08, .48, .3, '#35525e', .7, 0, -.14); k.box(.08, 2.7, .08, '#35525e', 1.9, 0, .3); k.box(.5, .5, .08, '#f0a03c', 1.9, 2.4, .3); }); }
   const kiosk = (x, z, ry, c, i) => { free(x, z, 0); k.at(x, 0, z, ry, () => { k.box(1.9, .8, 1.15, c); k.box(1.8, 1.1, 1.05, '#fffaf0', 0, .8, 0); k.pane(1.4, .8, 0, .95, .54, 0, '#ffe9b0'); k.box(2.1, .08, .4, '#b67a48', 0, .8, .68); k.box(2.1, .16, 1.35, c, 0, 1.9, 0); for (let s = 0; s < 6; s++) k.box(.35, .06, .62, s % 2 ? '#fffaf0' : c, -.875 + s * .35, 1.78, .84, 0, .35); i % 2 ? k.ball(.36, '#f49ab0', 0, 2.06, 0, 1, 1, 1, 7) : k.box(.8, .5, .2, '#f8cf5a', 0, 2.06, 0); }); };
-  for (let i = 0; i < 7; i++) kiosk(-84 + i * 28, 107.35, 0, ['#c8573f', '#2f8f8b', '#ee8fa0', '#3f7fb5'][i % 4], i);
+  if(outer) for (let i = 0; i < 7; i++) kiosk(-84 + i * 28, 107.35, 0, ['#c8573f', '#2f8f8b', '#ee8fa0', '#3f7fb5'][i % 4], i);
   if(outer) {
     kiosk(109.7, 50, -Math.PI / 2, '#c8573f', 0);
     kiosk(109.7, 80, -Math.PI / 2, '#2f8f8b', 1);
@@ -566,18 +570,4 @@ export function lampGlow(grid=blocks,rings=0,outer=false) {
   const m = new T.InstancedMesh(g, mat, LAMPS.length); m.renderOrder = 2; LAMPS.forEach((l, i) => { const s = l.s || 1, R = 4.4 * s; m.setMatrixAt(i, mat4.compose(new T.Vector3(l.x + Math.cos(l.ry) * .8 * s, (l.y || 0) + .06, l.z - Math.sin(l.ry) * .8 * s), quat.identity(), new T.Vector3(R, 1, R))); });
   m.computeBoundingSphere(); group.add(m);
   return { group, setNight(n) { mat.uniforms.uN.value = n; group.visible = n > .02; } };
-}
-
-/* ═════════ DEMO ═════════  ?scenery=1 [&only=land,parks,street,water,clouds,glow | cars | trees | park:<name>] [&t=seconds] */
-export function demo() {
-  const t0 = performance.now(), root = new T.Group, q = new URLSearchParams(typeof location === 'undefined' ? '' : location.search), night = +(q.get('night') || 0), t = +(q.get('t') || 3), only = q.get('only'), has = n => !only || only.split(',').includes(n), o = new T.Group; root.add(o); o.position.set(-(q.get('cx') || 0), 0, -(q.get('cz') || 0)); // cx, cz: look at another spot
-  if (only === 'cars') { const k = new Kit; CAR_LOOKS.forEach((l, i) => { for (let v = 0; v < 2; v++) k.at((i - 4) * 3, 0, v * 8, .0, () => { const a = k.solids.length, b = k.panes.length; car(k, i * 3 + v * 40 + 1, l); const n = [...k.solids.slice(a), ...k.panes.slice(b)].reduce((s, g) => s + g.attributes.position.count / 3, 0); if (!v) { const bb = new T.Box3, q = new Kit; car(q, i * 3 + 1, l); for (const g of [...q.solids, ...q.panes]) { g.computeBoundingBox(); bb.union(g.boundingBox); } console.log(l, n, 'tris, length', (bb.max.z - bb.min.z).toFixed(2), 'floor', bb.min.y.toFixed(2), 'off centre', ((bb.max.z + bb.min.z) / 2).toFixed(2)); } }); }); k.box(30, .1, 20, '#59616d', 0, -.1, 4); o.add(meshes(k, { lit: true })); return root; }
-  if (only === 'trees') { const k = new Kit; Object.keys(TREES).forEach((n, i) => { plant(k, n, (i - 3) * 3, 0); const p = new Kit; TREES[n](p); console.log(n, p.solids.reduce((s, g) => s + g.attributes.position.count / 3, 0)); }); [...Object.values(FOREST), lampPost, bench].forEach((f, i) => k.at((i - 2) * 4, 0, 5, 0, f)); k.box(24, .1, 12, '#8cc063', 0, -.1, 2); o.add(meshes(k, { lit: true })); return root; }
-  if (only?.startsWith('park:')) { const k = new Kit, g = new Ground, n = only.slice(5), key = Object.keys(PARK_AT).find(a => PARK_AT[a] === n), b = { ...blocks.find(b => b.c + ',' + b.r === key), x: 0, z: 0 }; blockTop(g, b); g.into(k); PARKS[n](k); o.add(meshes(k, { lit: true })); }
-  else {
-    if (has('land')) o.add(land(),citySurface({grid:blocks,rings:0})); if (has('parks')) o.add(parks()); if (has('street')) o.add(streetLife());
-    if (has('water')) { const w = water(); w.update(t, night); o.add(w.mesh); } if (has('clouds')) { const c = clouds(); c.update(t, night); o.add(c.group); } if (has('glow')) { const l = lampGlow(); l.setNight(night); o.add(l.group); }
-  }
-  let tris = 0, draws = 0; for (const p of o.children) { let a = 0, d = 0; p.traverse(m => { if (m.isMesh) { const g = m.geometry; a += (g.index ? g.index.count : g.attributes.position.count) / 3 * (m.isInstancedMesh ? m.count : 1); d++; } }); tris += a; draws += d; console.log((p.name || 'part') + ' ' + a + ' triangles ' + d + ' draws'); }
-  console.log('TOTAL ' + tris + ' triangles, ' + draws + ' draws, built in ' + Math.round(performance.now() - t0) + ' ms'); return root;
 }
